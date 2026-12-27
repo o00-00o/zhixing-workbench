@@ -1,0 +1,18 @@
+<g id="zx-night">
+  <defs>
+    <linearGradient id="zx-dusk" x2="0" y2="1">
+      <stop stop-color="#101b39"/><stop offset=".48" stop-color="#46688a"/><stop offset=".72" stop-color="#617c98"/><stop offset="1" stop-color="#294866"/>
+    </linearGradient>
+    <radialGradient id="zx-halo"><stop stop-color="#fff3ca" stop-opacity=".32"/><stop offset=".38" stop-color="#e4edff" stop-opacity=".13"/><stop offset="1" stop-color="#d3e8ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="zx-veil"><stop stop-color="#071328" stop-opacity=".56"/><stop offset=".64" stop-color="#0b1931" stop-opacity=".28"/><stop offset="1" stop-color="#10213a" stop-opacity=".1"/></linearGradient>
+  </defs>
+  <path fill="url(#zx-dusk)" style="mix-blend-mode:multiply" d="M0 0h1280v210H0z"/>
+  <path fill="url(#zx-veil)" d="M0 0h1280v210H0z"/>
+  <circle cx="923" cy="53" r="88" fill="url(#zx-halo)"/>
+  <path id="zx-crescent" fill="#fff5d7" d="M929 30A24 24 0 1 0 946 61A22 22 0 0 1 929 30Z"/>
+  <g stroke="#e2f5ff" stroke-linecap="round" fill="none">
+    <path stroke-width="2.1" opacity=".68" d="M157 34h.1M391 28h.1M536 49h.1M644 31h.1M746 15h.1M820 42h.1M870 29h.1M975 54h.1M1063 27h.1M1168 53h.1"/>
+    <path stroke-width="1.5" opacity=".48" d="M62 55h.1M271 18h.1M439 64h.1M576 16h.1M617 60h.1M698 37h.1M758 54h.1M808 22h.1M854 61h.1M985 16h.1M1011 42h.1M1129 16h.1M1216 31h.1"/>
+  </g>
+  <path fill="#fff7dc" opacity=".85" d="M786 31l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM1004 62l.8 3 3 .8-3 .8-.8 3-.8-3-3-.8 3-.8z"/>
+</g>

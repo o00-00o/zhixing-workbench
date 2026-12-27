@@ -373,23 +373,73 @@ class Projects {
       (previous||this.query).focus();
     },'zh-project-back');
     if(this.view.owner.ai.config.enabled)button(head,'小知复盘',()=>this.view.owner.ai.openChat({scope:'project',path:p.key}),'zai-project');
-    button(head,zPlanSummary(p)+' ›',()=>this.view.owner.manage('',p.key),'zh-project-agenda');
-    const summary=add(box,'div','zh-project-summary');
-    add(summary,'strong','zh-project-title',zProjectName(p.key));
-    add(summary,'small','zh-project-path',p.key);
-    add(summary,'small','zh-project-state',p.status);
-    this.progress(summary,p);
-    const home=add(box,'div','zh-project-home');
-    if(p.homeFile)button(home,'打开主页 · '+p.home,()=>this.view.openPath(p.home,false),'zh-project-open-home');
-    else if(p.home)add(home,'small','','未找到主页 · '+p.home);
+    const owner=this.view.owner;
+    button(head,'全部计划 ›',()=>owner.manage('',p.key),'zh-project-agenda');
+    const summary=add(box,'section','zh-project-summary');
+    const title=add(summary,'div','zh-project-heading');
+    add(title,'strong','zh-project-title',zProjectName(p.key));
+    add(title,'small','zh-project-state',p.status);
+    if(p.key.includes('/'))add(summary,'small','zh-project-path',p.key);
+    if(p.todo+p.plans+p.done+p.planDone)this.progress(summary,p);
+    else add(summary,'small','','还没有任务，添加后这里会显示进度。');
+    const stats=add(summary,'div','zh-project-stats');
+    for(const [label,n] of [['待完成',p.todo+p.plans],['已完成',p.done+p.planDone],['笔记',p.files.length]]){
+      const cell=add(stats,'div');add(cell,'strong','',String(n));add(cell,'small','',label);
+    }
+    if(p.homeFile)button(summary,'打开项目主页 · '+p.homeFile.name,()=>this.view.openPath(p.home,false),'zh-project-open-home');
+    const lanes=add(box,'div','zh-project-lanes');
+    const today=zAgendaToday(),now=chinaStamp(Date.now()),seen=new Set();
+    const todos=[],events=[];
+    for(const item of owner.plan.items()){
+      if(item.project!==p.key||item.done||['deleted','conflict'].includes(item.state))continue;
+      const id=item.kind+':'+(item.uid||item.id);if(seen.has(id))continue;seen.add(id);
+      const open=()=>owner.manage('',p.key,'',item.id);
+      if(item.kind==='todo'){
+        const due=item.due||'',late=!!due&&due<today;
+        const hint=[late?'逾期':'',item.urgent?'紧急':item.important?'重要':'',due===today?'今天':due||'未定日期'].filter(Boolean).join(' · ');
+        todos.push({label:item.title||'未命名任务',hint,open,late,rank:late?0:item.urgent?1:2,date:due||'9999'});
+      }else if(item.kind==='event'&&item.start){
+        const end=item.end||item.start;
+        if(item.end?(end.length===10?end<=today:end<=now):(end.length===10?end<today:end<now))continue;
+        const day=item.start.slice(0,10),time=item.start.slice(11,16);
+        events.push({label:item.title||'未命名日程',hint:(day<today?'进行中':day===today?'今天':day.slice(5))+' · '+(time||'全天'),date:item.start,open});
+      }
+    }
+    // Use the existing metadata index, not a background scan of note bodies.
+    for(const file of p.files){
+      const count=taskStats(metadataCache.getFileCache(file)).todo;
+      if(count)todos.push({label:file.name.replace(/\.md$/i,''),hint:`笔记中 ${count} 项待办`,rank:3,date:'',open:()=>this.view.openPath(file.path,false)});
+    }
+    todos.sort((a,b)=>a.rank-b.rank||a.date.localeCompare(b.date));events.sort((a,b)=>a.date.localeCompare(b.date));
+    for(const [kind,label,items,empty] of [['todo','待办',todos,'暂无待办'],['event','近期日程',events,'暂无接下来的日程']]){
+      const lane=add(lanes,'section','zh-project-lane');
+      const bar=add(lane,'div','zh-lane-head');add(bar,'strong','',label);
+      const create=button(bar,'＋',()=>owner.manage(kind==='event'?zAgendaToday():'',p.key,kind),'zh-lane-add');
+      create.title=kind==='event'?'新增项目日程':'新增项目任务';create.setAttribute('aria-label',create.title);
+      if(!items.length)add(lane,'small','zh-lane-empty',empty);
+      let offset=0;
+      const append=()=>{
+        for(const row of items.slice(offset,offset+3)){
+          const b=button(lane,'',row.open,'zh-lane-row');add(b,'span','',row.label);add(b,'small',row.late?'zh-late':'',row.hint);
+        }
+        offset+=3;
+        if(items.length>offset){const more=button(lane,`展开更多（${items.length-offset}）`,()=>{more.remove();append()},'zh-more')}
+      };
+      append();
+    }
+    const settings=add(box,'details','zh-project-options');
+    add(settings,'summary','',p.homeFile?'管理项目主页':p.home?'主页文件未找到 · 重新设置':'设置项目主页（可选）');
+    const home=add(settings,'div','zh-project-home');
+    add(home,'small','','把一篇笔记固定为项目入口，用来记录目标、决策和进展。关联后，项目与笔记的「状态」属性联动；若笔记已有有效状态，将优先采用。取消关联不会删除笔记。');
+    if(p.home&&!p.homeFile)add(home,'small','','未找到主页 · '+p.home);
     const choose=add(home,'select','zh-project-choose');choose.setAttribute('aria-label','选择已有项目主页');
-    add(choose,'option','','选择已有主页').value='';
+    add(choose,'option','','选择项目内的笔记').value='';
     for(const file of p.files)if(file.path!==p.home)add(choose,'option','',file.path).value=file.path;
-    const link=button(home,'关联主页',()=>this.saveProject(p,p.status,choose.value),'zh-project-link');
+    const link=button(home,'设为主页',()=>this.saveProject(p,p.status,choose.value),'zh-project-link');
     link.disabled=true;choose.onchange=()=>{link.disabled=!choose.value};
     if(!p.homeFile){
       const path=p.key+'/'+zProjectName(p.key)+'.md';
-      const create=button(home,'新建同名主页',()=>this.saveProject(p,p.status,path,true),'zh-project-create');
+      const create=button(home,'新建项目主页',()=>this.saveProject(p,p.status,path,true),'zh-project-create');
       create.title=path;create.disabled=!!vault.getAbstractFileByPath(path);
       if(create.disabled)add(home,'small','','已有同名文件，请选择关联。');
     }
@@ -401,18 +451,18 @@ class Projects {
         if(target instanceof TFile&&kind(target)!=='md')assets.add(path);
       }
     }
-    const columns=add(box,'div','zh-project-columns');
+    const columns=add(box,'div','zh-project-columns');box.append(settings);
     const notes=p.files.slice().sort((a,b)=>b.stat.mtime-a.stat.mtime).map(f=>f.path);
-    for(const [label,paths] of [['项目笔记',notes],['直接关联附件',[...assets].sort()]]){
-      const group=add(columns,'div','zh-project-files');add(group,'strong','',`${label} · ${paths.length}`);
+    for(const [label,paths] of [['项目笔记',notes],['关联附件',[...assets].sort()]]){
+      const group=add(columns,'details','zh-project-files');group.open=paths===notes;add(group,'summary','',`${label} · ${paths.length}`);
       if(!paths.length)add(group,'small','',paths===notes?'此文件夹中暂无笔记':'暂无已解析的附件链接');
       const append=()=>{
-        for(const path of paths.splice(0,30)){
+        for(const path of paths.splice(0,5)){
           const dest=button(group,'',()=>this.view.openPath(path,false),'zh-dest');
           dest.title=path;dest.setAttribute('aria-label',path);
           const split=path.lastIndexOf('/');
           add(dest,'span','',path.slice(split+1));
-          if(split>0)add(dest,'small','',path.slice(0,split));
+          if(split>0&&path.slice(0,split)!==p.key)add(dest,'small','',path.slice(0,split));
         }
         if(paths.length){const more=button(group,'显示更多',()=>{more.remove();append()},'zh-more')}
       };

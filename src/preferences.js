@@ -117,7 +117,7 @@ class Preferences extends PluginSettingTab {
       editor.box.addEventListener('close',()=>{if(editor.saved&&this.syncSettings&&root.parentElement===this.containerEl)this.display()},{once:true});
     },'zx-edit-layout');
     this.flushRanges=zPreferenceRanges(tasks,owner);
-    choice(tasks,'donePreview','已完成任务预览',Array.from({length:10},(_,i)=>[i+1,`${i+1} 条`]),true);
+    choice(tasks,'donePreview','已完成任务每页条数',Array.from({length:10},(_,i)=>[i+1,`${i+1} 条`]),true);
     choice(projects,'projectFilter','默认项目状态',['进行中','已完成','已归档'].map(value=>[value,value]));
     button(projects,'管理项目文件夹',()=>new ZFolders(owner).open(),'zx-edit-folders');
     zDataCenter(data,owner);

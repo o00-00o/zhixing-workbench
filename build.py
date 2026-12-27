@@ -1,5 +1,5 @@
 from pathlib import Path
-import base64, json, zipfile
+import base64, json, zipfile, re
 
 root=Path(__file__).resolve().parent
 src=root/'src'
@@ -8,9 +8,24 @@ out.mkdir(exist_ok=True)
 manifest=json.loads((src/'manifest.json').read_text())
 (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 artwork={}
+night_rules=[]
+night_layer=(src/'night-layer.svg').read_text()
+# Remove only the large daylight discs and halos, keeping the original landscape.
+def night_picture(key,svg):
+    svg,count=re.subn(r'<circle\b[^>]*\sr="[2-9][0-9]"[^>]*/>', '', svg)
+    if not count:raise ValueError('Check sky artwork for '+key)
+    if key=='iris':
+        svg,n=re.subn(r'<path d="M849 26A31 [^>]*/>', '', svg)
+        if n!=1:raise ValueError('Check original crescent')
+    return svg.replace('</svg>',night_layer+'</svg>').encode()
+
 for key in ('landscape','autumn','moon','peach','tea','lantern','tide','snow','lotus','dune','iris','reed'):
     token='__ART__' if key=='landscape' else f'__ART_{key.upper()}__'
     artwork[token]='data:image/svg+xml;base64,'+base64.b64encode((src/f'{key}.svg').read_bytes()).decode('ascii')
+    theme='forest' if key=='landscape' else key
+    picture=night_picture(key,(src/f'{key}.svg').read_text())
+    uri='data:image/svg+xml;base64,'+base64.b64encode(picture).decode('ascii')
+    night_rules.append(f'.theme-dark .zxob.zh-theme-{theme} .zh-hero,.theme-dark .zh-theme-card-art[data-theme={theme}]{{background-image:url({uri});background-blend-mode:normal}}')
 def expand(text):
     for token,uri in artwork.items():text=text.replace(token,uri)
     assert '__ART' not in text
@@ -21,6 +36,7 @@ for name in ['dav.js','ical.js','plan.js','ledger.js','ledger-store.js','records
 payload['styles.css']=expand((src/'styles.css').read_text()).encode()
 for name in ['planner.css','organize.css','projects.css','layout.css','tables.css','data-center.css','templates.css','preferences.css','theme-controls.css','ai-core.css','ai-actions.css','ai-settings.css','ai-chat.css','scene.css']:
     payload['styles.css']+=b'\n'+expand((src/name).read_text()).encode()
+payload['styles.css']+=('\n'+'\n'.join(night_rules)+'\n').encode()
 package=root/('zhixing-workbench-'+manifest['version']+'.zip')
 with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED) as z:
     for name,content in payload.items():

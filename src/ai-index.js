@@ -57,12 +57,19 @@ class ZAIIndex{
   async rebuild(){this.clear();await this.scan('',{scope:'vault'},true)}
   async search(query,options={}){return this.scan(query,options,false)}
   terms(query){
-    const tokens=new Set();
-    for(const word of query.toLowerCase().slice(0,320).match(/[\u3400-\u9fff]+|[\p{L}\p{N}_-]+/gu)||[]){
-      tokens.add(word);
-      if(/^[\u3400-\u9fff]/.test(word))for(let i=1;i<word.length;i++)tokens.add(word.slice(i-1,i+1));
+    // Split script changes (e.g. CalDAV怎么设置) and prefer the actual keywords over prompt boilerplate.
+    const whole=new Set(),pairs=new Set();
+    const cleaned=query.toLowerCase().trim().replace(/^帮我找相关笔记并标出出处，关键词是[：:]/,'');
+    const chunks=cleaned.length>320?cleaned.slice(0,160)+' '+cleaned.slice(-160):cleaned;
+    for(const word of chunks.match(/[\u3400-\u9fff]+|[a-z0-9_-]+|[\p{L}\p{N}]+/gu)||[]){
+      if(!/[\p{L}\p{N}]/u.test(word))continue;
+      whole.add(word);
+      if(/^[\u3400-\u9fff]/.test(word))for(let i=1;i<word.length;i++){
+        const t=word.slice(i-1,i+1);
+        if(!/^(帮我|一下|请问|怎么|如何|我的|查找|整理|相关|哪些|什么|有没|没有|可以|帮忙|笔记|关于|告诉|诉我|总结|一下)$/.test(t))pairs.add(t);
+      }
     }
-    return [...tokens].slice(0,32);
+    return [...new Set([...whole,...pairs])].slice(0,32);
   }
   rank(doc,terms){
     const name=doc.path.split('/').pop().slice(0,-3).toLowerCase();
@@ -104,7 +111,7 @@ class ZAIIndex{
     if(!current())return [];
     const single=note||scope==='project'&&/\.md$/i.test(path);
     const files=single?[this.vault.getAbstractFileByPath(path)]:this.vault.getMarkdownFiles();
-    const hits=[];let count=0;
+    const hits=[];let count=0,failedReads=0;
     this.busy++;
     try{
       for(const file of files){
@@ -119,7 +126,7 @@ class ZAIIndex{
           this.drop(p);
           if(file.stat?.size>1048576||!note&&(this.docs.size>=this.maxFiles||this.chars>=this.maxChars)){this.partial=true;continue}
           let text;
-          try{text=await this.vault.cachedRead(file)}catch{this.partial=true;continue}
+          try{text=await this.vault.cachedRead(file)}catch{this.partial=true;failedReads++;continue}
           if(!current())return [];
           if(file.path!==p||!this.allowed(p)||stamp!==file.stat?.mtime+':'+file.stat?.size)continue;
           if(text.length>524288){this.partial=true;continue}
@@ -136,6 +143,7 @@ class ZAIIndex{
         }
       }
       if(!current())return [];
+      if(!build&&!hits.length&&failedReads&&['vault','folder'].includes(scope))throw Error('有笔记读取失败，未找到匹配内容。请重试或手动选择不检索。');
       return hits.filter(h=>this.allowed(h.path)).map(({path,line,text})=>({path,line,text}));
     }finally{this.busy--}
   }

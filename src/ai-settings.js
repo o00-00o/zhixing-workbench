@@ -25,14 +25,7 @@ function zAIOpenSettings(ai){
   const foot=add(box,'footer'),notice=add(foot,'div');notice.setAttribute('role','status');
   const actions=add(foot,'div','zais-tools');
   function group(title){const g=add(fields,'section','zx-pref-card');add(g,'h3','zx-pref-heading',title);return g}
-  function toggle(parent,label,checked){
-    const line=add(parent,'label','zais-toggle'),el=add(line,'input');
-    el.type='checkbox';el.checked=checked===true;add(line,'span','',label);return el;
-  }
-  function field(parent,title,value,tag='input'){
-    const line=add(parent,'label','zais-field',title),el=add(line,tag);
-    el.value=value;el.autocomplete='off';el.spellcheck=false;el.autocapitalize='none';return el;
-  }
+  const {toggle,field}=zPetFields();
   const c=ai.config,connection=group('模型连接');
   const enabled=toggle(connection,'在本机启用小知',c.enabled);
   const provider=field(connection,'服务商','','select');
@@ -100,6 +93,7 @@ function zAIOpenSettings(ai){
   let busy=false,controller,revision=0;
   function config(){
     return {enabled:enabled.checked,provider:provider.value,baseUrl:url.value.trim(),model:model.value.trim(),stream:stream.checked,
+      scenePet:c.scenePet,scenePace:c.scenePace,sceneCity:c.sceneCity,sceneAI:c.sceneAI&&enabled.checked&&provider.value===c.provider&&url.value.trim()===c.baseUrl&&model.value.trim()===c.model,
       allowVault:vault.checked,allowBusiness:business.checked,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
       exclude:exclude.value.split('\n').map(s=>s.trim()).filter(Boolean)};
   }
@@ -219,4 +213,66 @@ function zAIOpenSettings(ai){
   showEndpoint();refreshIndex();selectPage(0);box.showModal();
   const timer=setInterval(refreshIndex,1500);
   return box;
+}
+
+function zPetFields(){
+  function toggle(parent,label,checked){
+    const line=add(parent,'label','zais-toggle'),el=add(line,'input');
+    el.type='checkbox';el.checked=checked===true;add(line,'span','',label);return el;
+  }
+  function field(parent,title,value,tag='input'){
+    const line=add(parent,'label','zais-field',title),el=add(line,tag);
+    el.value=value;el.autocomplete='off';el.spellcheck=false;el.autocapitalize='none';return el;
+  }
+  return {toggle,field};
+}
+function zOpenPetSettings(ai,doc){
+  if(ai.petDialog?.open)return;
+  const {toggle,field}=zPetFields(),c=ai.config;
+  const box=ai.petDialog=add(doc.body,'dialog','zais-dialog zh-pet-dialog zh-theme-'+zThemeKey(ai.owner.options.theme));
+  box.setAttribute('aria-label','小知陪伴 · 仅本机');
+  const head=add(box,'header','zais-tools');add(head,'strong','','小知陪伴 · 仅本机');button(head,'取消',()=>box.close());
+  const body=add(box,'div','zais-body zx-prefs'),card=add(body,'section','zx-pref-card');
+  const local=toggle(card,'开启本地陪伴',c.scenePet);
+  add(card,'small','','约每 15 分钟换一句，配合时段切换表情和小道具。不用模型，不访问笔记。关闭陪伴会清除城市和下面的授权。');
+  const pet=add(body,'section','zx-pref-card');
+  const pace=toggle(pet,'仅在本机感知忙闲',c.scenePace);
+  add(pet,'small','','根据已加载的独立待办和日程调整语气，不读笔记正文，不显示具体事项，也不发给模型。');
+  const foot=add(box,'footer'),notice=add(foot,'div');notice.setAttribute('role','status');
+  function report(text,error=false){notice.textContent=text;notice.classList.toggle('is-error',error)}
+  const weather=toggle(pet,'跟随城市天气换装',!!c.sceneCity);
+  const cities=add(pet,'div','zais-pet-city');
+  add(cities,'small','','点击搜索会把城市名发给 Open-Meteo。保存后，横幅可见时约每 30 分钟发送所选城市的粗略坐标查询天气。不使用 GPS。');
+  const query=field(cities,'城市名','');query.maxLength=48;query.placeholder='例如：杭州';
+  const search=button(cities,'搜索城市',async()=>{
+    const term=query.value.trim();if(!term)return report('请先输入城市名。',true);
+    const op=cityOp=new AbortController();search.disabled=true;report('正在查找城市…');
+    try{
+      const data=await zPetFetch('https://geocoding-api.open-meteo.com/v1/search?language=zh&count=8&name='+encodeURIComponent(term),op);
+      if(op.signal.aborted||!box.open)return;
+      results=(data.results||[]).map(r=>zPetCity({...r,name:[r.name,r.admin1,r.country].filter(Boolean).join(' · ')})).filter(Boolean);
+      fillCities();report(results.length?'请选择城市，再保存设置。':'未找到城市，试试拼音或附近城市。');
+    }catch{if(box.open)report('城市搜索失败，请检查网络后重试。',true)}finally{search.disabled=false}
+  });
+  let cityOp,results=c.sceneCity?[c.sceneCity]:[];
+  const city=field(cities,'选择城市','','select');
+  function fillCities(){city.replaceChildren();add(city,'option','','请选择城市').value='';results.forEach((r,i)=>{add(city,'option','',r.name).value=String(i)})}
+  fillCities();if(c.sceneCity)city.value='0';
+  weather.onchange=()=>{cities.hidden=!weather.checked;if(cities.hidden)cityOp?.abort()};weather.onchange();
+  const credit=add(cities,'a','','天气数据：Open-Meteo · 地名：GeoNames');credit.href='https://open-meteo.com/';credit.target='_blank';credit.rel='noreferrer';
+  const words=toggle(pet,'允许模型自动写寄语',c.sceneAI);
+  words.disabled=!c.enabled;
+  add(pet,'small','',c.enabled?'使用当前模型，可能计费。仅提供时段，不发忙闲、城市、天气、笔记或对话。横幅可见时每批最多四句，运行期间约每两小时一次。':'未启用模型也能使用以上功能。需要生成寄语时，先在小知设置里配置模型。');
+  local.onchange=()=>{pet.hidden=!local.checked;if(!local.checked)cityOp?.abort()};local.onchange();
+  const tools=add(foot,'div','zais-tools');
+  const save=button(tools,'保存陪伴设置',async()=>{
+    if(local.checked&&weather.checked&&city.value==='')return report('请先搜索并选择城市。',true);
+    if(c!==ai.config)return report('配置已更新，请关闭后重新打开。',true);
+    save.disabled=true;
+    try{
+      await ai.configure({...c,scenePet:local.checked,scenePace:pace.checked,sceneCity:weather.checked?results[+city.value]:null,sceneAI:words.checked});
+      box.close();new Notice('已保存本机陪伴设置。');
+    }catch{save.disabled=false;report('保存失败，请检查本机存储。',true)}
+  },'mod-cta');
+  box.onclose=()=>{cityOp?.abort();box.remove();if(ai.petDialog===box)ai.petDialog=null};box.showModal();
 }

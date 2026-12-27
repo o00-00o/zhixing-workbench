@@ -61,7 +61,7 @@ function taskFilters(now,{near=7,far=30}={}){
     const end=new Date(now);end.setDate(end.getDate()+n-1);const last=dayKey(end);
     return [`近${n}天`,t=>t.due>=today&&t.due<=last];
   };
-  return [['今天',t=>t.due===today],range(near),range(far),['全部',()=>true],['逾期',t=>!!t.due&&t.due<today]];
+  return [['今天',t=>t.due===today],range(near),range(far),['逾期',t=>!!t.due&&t.due<today]];
 }
 function indexDailyNote(map,file){
   const match=/^(\d{4})(-?)(\d{2})\2(\d{2})\.md$/i.exec(file.name);
@@ -486,14 +486,10 @@ class TaskBoard {
     this.finished=[];this.donePage=0;this.recentDone=new Map();
   }
   drawFinished(items){
-    if(!items.length)return;
-    const preview=this.view.owner.options.donePreview??3;
-    if(items.length<=preview)this.expanded=false;
-    const size=this.expanded?Math.max(5,preview+1):preview,pages=Math.ceil(items.length/size);
+    if(!items.length){this.donePage=0;return}
+    const size=this.view.owner.options.donePreview??3,pages=Math.ceil(items.length/size);
     this.donePage=Math.min(this.donePage,pages-1);
-    const toggle=()=>{this.expanded=!this.expanded;this.donePage=0;this.draw()};
-    const summary=button(this.list,`已完成 · ${items.length}`,toggle,'zh-done-summary');
-    summary.disabled=items.length<=preview;summary.setAttribute('aria-expanded',String(!!this.expanded));
+    const summary=add(this.list,'div','zh-done-summary',`已完成 · ${items.length}`);
     let nav,prev,counter,next;
     const renderPage=()=>{
       const page=this.donePage;
@@ -509,15 +505,12 @@ class TaskBoard {
       }
       this.list.scrollTop=top;
     };
-    if(items.length>preview){
+    if(pages>1){
       nav=add(this.list,'div','zh-done-pages');
-      if(this.expanded&&pages>1){
-        const turn=step=>{this.donePage=Math.max(0,Math.min(pages-1,this.donePage+step));renderPage()};
-        prev=button(nav,'上一页',()=>turn(-1));
-        counter=add(nav,'small');counter.setAttribute('aria-live','polite');
-        next=button(nav,'下一页',()=>turn(1));
-      }
-      button(nav,this.expanded?'收起 ↑':`查看更多 ${items.length-preview} 项 ↓`,toggle,'zh-done-toggle');
+      const turn=step=>{this.donePage=Math.max(0,Math.min(pages-1,this.donePage+step));renderPage()};
+      prev=button(nav,'上一页',()=>turn(-1));
+      counter=add(nav,'small');counter.setAttribute('aria-live','polite');
+      next=button(nav,'下一页',()=>turn(1));
     }
     renderPage();
   }
@@ -531,19 +524,18 @@ class TaskBoard {
     this.undoTimer=setTimeout(()=>this.clearUndo(),5000);
   }
   close(){
-    this.clearUndo();this.finished=[];this.donePage=0;this.expanded=false;
+    this.clearUndo();this.finished=[];this.donePage=0;
     this.generation++;this.scanning=false;this.panel.hidden=true;this.rows=[];this.filters.replaceChildren();this.list.replaceChildren();
     this.openRows.clear();this.scope=null;this.returnProject.hidden=true;this.returnProject.textContent='';
   }
   addTask(){
-    this.filter=3;this.limit=30;this.draw();
     this.view.owner.manage('',this.scope?.key||'','todo');
   }
   async scan(){
     const id=++this.generation;
     const scope=this.scope;
     const finished=[];
-    if(this.doneScope!==scope?.key){this.doneScope=scope?.key;this.donePage=0;this.expanded=false}
+    if(this.doneScope!==scope?.key){this.doneScope=scope?.key;this.donePage=0}
     this.returnProject.hidden=!scope;
     if(scope)this.returnProject.textContent='‹ 返回项目 · '+zProjectName(scope.key);
     if(this.panel.hidden)this.limit=30;
@@ -618,7 +610,7 @@ class TaskBoard {
       b.setAttribute('aria-pressed',String(i===this.filter));
       add(b,'small','',label);add(b,'strong','',this.rows.filter(match).length);
     });
-    if(this.doneFilter!==this.filter){this.doneFilter=this.filter;this.donePage=0;this.expanded=false}
+    if(this.doneFilter!==this.filter){this.doneFilter=this.filter;this.donePage=0}
     const match=filters[this.filter][1];
     const rows=this.rows.filter(match),finished=this.finished.filter(match);
     if(!rows.length&&!finished.length)add(this.list,'p','zh-empty','当前筛选下没有任务。');
@@ -948,61 +940,109 @@ function zMobileEntry(owner){
   entry.title='打开知行工作台';entry.setAttribute('aria-label',entry.title);zBrand(entry);
   const gestures=zEntryGestures(owner,entry);
   entry.onclick=e=>{e.stopPropagation();gestures.click(e)};
-  let fallback,fallbackView,frame,watched,stopped=false;
+  let fallback,fallbackView,fallbackTimer,fallbackTarget,frame,watched,settleTimer,stopped=false;
+  let observed=[];
+  const resize=new win.ResizeObserver(()=>schedule());
   const syncActive=()=>{
     const current=ws.activeLeaf?.view?.getViewType?.()===TYPE;
     if(current===entry.hasAttribute('aria-current'))return;
     if(current)entry.setAttribute('aria-current','page');else entry.removeAttribute('aria-current');
   };
-  const update=()=>{
-    frame=0;if(stopped)return;
+  const cancelFallback=()=>{
+    win.clearTimeout(fallbackTimer);fallbackTimer=0;fallbackTarget=null;
+    fallback?.remove();fallback=null;fallbackView=null;
+  };
+  const update=(settled=false)=>{
+    if(!settled)frame=0;
+    if(stopped)return;
     const active=ws.activeLeaf?.view;
-    const bar=doc.querySelector('.mobile-navbar-actions')||doc.querySelector('.mobile-navbar .mobile-navbar-action')?.parentElement||doc.querySelector('.mobile-navbar');
-    if(bar!==watched){
-      observer.disconnect();watched=bar;
-      // Watch the toolbar and its replacement, not edits inside every note.
-      for(let node=bar||doc.body;node;node=node.parentElement)observer.observe(node,{childList:true});
+    const bars=[...doc.querySelectorAll('.mobile-navbar-actions')];
+    for(const n of doc.querySelectorAll('.mobile-navbar .mobile-navbar-action'))if(!bars.includes(n.parentElement))bars.push(n.parentElement);
+    if(!bars.length)bars.push(...doc.querySelectorAll('.mobile-navbar'));
+    // A leaving navbar may still have dimensions while the replacement is visible.
+    const visible=bars.filter(b=>{
+      if(!b.clientWidth||!b.clientHeight||b.closest('[hidden],[aria-hidden="true"]'))return false;
+      const style=win.getComputedStyle(b);
+      return style.visibility==='visible'&&style.opacity!=='0';
+    });
+    const bar=(visible.length>1&&visible.find(b=>{
+      const r=b.getBoundingClientRect();
+      return r.left>=-1&&r.right<=win.innerWidth+1&&r.top<win.innerHeight&&r.bottom>0;
+    }))||visible[0]||bars[0];
+    const nodes=new Set();
+    for(const b of bars){
+      for(let node=b;node;node=node.parentElement)nodes.add(node);
+      for(const n of b.children)if(n!==entry)nodes.add(n);
     }
-    const controls=bar?[...bar.children].filter(node=>node!==entry&&node.matches('.mobile-navbar-action,.clickable-icon,button')&&!node.hidden):[];
-    const slots=controls.filter(node=>node.offsetWidth);
-    if(bar&&slots.length&&bar.clientWidth>0){
+    if(!bars.length)nodes.add(doc.body);
+    if(bar!==watched||nodes.size!==observed.length||observed.some(n=>!nodes.has(n))){
+      observer.disconnect();resize.disconnect();watched=bar;observed=[...nodes];
+      for(const node of observed){
+        const control=bars.includes(node.parentElement);
+        const local=control||bars.includes(node)||node.matches('.mobile-navbar');
+        observer.observe(node,local?{childList:!control,attributes:true,attributeFilter:['class','style','hidden','aria-hidden']}:{childList:true,subtree:!bar});
+        if(control||bars.includes(node))resize.observe(node);
+      }
+    }
+    if(bar&&!visible.length){
+      cancelFallback();entry.remove();return;
+    }
+    const slots=bar?[...bar.children].filter(node=>node!==entry&&node.matches('.mobile-navbar-action,.clickable-icon,button')&&!node.hidden&&node.offsetWidth):[];
+    if(slots.length){
       const anchor=slots[Math.floor(slots.length/2)];
       if(entry.parentElement!==bar||entry.nextElementSibling!==anchor)bar.insertBefore(entry,anchor);
+      // Measure within the toolbar, not against the moving viewport during a slide.
       const bounds=bar.getBoundingClientRect();
       const fits=[...slots,entry].every(node=>{
         const r=node.getBoundingClientRect();
-        return r.width>=32&&r.height>0&&r.left>=Math.max(0,bounds.left)-1&&r.right<=Math.min(win.innerWidth,bounds.right)+1&&r.bottom<=bounds.bottom+1;
+        return r.width>=32&&r.height>0&&r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.bottom<=bounds.bottom+1;
       });
-      if(fits){
-        fallback?.remove();fallback=null;
-        syncActive();
-        return;
-      }
+      if(fits){cancelFallback();syncActive();return}
     }
     entry.remove();
     if(fallback?.isConnected&&fallbackView===active)return;
-    fallback?.remove();fallback=null;
-    if(active?.getViewType?.()!==TYPE&&active?.addAction){
-      fallbackView=active;
-      fallback=active.addAction(zBoardIcon,'打开知行工作台',()=>owner.show());
-      fallback?.classList.add('zh-mobile-header-entry');
+    if(fallbackTimer&&fallbackTarget===active)return;
+    cancelFallback();
+    if(active?.getViewType?.()===TYPE||!active?.addAction)return;
+    if(!settled){
+      // A temporary gap between two host navbars is not a missing navbar.
+      fallbackTarget=active;
+      fallbackTimer=win.setTimeout(()=>{
+        fallbackTimer=0;fallbackTarget=null;
+        if(!stopped&&ws.activeLeaf?.view===active)update(true);
+      },320);
+      return;
     }
+    fallbackView=active;
+    fallback=active.addAction(zBoardIcon,'打开知行工作台',()=>owner.show());
+    fallback?.classList.add('zh-mobile-header-entry');
   };
-  const schedule=()=>{if(!frame&&!stopped)frame=win.requestAnimationFrame(update)};
+  const schedule=()=>{if(!frame&&!stopped)frame=win.requestAnimationFrame(()=>update())};
   const observer=new win.MutationObserver(records=>{
-    if(!watched?.isConnected)return schedule();
+    if(watched&&!watched.isConnected)return schedule();
+    if(records.some(r=>r.type==='attributes'))return schedule();
+    if(!entry.isConnected&&watched?.clientWidth&&!fallbackTimer&&!fallback&&records.some(r=>[...r.removedNodes].includes(entry))&&!records.some(r=>[...r.addedNodes].includes(entry)))return schedule();
     for(const r of records){
-      if(r.target!==watched)continue;
-      if([...r.addedNodes,...r.removedNodes].some(node=>node!==entry&&node.nodeType===1))return schedule();
+      const changed=[...r.addedNodes,...r.removedNodes].filter(node=>node!==entry&&node.nodeType===1);
+      if(r.target===watched&&changed.length)return schedule();
+      if(r.target!==watched&&changed.some(node=>node===watched||node.contains?.(watched)||node.matches?.('.mobile-navbar-actions,.mobile-navbar')||node.querySelector?.('.mobile-navbar-actions,.mobile-navbar')))return schedule();
     }
   });
-  const onView=()=>{if(entry.isConnected)syncActive();else schedule()};
+  const onView=()=>{
+    syncActive();
+    if(!entry.isConnected||!watched?.isConnected)schedule();
+    // Coalesce host layout bursts; a transform ending need not emit a resize.
+    win.clearTimeout(settleTimer);settleTimer=win.setTimeout(schedule,340);
+  };
+  const onMotion=e=>{if(observed.includes(e.target))schedule()};
+  doc.addEventListener('transitionend',onMotion,true);doc.addEventListener('animationend',onMotion,true);
   const refs=[ws.on('active-leaf-change',onView),ws.on('layout-change',onView),ws.on('css-change',schedule)];
   win.addEventListener('resize',schedule);update();
   const stop=()=>{
-    stopped=true;observer.disconnect();win.removeEventListener('resize',schedule);
+    win.clearTimeout(settleTimer);doc.removeEventListener('transitionend',onMotion,true);doc.removeEventListener('animationend',onMotion,true);
+    stopped=true;observer.disconnect();resize.disconnect();win.removeEventListener('resize',schedule);
     for(const ref of refs)ws.offref?.(ref);
-    gestures.stop();if(frame)win.cancelAnimationFrame(frame);entry.remove();fallback?.remove();
+    gestures.stop();if(frame)win.cancelAnimationFrame(frame);if(fallbackTimer)win.clearTimeout(fallbackTimer);entry.remove();fallback?.remove();
   };
   return stop;
 }

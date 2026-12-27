@@ -7,6 +7,7 @@ function zAIHistoryMessages(input){
   for(const item of input.slice(-40).reverse()){
     if(!['user','assistant'].includes(item?.role)||typeof item.content!=='string'||!item.content.trim())continue;
     const msg={role:item.role,content:item.content.slice(0,16000)};
+    if(item.role==='assistant'&&item.noMatch===true)msg.noMatch=true;
     if(Array.isArray(item.sources)){
       msg.sources=item.sources.slice(0,12).filter(s=>typeof s?.path==='string'&&s.path.length<=512&&
         !/^(?:\/|[a-z]+:)|[\\\x00-\x1f]|(?:^|\/)\.\.?(?:\/|$)/i.test(s.path)&&s.path&&Number.isSafeInteger(s.line)&&s.line>=0)
@@ -45,7 +46,10 @@ class ZAIStore{
     for(const row of rows.slice(0,20)){
       if(typeof row?.id!=='string'||!/^[a-z0-9-]{1,64}$/i.test(row.id)||seen.has(row.id))continue;
       const entry=zAIHistoryEntry(row.id,row.messages);
-      if(entry){seen.add(row.id);out.push(entry)}
+      if(entry){
+        if(Number.isSafeInteger(row.updatedAt)&&row.updatedAt>0&&row.updatedAt<=Date.now())entry.updatedAt=row.updatedAt;
+        seen.add(row.id);out.push(entry);
+      }
     }
     return out;
   }
@@ -57,6 +61,7 @@ class ZAIStore{
     const rows=this.list();
     if(!rows.some(row=>row.id===id))id=crypto.randomUUID();
     const entry=zAIHistoryEntry(id,messages);if(!entry)return '';
+    entry.updatedAt=Date.now();
     const next=[entry,...rows.filter(row=>row.id!==id)].slice(0,20);
     while(next.length>1&&JSON.stringify(next).length>524288)next.pop();
     this.persist(next);return id;

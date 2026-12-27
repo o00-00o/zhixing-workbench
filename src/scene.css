@@ -2,18 +2,75 @@
 .zxob .zh-hero:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 155px 62px at 94% 96%,#ffffffad,transparent),linear-gradient(100deg,rgba(255,255,255,.43),transparent 76%);pointer-events:none}
 .theme-dark .zxob .zh-hero:before{background:radial-gradient(ellipse 155px 62px at 94% 96%,#09151ca6,transparent),linear-gradient(100deg,rgba(4,16,20,.35),transparent 76%)}
 .zxob .zh-hero .zh-date{font-size:13px;max-width:calc(100% - 40px);line-height:1.6;letter-spacing:.03em}
-.zxob .zh-scene-message{display:flex;align-items:flex-end;gap:12px;pointer-events:none;max-width:100%;flex:none;margin-block:auto}
+.zxob .zh-scene-message{display:flex;align-items:center;position:relative;top:-6px;gap:12px;pointer-events:none;max-width:100%;flex:none;margin-block:auto}
 .zxob .zh-hero h1.zh-scene-line{font-size:clamp(20px,2.5cqw,28px);line-height:1.45;letter-spacing:.025em;margin:0;max-width:100%;font-weight:600;text-wrap:balance;overflow-wrap:anywhere}
 .zxob .zh-hero .zh-invite{align-self:flex-end;pointer-events:none;font-size:12px;font-weight:500}
-.zxob .zh-scene-message svg.zh-buddy{height:42px;width:42px;margin-bottom:clamp(0px,calc(.6cqw - 4px),3px);flex:none;color:inherit}
+/* Shared companion palette; toolbar and full-screen chat stay monochrome. */
+.zxob.zh-theme-forest .zh-hero,.zai-mobile.zh-theme-forest.is-compact{--pet-day:#148c79;--pet-night:#70e3c2}
+.zxob.zh-theme-autumn .zh-hero,.zai-mobile.zh-theme-autumn.is-compact{--pet-day:#c15530;--pet-night:#ffad77}
+.zxob.zh-theme-moon .zh-hero,.zai-mobile.zh-theme-moon.is-compact{--pet-day:#447bc5;--pet-night:#95c8ff}
+.zxob.zh-theme-peach .zh-hero,.zai-mobile.zh-theme-peach.is-compact{--pet-day:#ce5476;--pet-night:#ffa0bb}
+.zxob.zh-theme-tea .zh-hero,.zai-mobile.zh-theme-tea.is-compact{--pet-day:#628732;--pet-night:#b7dc77}
+.zxob.zh-theme-lantern .zh-hero,.zai-mobile.zh-theme-lantern.is-compact{--pet-day:#b74b65;--pet-night:#ff9d91}
+.zxob.zh-theme-tide .zh-hero,.zai-mobile.zh-theme-tide.is-compact{--pet-day:#0985a1;--pet-night:#6edeee}
+.zxob.zh-theme-snow .zh-hero,.zai-mobile.zh-theme-snow.is-compact{--pet-day:#4c77b4;--pet-night:#a5caff}
+.zxob.zh-theme-lotus .zh-hero,.zai-mobile.zh-theme-lotus.is-compact{--pet-day:#21865d;--pet-night:#75dfa5}
+.zxob.zh-theme-dune .zh-hero,.zai-mobile.zh-theme-dune.is-compact{--pet-day:#b55c26;--pet-night:#ffb369}
+.zxob.zh-theme-iris .zh-hero,.zai-mobile.zh-theme-iris.is-compact{--pet-day:#8158bd;--pet-night:#c4a3ff}
+.zxob.zh-theme-reed .zh-hero,.zai-mobile.zh-theme-reed.is-compact{--pet-day:#927123;--pet-night:#efcf7a}
+.zxob .zh-scene-message svg.zh-buddy{height:42px;width:42px;margin-bottom:0;flex:none;color:var(--pet-day,#148c79)}
+.theme-dark .zxob .zh-scene-message svg.zh-buddy{color:var(--pet-night,#70e3c2)}
+.zxob .zh-scene-message .zh-pet-tail{stop-color:color-mix(in srgb,currentColor 72%,#20355d)}
+.zxob .zh-scene-message .zh-pet-blush{fill:#ffada0;opacity:.85;stroke:none}
+.theme-dark .zxob .zh-scene-message .zh-pet-blush{fill:#ff8c86}
 .zxob .zh-hero [hidden]{display:none!important}
 .zxob .zh-hero button.zh-scene-hit,.zxob .zh-hero button.zh-scene-hit:hover{position:absolute;inset:0;z-index:1;height:100%;width:100%;padding:0;border-radius:inherit;border:none;background:transparent;box-shadow:none;cursor:pointer;backdrop-filter:none}
 .zxob .zh-hero button.zh-scene-hit:focus-visible{outline:2px solid currentColor;outline-offset:-4px;color:inherit}
 .zxob .zh-hero button.zh-layout-button{z-index:2}
-.zxob .zh-hero[data-mood=curious] .zh-buddy{transform:rotate(-10deg)}
-.zxob .zh-hero:is([data-mood=sleep],[data-mood=drowsy]) .zh-buddy{transform:rotate(9deg)}
-.zai-chat .zai-topic{padding:10px;border-radius:12px;background:var(--chat-wash);margin-bottom:12px}
-.zai-chat .zai-topic p{margin:0 0 6px}
-@container(max-width:570px){.zxob .zh-hero{padding:12px 16px;gap:6px;justify-content:flex-start}.zxob .zh-hero .zh-date{font-size:12px;letter-spacing:0;line-height:1.7}.zxob .zh-hero h1.zh-scene-line{font-size:clamp(17px,5cqw,21px);max-width:100%;line-height:1.46}.zxob .zh-scene-message{gap:8px}.zxob .zh-scene-message svg.zh-buddy{width:40px;height:40px}}
-@media(prefers-reduced-motion:no-preference){.zxob .zh-hero:is([data-mood=wake],[data-mood=joy],[data-mood=smile]) .zh-buddy{animation:zh-scene-hi .95s ease-out 1}.zxob .zh-hero[data-mood=listen] .zh-buddy{animation:zh-breathe 2.2s ease 1}}
-@keyframes zh-scene-hi{0%,100%{transform:translateY(0)}45%{transform:translateY(-4px) rotate(-6deg)}}
+.zxob .zh-hero[data-mood=curious] .zh-buddy{transform:rotate(-4deg)}
+.zxob .zh-hero:is([data-mood=sleep],[data-mood=drowsy]) .zh-buddy{transform:rotate(4deg)}
+@container(max-width:570px){.zxob .zh-hero{padding:12px 16px;gap:6px;justify-content:flex-start}.zxob .zh-hero .zh-date{font-size:12px;letter-spacing:0;line-height:1.7}.zxob .zh-hero h1.zh-scene-line{font-size:clamp(14px,4.15cqw,16px);min-width:0;max-width:100%;letter-spacing:0;line-height:1.48;text-wrap:wrap;line-break:strict}.zxob .zh-scene-message{gap:6px;width:100%;top:-5px}.zxob .zh-scene-message svg.zh-buddy{width:32px;height:32px}}
+svg.zh-buddy[data-mood]{overflow:visible;transform-origin:center}
+svg.zh-buddy:is([data-mood=still],[data-mood=rest],[data-mood=sleep],[data-mood=drowsy]) rect{animation:none!important}
+svg.zh-buddy .zh-idea{display:none;fill:#eba83c;stroke:none}
+svg.zh-buddy[data-mood=idea] .zh-idea{display:block;transform-origin:94px 7px}
+@media(prefers-reduced-motion:no-preference){
+  svg.zh-buddy[data-mood]:not(:is([data-mood=still],[data-mood=sleep],[data-mood=drowsy],[data-mood=rest])) rect{animation:zh-soft-blink 12s ease-in-out infinite}
+  svg.zh-buddy:is([data-mood=curious],[data-mood=listen],[data-mood=wake]){animation:zh-listen 14s ease-in-out infinite}
+  svg.zh-buddy:is([data-mood=joy],[data-mood=smile],[data-mood=idea]){animation:zh-small-hop 12s ease-in-out infinite}
+  svg.zh-buddy[data-mood=thinking]{animation:zh-ponder 3s ease-in-out infinite}
+  svg.zh-buddy[data-mood=idea] .zh-idea{animation:zh-glint 4s ease-in-out infinite}
+  .zxob .zh-scene-message .zh-buddy:not([data-mood=still]){animation:zh-banner-float 5.8s ease-in-out infinite}
+  .zxob .zh-scene-message .zh-buddy:is([data-mood=smile],[data-mood=joy],[data-mood=wake]){animation:zh-banner-hi 7s ease-in-out infinite}
+  .zxob .zh-scene-message .zh-buddy:is([data-mood=sleep],[data-mood=drowsy],[data-mood=rest]){animation:zh-banner-rest 6s ease-in-out infinite}
+  body:has(.zai-sheet[open]) .zh-scene-message :is(.zh-buddy,.zh-buddy *){animation-play-state:paused}
+}
+@keyframes zh-soft-blink{0%,7%,9%,50%,52%,53%,55%,88%,90%,100%{transform:scaleY(0)}8%,51%,54%,89%{transform:scaleY(1)}}
+@keyframes zh-small-hop{0%,5%,63%,68%,100%{transform:none}2.5%,65.5%{transform:translateY(-2px) rotate(-3deg)}}
+@keyframes zh-listen{0%,26%,36%,100%{transform:none}31%{transform:rotate(-4deg) translateY(-1px)}}
+@keyframes zh-ponder{50%{transform:rotate(3deg) translateY(-1px)}}
+@keyframes zh-glint{0%,100%{transform:scale(.72)}18%{transform:scale(1.06)}}
+@keyframes zh-banner-float{0%,100%{transform:none}42%{transform:translateY(-2px) rotate(-4deg)}72%{transform:rotate(2deg)}}
+@keyframes zh-banner-hi{0%,12%,100%{transform:none}6%{transform:translateY(-3px) rotate(-5deg)}62%{transform:translateY(-1px) rotate(3deg)}}
+@keyframes zh-banner-rest{0%,100%{transform:rotate(3deg)}50%{transform:translateY(-1px) rotate(5deg) scale(.97)}}
+.zxob .zh-pet-prop{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .zxob .zh-pet-steam{animation:zh-steam 3.6s ease-in-out infinite}
+ .zxob .zh-pet-drop{animation:zh-drizzle 2.3s ease-in-out infinite}
+ .zxob .zh-pet-rays{transform-origin:8px 5px;animation:zh-rays 12s linear infinite}
+}
+@keyframes zh-steam{0%,100%{opacity:.55}50%{opacity:1;transform:translateY(-6px)}}
+@keyframes zh-drizzle{0%{opacity:0;transform:translateY(-5px)}35%,65%{opacity:1}100%{opacity:0;transform:translateY(9px)}}
+@keyframes zh-rays{to{transform:rotate(360deg)}}
+
+/* Keep the same SVG during expansion, but simplify it at the 28px header size. */
+.zai-mobile .zai-peek :is(.zh-peek-eyes,.zh-peek-shine,.zh-pet-blush){display:none}
+.zai-mobile.is-compact .zai-peek{color:var(--pet-day,#148c79)}
+.theme-dark .zai-mobile.is-compact .zai-peek{color:var(--pet-night,#70e3c2)}
+.zai-mobile.is-compact .zai-peek .zh-peek-ribbon{fill:var(--peek-ribbon)}
+.zai-mobile.is-compact .zai-peek .zh-pet-tail{stop-color:color-mix(in srgb,currentColor 54%,#4946ac)}
+.zai-mobile.is-compact .zai-peek .zh-peek-eyes{display:inline}
+.zai-mobile.is-compact:not(.peek-inside) .zai-peek .zh-peek-shine{display:inline}
+.zai-mobile.is-compact:not(.peek-inside) .zai-peek .zh-pet-blush{display:inline;fill:#ffaba0;stroke:none}
+.zai-mobile .zai-peek svg:is([data-mood=smile],[data-mood=joy],[data-mood=wake],[data-mood=sleep],[data-mood=drowsy],[data-mood=rest]) .zh-peek-light{display:none}
+.zai-mobile.is-compact:not(.peek-inside) .zai-peek{filter:drop-shadow(0 1.5px 0 var(--zx-paper,#fff)) drop-shadow(0 3px 4px #11223530)}

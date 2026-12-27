@@ -11,15 +11,26 @@ function zMountTables(view){
   const triggers=[board,schedule].map(source=>{
     const head=source.panel.querySelector('.zh-head'),tasks=source===board;
     const trigger=button(head,'',()=>open(tasks),'zt-open zh-create');
-    trigger.title=tasks?'任务表格':'日程表格';
+    trigger.title='查看全部';
     trigger.setAttribute('aria-label',trigger.title);trigger.setAttribute('aria-haspopup','dialog');
-    zActionIcon(trigger,'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 9h18M3 14.5h18M10 9v11');
+    zActionIcon(trigger,'M3.5 5.5h.4M3.5 12h.4M3.5 18.5h.4M8 5.5h13M8 12h13M8 18.5h13');
     head.insertBefore(trigger,tasks?head.querySelector('.zh-add-task'):head.querySelector('.zh-add-event'));
     return trigger;
   });
   view.refreshTables=()=>active?.draw();
   const unsubscribe=owner.plan.subscribe(()=>active?.draw());
   return ()=>{unsubscribe();active?.close();view.refreshTables=null;for(const b of triggers)b.remove()};
+}
+// All-day end dates are exclusive in the store; show the days actually occupied.
+function zEventCardTime(start,end){
+  if(start.length===10){
+    const last=end&&end.length===10&&end>start?new Date(Date.parse(end)-86400000).toISOString().slice(0,10):start;
+    return (last===start?start:start+' 至 '+last)+' · 全天';
+  }
+  const first=start.replace('T',' ');
+  if(!end)return first;
+  if(end.length>10&&end.slice(0,10)===start.slice(0,10))return first+' – '+end.slice(11);
+  return first+' 至 '+end.replace('T',' ');
 }
 class ZWorkbenchTable{
   constructor(view,tasks,finish){
@@ -37,16 +48,17 @@ class ZWorkbenchTable{
       const visible=mobile&&vv&&vv.scale===1;
       const height=visible?vv.height:win.innerHeight;
       box.classList.toggle('zt-mobile',mobile);
+      this.heading.textContent=title;box.setAttribute('aria-label',this.heading.textContent);
       box.classList.toggle('zt-short',height<=530);
       box.classList.toggle('zt-tight',height<=350);
       box.style.setProperty('--zt-height',visible?height+'px':'100dvh');
       box.style.setProperty('--zt-top',visible?vv.offsetTop+'px':'0px');
     };
-    fit();win.addEventListener('resize',fit);vv?.addEventListener('resize',fit);vv?.addEventListener('scroll',fit);
+    win.addEventListener('resize',fit);vv?.addEventListener('resize',fit);vv?.addEventListener('scroll',fit);
     this.stopFit=()=>{win.removeEventListener('resize',fit);vv?.removeEventListener('resize',fit);vv?.removeEventListener('scroll',fit)};
     for(const name of ['--jade','--cal-ink','--cal-wash','--cal-paper','--cal-muted','--cal-edge'])box.style.setProperty(name,colors.getPropertyValue(name));
-    const title=tasks?'任务表格':'日程表格';box.setAttribute('aria-label',title);
-    const header=add(box,'header');add(header,'strong','',title);
+    const title=tasks?'全部任务':'全部日程';
+    const header=add(box,'header');this.heading=add(header,'strong','',title);fit();
     this.total=add(header,'small');this.total.setAttribute('role','status');
     const close=button(header,'×',()=>this.close(),'zt-close');close.setAttribute('aria-label','关闭');
     const tools=add(box,'div','zt-filters');
@@ -58,19 +70,22 @@ class ZWorkbenchTable{
       for(const [value,text] of options)add(el,'option','',text).value=value;
       el.onchange=change;return el;
     };
-    this.when=select('时间范围',tasks?taskFilters(new Date(),view.owner.options).map(([label],i)=>[i,label]):[['all','全部日期'],['today','今天'],['month','所选月'],['day','所选日']]);
-    if(tasks)this.when.value='3';
+    this.when=select('时间范围',tasks?[['all','全部日期'],...taskFilters(new Date(),view.owner.options).map(([label],i)=>[String(i),label])]:[['all','全部日期'],['today','今天'],['month','所选月'],['day','所选日']]);
+    if(tasks)this.when.value='all';
     this.filter=select(tasks?'任务筛选':'日程筛选',tasks?[['all','全部任务'],['open','未完成'],['done','已完成'],['important','重要'],['urgent','紧急'],['note','笔记任务'],['plan','独立待办']]:[['all','全部日历'],...Object.keys(planNames).filter(k=>k!=='inbox').map(k=>[k,zCalendarName(this.plan.config,k)])]);
     if(this.scope){const scope=add(header,'small','zt-scope',this.scope);scope.title='项目：'+this.scope}
     this.message=add(box,'small','zt-message');this.message.setAttribute('role','alert');
     this.editor=add(box,'form','zt-editor');this.editor.hidden=true;
-    const wrap=this.wrap=add(box,'div','zt-scroll');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label',title+'，可左右滑动');
+    const wrap=this.wrap=add(box,'div','zt-scroll');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label',tasks?'任务记录':'日程记录');
     wrap.setAttribute('aria-description',tasks?'点标题编辑或定位笔记，点截止日期修改。':'点标题或地点修改，点详情调整起止时间。全天结束日不含当天。');
-    const table=add(wrap,'table');table.setAttribute('aria-label',title);
+    const table=add(wrap,'table',tasks?'zt-tasks':'zt-events');table.setAttribute('aria-label',title);
     const head=add(add(table,'thead'),'tr');this.headers=[];
     const cols=tasks?[['title','任务名称'],['done','完成'],['due','截止日期'],['priority','优先级'],['project','项目'],['source','来源']]:[['title','日程名称'],['start','开始'],['end','结束'],['location','地点'],['calendar','日历'],['project','项目']];
     cols.splice(tasks?2:1,0,['createdAt','创建时间']);
+    const sort=this.sort=add(header,'select','zt-sort');header.insertBefore(sort,close);sort.setAttribute('aria-label','排序方式');
+    sort.onchange=()=>{const [key,sign]=sort.value.split(':');this.order=key;this.direction=Number(sign);change()};
     for(const [key,label] of cols){
+      for(const sign of [1,-1])add(sort,'option','',label+(sign===1?' ↑':' ↓')).value=key+':'+sign;
       const th=add(head,'th');th.scope='col';
       const b=button(th,label,()=>{this.direction=this.order===key?-this.direction:key==='createdAt'?-1:1;this.order=key;change()});
       if(key==='createdAt')b.title='北京时间 · 未知时间排在最后';
@@ -93,7 +108,7 @@ class ZWorkbenchTable{
     const {view,plan,tasks,scope}=this,records=plan.items(),filter=this.filter.value;
     const q=this.query.value.trim().toLocaleLowerCase(),has=(...parts)=>!q||parts.join(' ').toLocaleLowerCase().includes(q);
     if(tasks){
-      const rows=[],match=taskFilters(new Date(),view.owner.options)[+this.when.value][1];
+      const rows=[],match=this.when.value==='all'?()=>true:taskFilters(new Date(),view.owner.options)[+this.when.value][1];
       const take=(task,done)=>{
         if(!match(task))return;
         const item=task.planItem,mark=item||task.mark||{},title=task.text;
@@ -129,7 +144,7 @@ class ZWorkbenchTable{
     if(!this.box)return;
     let rows;
     try{rows=this.rows()}catch(e){this.error(e);this.body.replaceChildren();return}
-    const {order,direction}=this;
+    const {order,direction}=this;this.sort.value=order+':'+direction;
     for(const {key,label,th,b} of this.headers){
       th.setAttribute('aria-sort',key!==order?'none':direction===1?'ascending':'descending');
       b.textContent=label+(key===order?(direction===1?' ↑':' ↓'):'');
@@ -164,7 +179,7 @@ class ZWorkbenchTable{
     };
     edit('title','标题');
     if(task){
-      const check=add(cell(),'input');check.type='checkbox';check.checked=done;check.disabled=readonly||!!item&&!!this.plan.busy;
+      const check=add(cell(null,'zt-check'),'input');check.type='checkbox';check.checked=done;check.disabled=readonly||!!item&&!!this.plan.busy;
       check.setAttribute('aria-label',(done?'取消完成':'完成')+'：'+title);
       check.onchange=async()=>{
         this.message.textContent='';
@@ -177,16 +192,26 @@ class ZWorkbenchTable{
     const created=cell(row.createdAt?chinaStamp(row.createdAt).replace('T',' '):'—','zt-created');
     created.title=row.createdAt?'北京时间 '+new Date(row.createdAt+28800000).toISOString().slice(0,-1).replace('T',' '):'创建时间未知';
     if(task){
-      if(item)edit('due','截止日期');else cell(row.due||'未设');
-      const flags=cell();
+      if(item)edit('due','截止日期');else cell(row.due||'未设','zt-due');
+      const flags=cell(null,'zt-flags');
       if(row.urgent)add(flags,'span','zt-urgent','紧急');if(row.important)add(flags,'span','zt-important','重要');
-      if(!row.priority)flags.textContent='—';
-      cell(row.project||'—','zt-project');cell(row.source).title=task.path||row.source;
+      if(!row.priority){flags.textContent='—';flags.classList.add('zt-absent')}
+      cell(row.project||'—','zt-project');cell(row.source,'zt-source').title=task.path||row.source;
     }else{
-      cell(row.start.replace('T',' '));cell(row.end.replace('T',' ')||'—');edit('location','地点');cell(row.calendar,'zt-project');cell(row.project||'—','zt-project');
+      const start=cell(null,'zt-start');
+      add(start,'time','zt-desktop-time',row.start.replace('T',' ')).dateTime=row.start;
+      add(start,'div','zt-card-time',zEventCardTime(row.start,row.end));
+      cell(row.end.replace('T',' ')||'—','zt-end');edit('location','地点');
+      cell(row.calendar,'zt-calendar').title=row.calendar;cell(row.project||'—','zt-project');
     }
-    if(readonly)cell(item?.state==='conflict'?'冲突':'只读');
-    else button(cell(),task&&!item?'原文':'详情',()=>this.details(row),'zt-detail');
+    for(const [key,label] of [['start','时间'],['end',row.end?.length===10?'结束（不含）':'结束'],['due','截止'],['project','项目'],['location','地点'],['created','创建']]){
+      const el=tr.querySelector('.zt-'+key);if(!el)continue;
+      el.dataset.label=label;
+      if(el.textContent==='—'&&!el.querySelector('button'))el.classList.add('zt-absent');
+    }
+    const action=cell(null,'zt-action');
+    if(readonly)action.textContent=item?.state==='conflict'?'冲突':'只读';
+    else button(action,task&&!item?'原文':'详情',()=>this.details(row),'zt-detail');
   }
   details(row){
     if(!this.editor.hidden){this.error(Error('请先保存或取消当前编辑。'));return}

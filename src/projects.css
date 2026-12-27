@@ -69,3 +69,35 @@
 .zxob .zh-projects .zh-search button.zh-search-clear[hidden]{display:none}
 .zxob .zh-search-clear svg{width:17px;height:17px;stroke:currentColor;stroke-width:2.3;fill:none;stroke-linecap:round}
 .zxob .zh-projects .zh-search button.zh-search-clear:is(:hover,:focus-visible){color:var(--project-text);background:var(--project-wash)}
+
+/* Overview first, then work in progress; optional note binding stays below files. */
+.zxob .zh-project-detail{container-type:inline-size;min-width:0;color:var(--cal-ink)}
+.zxob .zh-projects:has(.zh-project-detail:not([hidden]))>.zh-head{display:none}
+.zxob .zh-project-detail>.zh-head{justify-content:space-between;flex-wrap:wrap;gap:4px}
+.zxob .zh-project-detail>.zh-head .zh-project-back{padding-left:0;margin-right:auto}
+.zxob .zh-project-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:18px;background:linear-gradient(120deg,var(--cal-wash),var(--cal-paper))}
+.zxob .zh-project-heading,.zxob .zh-lane-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.zxob .zh-project-heading .zh-project-title{font-size:20px;line-height:1.45;min-width:0}
+.zxob .zh-project-heading .zh-project-state{flex:none;margin:0;font-size:12px}
+.zxob .zh-project-detail .zh-project-path{margin:0 0 3px}
+.zxob .zh-project-detail .zh-progress{width:100%;margin:4px 0 6px}
+.zxob .zh-project-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.zxob .zh-project-stats>div{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.zxob .zh-project-stats strong{font-size:21px;font-variant-numeric:tabular-nums}
+.zxob .zh-project-detail small{font-size:12px;color:var(--cal-muted);line-height:1.6}
+.zxob .zh-project-detail button.zh-project-open-home{color:var(--project-text);justify-content:flex-start;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:6px 0;min-height:38px}
+.zxob .zh-project-lanes,.zxob .zh-project-detail .zh-project-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;align-items:start}
+.zxob .zh-project-lane,.zxob .zh-project-detail details.zh-project-files{background:var(--project-surface);border:0;border-radius:14px;padding:8px 14px 12px;min-width:0}
+.zxob .zh-project-detail details.zh-project-files{display:block;padding-block:8px}
+.zxob .zh-project-detail .zh-lane-head strong,.zxob .zh-project-detail summary{font-size:15px;color:var(--project-text);font-weight:600}
+.zxob .zh-project-detail summary{line-height:1.5;padding:10px 0;cursor:pointer;overflow-wrap:anywhere}
+.zxob .zh-project-detail button.zh-lane-add{font-size:21px;width:42px;min-height:42px;color:var(--project-text);padding:0}
+.zxob .zh-project-detail button.zh-lane-row{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:46px;width:100%;padding:8px 0;white-space:normal;line-height:1.5;font-size:14px}
+.zxob .zh-lane-row span{min-width:0;overflow-wrap:anywhere}.zxob .zh-lane-row small{max-width:49%;flex:none;text-align:right;overflow-wrap:anywhere}
+.zxob .zh-project-detail .zh-lane-row small.zh-late{color:var(--text-error,#b44837)}
+.zxob .zh-lane-empty{display:block;padding:12px 0}
+.zxob .zh-project-detail .zh-project-files button.zh-dest{width:100%;padding-inline:0;text-align:left}
+.zxob .zh-project-detail .zh-project-options{margin-top:14px;padding:0 4px}
+.zxob .zh-project-detail .zh-project-options summary{font-size:13px;color:var(--cal-muted);font-weight:500}
+.zxob .zh-project-detail .zh-project-home{margin:0;gap:10px}
+@container(max-width:620px){.zxob .zh-project-lanes,.zxob .zh-project-detail .zh-project-columns{grid-template-columns:minmax(0,1fr);gap:10px}.zxob .zh-project-detail>.zh-head button{padding-inline:6px;font-size:13px}.zxob .zh-project-stats>div{gap:4px}}

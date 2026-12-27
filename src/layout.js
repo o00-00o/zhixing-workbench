@@ -203,6 +203,9 @@ class ZLayoutEditor{
     prefToggle('sceneWords','知境 · 时段寄语','本地按北京时间和星期变化。待办与日程摘要需另在小知设置中授权。');
     prefToggle('sceneFace','知境 · 小绸表情','在山水图中展示小知，关闭后只保留文字入口。');
     prefToggle('sceneQuiet','知境 · 安静模式','只留日期和山水，不显示寄语、表情或业务摘要。轻点画面仍可打开小知。');
+    const companion=add(panes.preferences,'div','zh-pref-link');
+    add(companion,'small','','可选的本机陪伴、忙闲感知、天气和模型寄语。独立保存，安静模式下暂停。');
+    button(companion,'小知陪伴设置',()=>zOpenPetSettings(owner.ai,doc),'zh-open-plugin-settings zh-open-pet');
     function syncPrefs(){
       for(const [value,btn] of Object.entries(modeButtons))btn.setAttribute('aria-pressed',String(prefs.agendaMode===value));
       for(const [key,input] of Object.entries(inputs))input.checked=prefs[key];
