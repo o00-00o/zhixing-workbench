@@ -1,8 +1,8 @@
-# 知行工作台 · Obsidian 2.0.0
+# ZhiXing Workbench · 知行工作台 2.0.1
 
-知行工作台为 Obsidian 提供本机日程、任务、项目、速记与十二套山水主题，并可选连接自备模型使用「小知 AI」。AI 初始关闭；启用后默认直接发送提问和所选资料，单篇笔记与选区可单次指定。第三方模型可能收费并留存内容。安装与功能说明见 [小知助手使用及隐私指南](AI-BETA.md)。
+知行工作台为 Obsidian 提供本机日程、任务、项目、速记与十二套山水主题，并可选连接自备模型使用「小知 AI」。AI 初始关闭；启用后默认直接发送提问和所选资料，单篇笔记与选区可单次指定。第三方模型可能收费并留存内容。安装与功能说明见 [小知助手使用及隐私指南](AI-BETA.md)。社区目录显示名称为 **ZhiXing Workbench**，界面和文档保持中文。
 
-[下载 2.0.0](https://github.com/o00-00o/zhixing-workbench/releases/tag/2.0.0) · [首次安装](#首次安装) · [MIT](LICENSE)
+[下载 2.0.1](https://github.com/o00-00o/zhixing-workbench/releases/tag/2.0.1) · [首次安装](#首次安装) · [MIT](LICENSE)
 
 ZhiXing Workbench is a Chinese-language dashboard for Markdown tasks, projects, quick capture and calendars (UTC+8). Optional CalDAV sync sends data to your server. The optional AI assistant sends prompts and selected context to your configured provider when you press Send. Choose preview mode to inspect the payload first. Provider charges may apply.
 

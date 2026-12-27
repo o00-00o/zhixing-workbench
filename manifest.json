@@ -1,7 +1,7 @@
 {
   "id": "zhixing-workbench",
-  "name": "知行工作台",
-  "version": "2.0.0",
+  "name": "ZhiXing Workbench",
+  "version": "2.0.1",
   "minAppVersion": "1.8.7",
   "description": "小知 AI（可选）、日程与任务表格、结构化 Markdown、数据备份恢复、项目、速记及可选 CalDAV 双向同步。",
   "author": "知行",
