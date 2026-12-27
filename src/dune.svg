@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 210" preserveAspectRatio="xMidYMid slice">
+<title>沙鸣 · 大漠驼铃</title>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ef9761"/><stop offset="1" stop-color="#fff2d8"/></linearGradient>
+<path d="M0 0H1280V210H0Z" fill="url(#sky)"/>
+<defs><g id="bird">
+<path d="M-11-4Q-4-4 0 0Q3-6 10-6Q4-4 0 3Q-6-3-11-4" fill="#582b1e" opacity="1"/>
+</g></defs>
+<circle cx="848" cy="79" r="99" fill="#ffe9ac" opacity="0.13"/>
+<circle cx="848" cy="79" r="70" fill="#ffe9ac" opacity="0.13"/>
+<circle cx="848" cy="79" r="57" fill="#ffe9ac" opacity="0.13"/>
+<circle cx="848" cy="79" r="47" fill="#ffe9ac" opacity="1"/>
+<path d="M0 129 10 128 20 127 30 124 40 120 50 120 60 121 70 127 80 130 90 132 100 128 110 125 120 123 130 126 140 129 150 126 160 129 170 125 180 124 190 123 200 128 210 133 220 142 230 144 240 145 250 143 260 143 270 142 280 144 290 145 300 147 310 142 320 137 330 139 340 141 350 141 360 148 370 144 380 145 390 143 400 142 410 142 420 142 430 140 440 136 450 135 460 126 470 126 480 125 490 125 500 126 510 127 520 125 530 124 540 127 550 127 560 128 570 130 580 129 590 122 600 119 610 118 620 122 630 125 640 129 650 128 660 126 670 130 680 131 690 136 700 142 710 145 720 142 730 143 740 137 750 139 760 142 770 144 780 140 790 143 800 142 810 140 820 141 830 146 840 151 850 149 860 147 870 144 880 139 890 141 900 137 910 138 920 136 930 133 940 127 950 124 960 127 970 130 980 132 990 133 1000 130 1010 127 1020 124 1030 127 1040 126 1050 127 1060 126 1070 122 1080 117 1090 118 1100 122 1110 124 1120 128 1130 131 1140 131 1150 132 1160 133 1170 137 1180 137 1190 142 1200 139 1210 136 1220 136 1230 133 1240 137 1250 143 1260 145 1270 146 1280 146 1290 148 1300 144V210H0Z" fill="#cd7655" opacity="1"/>
+<path d="M295 210Q508 77 720 141T1105 114Q1203 60 1280 77V210Z" fill="#f3ae5d" opacity="1"/>
+<path d="M1280 77Q1085 118 1040 210H745Q900 170 1012 135T1280 77" fill="#c4673f" opacity="1"/>
+<path d="M0 210Q388 136 621 170C779 189 853 99 999 145S1200 182 1280 162V210Z" fill="#ffcf80" opacity="1"/>
+<path d="M918 133Q857 150 754 210H1280V162Q1173 196 999 145Q960 133 918 133" fill="#b35535" opacity="1"/>
+<defs><g id="camel">
+<path d="M-21-18Q-16-35-10-29Q-4-38 1-24Q11-14 16-36L24-35 25-30 21-30Q18-6 6-12L10 0H7L1-11 -4 0H-7L-5-13 -15-11 -19 0H-22L-18-13 -24-4Z" fill="#53342f" opacity="1"/>
+</g></defs>
+<use href="#camel" transform="translate(786 157) rotate(0) scale(0.52)"/>
+<path d="M786 157l-24 4" stroke="#91583b" stroke-width="2" stroke-linecap="round" opacity="0.55" fill="none"/>
+<use href="#camel" transform="translate(831 144) rotate(0) scale(0.64)"/>
+<path d="M831 144l-29 4" stroke="#91583b" stroke-width="2" stroke-linecap="round" opacity="0.55" fill="none"/>
+<use href="#camel" transform="translate(881 136) rotate(0) scale(0.83)"/>
+<path d="M881 136l-34 4" stroke="#91583b" stroke-width="2" stroke-linecap="round" opacity="0.55" fill="none"/>
+<use href="#camel" transform="translate(939 135) rotate(0) scale(0.98)"/>
+<path d="M939 135l-39 4" stroke="#91583b" stroke-width="2" stroke-linecap="round" opacity="0.55" fill="none"/>
+<use href="#camel" transform="translate(1000 146) rotate(0) scale(1.08)"/>
+<path d="M1000 146l-44 4" stroke="#91583b" stroke-width="2" stroke-linecap="round" opacity="0.55" fill="none"/>
+<path d="M480 210Q618 156 792 210M992 210Q1172 136 1280 142V210Z" fill="#814032" opacity="1"/>
+<path d="M570 206q85-5 187-39" stroke="#fff0af" stroke-width="0.8" stroke-linecap="round" opacity="0.45" fill="none"/>
+<path d="M584 206q85-5 187-39" stroke="#fff0af" stroke-width="0.8" stroke-linecap="round" opacity="0.45" fill="none"/>
+<path d="M598 206q85-5 187-39" stroke="#fff0af" stroke-width="0.8" stroke-linecap="round" opacity="0.45" fill="none"/>
+<path d="M612 206q85-5 187-39" stroke="#fff0af" stroke-width="0.8" stroke-linecap="round" opacity="0.45" fill="none"/>
+<path d="M626 206q85-5 187-39" stroke="#fff0af" stroke-width="0.8" stroke-linecap="round" opacity="0.45" fill="none"/>
+<path d="M640 206q85-5 187-39" stroke="#fff0af" stroke-width="0.8" stroke-linecap="round" opacity="0.45" fill="none"/>
+<path d="M654 206q85-5 187-39" stroke="#fff0af" stroke-width="0.8" stroke-linecap="round" opacity="0.45" fill="none"/>
+<path d="M668 206q85-5 187-39" stroke="#fff0af" stroke-width="0.8" stroke-linecap="round" opacity="0.45" fill="none"/>
+<path d="M682 206q85-5 187-39" stroke="#fff0af" stroke-width="0.8" stroke-linecap="round" opacity="0.45" fill="none"/>
+<linearGradient id="mist"><stop stop-color="#ffead2"/><stop offset=".31" stop-color="#ffead2" stop-opacity=".96"/><stop offset=".64" stop-color="#ffead2" stop-opacity="0"/></linearGradient><path d="M0 0H1280V210H0Z" fill="url(#mist)"/></svg>

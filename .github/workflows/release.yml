@@ -1,0 +1,30 @@
+name: Release Obsidian plugin
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build plugin assets
+        run: |
+          python3 build.py
+          node --check web/main.js
+          git diff --exit-code -- manifest.json
+          cmp manifest.json web/manifest.json
+      - name: Verify release tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: test "$RELEASE_TAG" = "$(python3 -c 'import json;print(json.load(open("manifest.json"))["version"])')"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release create "$RELEASE_TAG" --title "知行工作台 $RELEASE_TAG" --verify-tag --notes '本地日程、任务、项目与速记。可选 CalDAV 同步和自备模型的小知助手。升级前请备份。' "zhixing-workbench-$RELEASE_TAG.zip" web/main.js web/manifest.json web/styles.css

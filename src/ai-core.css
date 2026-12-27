@@ -1,0 +1,28 @@
+/* Keep host navigation monochrome. Only the in-product mascot blinks. */
+svg.zh-buddy,svg.zh-silk{display:block;flex:none;width:24px;height:24px;pointer-events:none}
+.zxob .zh-actions button.zai-entry svg.zh-buddy{color:var(--tone);width:19px;height:19px}
+.zai-chat .zai-brand strong{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.zai-chat .zai-start>.zh-buddy{width:52px;height:52px;color:var(--zx-control)}
+svg.zh-buddy rect{transform-box:fill-box;transform-origin:center;transform:scaleY(0)}
+.zh-settings-mark svg.zh-silk{width:29px;height:29px;stroke:none}
+.zh-silk .zh-glow{opacity:0;stroke-dasharray:14 110}
+@media(prefers-reduced-motion:no-preference){
+  .zai-start>.zh-buddy rect,.zh-actions .zai-entry:hover .zh-buddy rect{animation:zh-blink .72s ease-in-out 1}
+  .zai-thinking header .zh-buddy rect{animation:zh-blink 1.65s ease-in-out infinite}
+  .zh-settings-shell[open] .zh-silk{animation:zh-breathe 1.9s ease-in-out 1}
+  .zh-settings-shell[open] .zh-silk .zh-glow{stroke:var(--st-accent);animation:zh-pass 1.9s ease-in-out 1}
+}
+@keyframes zh-blink{0%,35%,60%,100%{transform:scaleY(0)}48%{transform:scaleY(1)}}
+@keyframes zh-breathe{0%,100%{transform:scale(1)}45%{transform:scale(.88)}}
+@keyframes zh-pass{0%{stroke-dashoffset:15;opacity:0}25%,75%{opacity:.52}100%{stroke-dashoffset:-101;opacity:0}}
+.zai-dock{height:100%;min-height:0;min-width:0;overflow:hidden;padding:0!important}
+dialog.zai-sheet{height:100dvh;width:min(100vw,520px);max-height:100dvh;max-width:100vw;margin:0 0 0 auto;padding:max(var(--safe-area-inset-top,0px),env(safe-area-inset-top),18px) 0 max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom),12px);background:var(--background-primary,#fff);border:0;box-sizing:border-box}
+dialog.zai-confirm{box-sizing:border-box;max-height:88dvh;width:min(550px,94vw);padding:18px;overflow:auto;border-radius:17px;border:1px solid var(--background-modifier-border,#dedede);background:var(--background-primary,#fff);color:var(--text-normal,#243238);overflow-wrap:anywhere}
+dialog.zai-confirm[open]{display:flex;flex-direction:column;gap:12px}
+.zai-confirm h3,.zai-confirm p{margin:0}.zai-confirm p,.zai-confirm pre{white-space:pre-wrap;line-height:1.55;font-size:14px}
+.zai-confirm pre{overflow:auto;min-height:90px;max-height:46dvh;margin:0;padding:12px;background:var(--background-secondary,#f3f5f6);border-radius:10px;word-break:break-word;font-family:inherit}
+.zai-confirm .zai-buttons{display:flex;justify-content:flex-end;gap:10px}.zai-confirm button{min-height:40px}.zai-confirm button.zai-approve{background:var(--zx-control,#14675e);color:var(--zx-on-control,white)}
+.zai-confirm::backdrop,.zai-sheet::backdrop{background:#0c1c2780}.zai-confirm .zai-options:empty{display:none}
+
+.zxob .zh-project-detail>.zh-head:has(.zai-project){flex-wrap:wrap}
+.zxob .zh-project-detail button.zai-project{background:var(--cal-wash);color:var(--zx-control);min-height:36px}

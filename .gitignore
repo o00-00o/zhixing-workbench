@@ -1,0 +1,4 @@
+/web/
+/*.zip
+.env*
+__pycache__/

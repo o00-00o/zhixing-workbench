@@ -1,0 +1,29 @@
+dialog.ztemplate[open]{
+  --zt-color:var(--zx-hue,#216758);--zt-paper:var(--background-primary,#fff);--zt-ink:var(--text-normal,#203934);--zt-line:var(--background-modifier-border,#dbe6e3);
+  position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);margin:auto;
+  width:min(580px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-width:none;
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;
+  background:var(--zt-paper);color:var(--zt-ink);border:0;border-radius:18px;box-shadow:0 16px 50px #0003;padding:0;font-size:14px
+}
+dialog.ztemplate.zh-theme-autumn{--zt-color:#8f5736}
+dialog.ztemplate.zh-theme-moon{--zt-color:#496e8e}
+.theme-dark dialog.ztemplate[open]{--zt-paper:var(--background-primary,#202524);--zt-ink:var(--text-normal,#edf5f3);--zt-line:var(--background-modifier-border,#404946)}
+.ztemplate::backdrop{background:#091d2570}
+.ztemplate :is(header,footer,.zt-tabs,.zt-variables){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ztemplate :is(header,footer){justify-content:space-between;padding:10px 16px}
+.ztemplate header{font-size:18px;border-bottom:1px solid var(--zt-line)}
+.ztemplate footer{border-top:1px solid var(--zt-line)}
+.ztemplate .zt-main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px 16px;overflow:auto;overscroll-behavior:contain}
+.ztemplate small{font-size:13px;line-height:1.55;color:var(--text-muted,var(--zt-ink))}
+.ztemplate small:empty{display:none}
+.ztemplate button{flex:none;height:auto;min-height:38px;padding:5px 10px;border:0;border-radius:10px;box-shadow:none;background:color-mix(in srgb,var(--zt-color) 10%,var(--zt-paper));color:var(--zt-ink)}
+.ztemplate button:hover{background:color-mix(in srgb,var(--zt-color) 20%,var(--zt-paper))}
+.ztemplate header button{width:38px;background:transparent;font-size:22px}
+.ztemplate .zt-tabs button{flex:auto;padding:5px 6px}
+.ztemplate .zt-variables button{font-size:13px;padding:4px 6px}
+.ztemplate button:is([aria-pressed=true],.mod-cta){background:var(--zt-color);color:white}
+.ztemplate :is(textarea,pre){display:block;box-sizing:border-box;width:100%;margin:0;padding:12px;color:inherit;background:var(--zt-paper);font:14px/1.55 var(--font-monospace,monospace);border-radius:12px;border:1px solid var(--zt-line);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.ztemplate textarea{margin-top:8px;height:clamp(116px,22dvh,200px);resize:vertical}
+.ztemplate pre{max-height:22dvh;background:color-mix(in srgb,var(--zt-color) 6%,var(--zt-paper));user-select:text}
+@media(max-width:480px){.ztemplate textarea{font-size:16px}.ztemplate .zt-main{padding:12px}.ztemplate button{min-height:42px}}

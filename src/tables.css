@@ -1,0 +1,75 @@
+dialog.zt-table{position:fixed;inset:0;margin:auto;width:min(1080px,calc(100vw - 32px));max-width:none;height:min(790px,88dvh);max-height:calc(100dvh - 2rem);padding:18px 22px 12px;border:0;border-radius:20px;box-sizing:border-box;background:var(--background-primary,#fff);color:var(--cal-ink);font-size:14px;overflow:hidden;box-shadow:0 18px 60px #091d2426;isolation:isolate;min-height:0;min-width:0;--zt-bottom:12px}
+dialog.zt-table[open]{display:flex;flex-direction:column;gap:10px}
+dialog.zt-table::backdrop{background:#10242566}
+.zt-table *{box-sizing:border-box}
+.zt-table [hidden],.zt-table .zt-message:empty{display:none!important}
+.zt-table :is(header,footer,.zt-filters,.zt-editor){display:flex;align-items:center;gap:10px;flex:none;min-width:0}
+.zt-table header strong{font-size:19px;letter-spacing:.02em;white-space:nowrap}
+.zt-table .zt-scope{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zt-table small{font-size:13px;line-height:1.55;color:var(--cal-muted)}
+.zt-table .zt-message{color:var(--text-error,#ba3828);overflow-wrap:anywhere;max-height:4em;overflow:auto}
+.zt-table :is(button,select,input:not([type=checkbox])){height:auto;min-height:40px;font-size:14px;line-height:1.3;box-shadow:none;border:0;border-radius:10px;color:inherit;background:var(--cal-paper);padding:6px 11px;margin:0;min-width:0}
+.zt-table select{padding-inline-end:24px;appearance:auto;cursor:pointer}
+.zt-table button{cursor:pointer}
+.zt-table button:disabled{opacity:.5;cursor:default}
+.zt-table button:not(:disabled):hover{background:var(--cal-wash)}
+.zt-table :is(input,button,select):focus-visible{outline:2px solid var(--jade);outline-offset:-2px}
+.zt-table button.zt-close{margin-left:auto;background:transparent;font-size:25px;width:44px;padding:0}
+.zt-table .zt-search{flex:1}
+.zt-table .zt-editor{display:grid;grid-template-columns:minmax(0,1fr) auto auto;padding:8px;background:var(--cal-wash);border-radius:13px}
+.zt-table .zt-editor small{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zt-table .zt-editor input{width:100%;max-width:100%}
+.zt-table button.zt-save{background:var(--cal-ink);color:var(--cal-paper)}
+.zt-table button.zt-save:hover{background:var(--cal-muted);color:var(--cal-paper)}
+.zt-table .zt-scroll{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;border-radius:12px;background:var(--cal-paper);scroll-padding:48px 0 0 160px}
+.zt-table table{border-collapse:separate;border-spacing:0;width:100%;min-width:920px;margin:0;color:inherit;font:inherit;text-align:left;table-layout:auto}
+.zt-table :is(td,th){background:var(--cal-paper);text-align:left;vertical-align:middle;border:none;font-size:13px;line-height:1.5;padding:3px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zt-table td{border-bottom:1px solid var(--cal-edge)}
+.zt-table th{position:sticky;top:0;z-index:1;background:var(--cal-wash);font-weight:550;color:var(--cal-ink)}
+.zt-table table button{display:block;padding:5px 3px;font-size:inherit;font-weight:inherit;background:transparent;text-align:left;white-space:inherit;overflow-wrap:anywhere;line-height:1.45}
+.zt-table .zt-detail,.zt-table th[aria-sort]:not([aria-sort=none]) button{color:var(--jade);font-weight:600}
+.zt-table :is(td.zt-title,td.zt-project,td.zt-location){white-space:normal;min-width:110px;overflow-wrap:anywhere;max-width:200px}
+.zt-table td.zt-title{min-width:158px;max-width:260px;font-weight:550;font-size:14px}
+.zt-table :is(td.zt-title,th:first-child){position:sticky;left:0;z-index:1;box-shadow:3px 0 6px #0000000d}
+.zt-table :is(td:not(.zt-empty):last-child,th:last-child){width:62px;text-align:center}
+.zt-table th:first-child{z-index:2}
+.zt-table .zt-detail{margin:auto;min-width:44px;text-align:center}
+.zt-table .zt-created{color:var(--cal-muted)}
+.zt-table td:has(input[type=checkbox]){text-align:center}
+.zt-table input[type=checkbox]{width:18px;height:18px;accent-color:var(--jade);margin:0;vertical-align:middle}
+.zt-table .zt-finished .zt-title{text-decoration:line-through;color:var(--cal-muted)}
+.zt-table .zt-empty{text-align:center;color:var(--cal-muted);padding:36px 12px}
+.zt-table td span{display:inline-block;border-radius:7px;padding:3px 6px;margin-right:3px;font-size:12px}
+.zt-table .zt-urgent{background:#ffe9e6;color:#962f23}.zt-table .zt-important{background:#ffedc1;color:#754700}
+.theme-dark .zt-table .zt-urgent{background:#57332d;color:#ffc3b6}.theme-dark .zt-table .zt-important{background:#49371d;color:#ffd996}
+.zt-table footer{justify-content:center;gap:18px}
+.zt-table .zh-task-undo{position:absolute;bottom:calc(56px + var(--zt-bottom))}
+.zt-table .zh-task-undo button{color:#baf6dc;background:transparent}
+.zt-table .zh-task-undo button:not(:disabled):hover{background:#173e39}
+/* Obsidian's WebView may expose only its own insets, only env(), or neither. */
+dialog.zt-table.zt-mobile{
+  --zt-bottom:calc(8px + max(24px,var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px)));
+  inset:var(--zt-top) 0 auto;margin:0;width:100%;height:var(--zt-height);max-height:none;border-radius:0;
+  padding:calc(8px + max(36px,var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px))) max(12px,var(--safe-area-inset-right,0px),env(safe-area-inset-right,0px)) var(--zt-bottom) max(12px,var(--safe-area-inset-left,0px),env(safe-area-inset-left,0px));
+}
+.zt-mobile .zt-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.zt-mobile .zt-search{width:100%;grid-column:1/-1}
+.zt-mobile select{width:100%}
+.zt-mobile :is(button,select,input:not([type=checkbox])){min-height:44px}
+.zt-mobile .zt-editor{gap:5px;padding:6px}
+.zt-mobile .zt-editor button{padding:4px 8px}
+.zt-mobile input:not([type=checkbox]){font-size:16px}
+.zt-mobile .zt-scroll{scroll-padding-left:clamp(108px,39vw,160px)}
+.zt-mobile td.zt-title{min-width:108px;max-width:clamp(108px,39vw,160px)}
+.zt-mobile :is(td,th){padding:1px 5px}
+.zt-mobile .zt-empty{text-align:left}
+dialog.zt-table.zt-short{gap:4px}
+.zt-short .zt-filters{display:flex;gap:5px}
+.zt-short .zt-filters select{width:auto;max-width:31%;padding-inline-start:5px}
+.zt-short:has(.zt-editor:not([hidden])) .zt-filters,.zt-tight .zt-editor small{display:none}
+.zt-short .zt-message{max-height:2em}
+.zt-tight .zt-scroll{min-height:52px}
+.zt-tight .zt-editor{padding:0}
+.zt-tight:has(.zt-editor:not([hidden])) footer{display:none}
+.zt-tight:has(.zt-search:focus) footer{display:none}
+.zt-tight:has(.zt-search:focus) .zt-filters{display:flex}

@@ -1,0 +1,9 @@
+.zai-action{display:grid;gap:8px;min-width:0;margin-block:10px;overflow-wrap:anywhere;color:var(--text-normal)}
+.zai-action .zai-edit{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border:1px solid var(--background-modifier-border);border-inline-start:3px solid var(--jade,var(--interactive-accent));border-radius:12px;background:var(--background-primary);padding:12px}
+.zai-action label{display:grid;gap:4px;min-width:0;font-size:.92em}
+.zai-action :is(input,select){box-sizing:border-box;min-width:0;width:100%;max-width:100%;color:var(--text-normal);background-color:var(--background-secondary);min-height:36px}
+.zai-action .zai-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.zai-action button{white-space:normal;height:auto;min-height:36px;line-height:1.5;padding:6px 10px;overflow-wrap:anywhere}
+.zai-action .zai-preview{background:var(--wash,var(--background-secondary));color:var(--jade,var(--text-accent));text-align:start;justify-content:start}
+.zai-action small{color:var(--text-muted);line-height:1.6;white-space:normal}
+.zai-action [role=status]:not(:empty){color:var(--text-error)}
