@@ -1,12 +1,38 @@
-# ZhiXing Workbench · 知行工作台 2.0.1
+# ZhiXing Workbench · 知行工作台
+
+Manage Markdown tasks, calendars, project folders and quick notes on desktop or mobile. The interface is in Simplified Chinese. Calendar times use UTC+8. Local planning requires no account or AI subscription.
+
+[Latest release](https://github.com/o00-00o/zhixing-workbench/releases/latest) · [中文使用指南](#中文使用指南) · [MIT](LICENSE)
+
+## Installation
+
+1. Back up your vault. Download `main.js`, `manifest.json` and `styles.css` from the same release, not the source archive.
+2. Put all three files directly inside `.obsidian/plugins/zhixing-workbench/` in your vault. If updating, keep `data.json` and your other files.
+3. Restart Obsidian (1.8.7 or later). Go to **Settings → Community plugins** and enable **ZhiXing Workbench**.
+
+## Usage
+
+Open the command palette and search for `打开工作台` (Open workbench). Try these actions in a test vault:
+
+- **日程 (Calendar):** Select a date, use the calendar plus button to add an event, and switch between day, week and month views.
+- **任务 (Tasks):** Load tasks to include Markdown checkboxes. Checking one edits the corresponding line in its source note. Deleting a note task removes that line after confirmation.
+- **项目 (Projects):** Choose a folder to see its notes and open tasks. Removing the project from the list does not delete the folder.
+- **速记 (Quick capture):** Create a note in the `速记` folder. Use the gear on the banner to adjust the layout and theme.
+
+## Privacy and network access
+
+Local records and exported backups are not encrypted. Vault files may be synced by other tools. Back up your data before enabling managed Markdown files or two-way sync.
+
+- **CalDAV** is optional. Connection checks and sync contact the calendar server you configure. Manual or scheduled sync can send linked events, tasks and pending deletions. Use HTTPS and a separate test calendar first. Direct sync requires Obsidian 1.11.4 or later with secret storage.
+- **小知 (AI)** is off by default. Testing a connection can send your key to the configured provider. Send submits your prompt directly with selected context and enabled memory; choose **预览发送** from the arrow menu to review it first. A provider may retain data or charge for usage. Keys are session-only unless you explicitly save them to Obsidian secret storage.
+
+## Build from source
+
+Run `python3 build.py` with Python 3.9 or later. No external packages are required. The three installable files are written to `web/`.
+
+## 中文使用指南
 
 知行工作台为 Obsidian 提供本机日程、任务、项目、速记与十二套山水主题，并可选连接自备模型使用「小知 AI」。AI 初始关闭；启用后默认直接发送提问和所选资料，单篇笔记与选区可单次指定。第三方模型可能收费并留存内容。安装与功能说明见 [小知助手使用及隐私指南](AI-BETA.md)。社区目录显示名称为 **ZhiXing Workbench**，界面和文档保持中文。
-
-[下载 2.0.1](https://github.com/o00-00o/zhixing-workbench/releases/tag/2.0.1) · [首次安装](#首次安装) · [MIT](LICENSE)
-
-ZhiXing Workbench is a Chinese-language dashboard for Markdown tasks, projects, quick capture and calendars (UTC+8). Optional CalDAV sync sends data to your server. The optional AI assistant sends prompts and selected context to your configured provider when you press Send. Choose preview mode to inspect the payload first. Provider charges may apply.
-
-Build with Python 3.9+ using `python3 build.py`. Copy `web/main.js`, `web/manifest.json` and `web/styles.css` to `.obsidian/plugins/zhixing-workbench/` in a test vault. No external Python dependencies are needed.
 
 升级：先关闭知行插件，备份原插件文件夹。仅替换原插件目录中的 main.js、manifest.json 和 styles.css，保留 data.json 和其他文件，再重新启用。插件和原命令 ID 不变。本机功能需 Obsidian 1.8.7+，直连需 1.11.4+ 且具备钥匙串接口。先在测试库和独立测试日历验证，勿直接用生产日历试写。
 
@@ -101,8 +127,8 @@ Build with Python 3.9+ using `python3 build.py`. Copy `web/main.js`, `web/manife
 
 ## 首次安装
 
-1. 下载并解压安装包。将其中的 `zhixing-workbench` 文件夹完整复制到目标库的 `.obsidian/plugins/` 目录（自定义配置目录相应替换）。不要多套一层目录，插件目录内应直接包含 main.js、styles.css、manifest.json。
-2. 重启 Obsidian。在「设置 → 第三方插件」检查来源并启用「知行工作台」。第三方插件与 Obsidian 拥有相同的本地访问能力，只安装可信代码。
+1. 从同一版本的 Release 下载 `main.js`、`styles.css`、`manifest.json`，放在库内 `.obsidian/plugins/zhixing-workbench/`，不要下载源码压缩包代替。
+2. 重启 Obsidian。在「设置 → 第三方插件」检查来源并启用「ZhiXing Workbench」。第三方插件与 Obsidian 拥有相同的本地访问能力，只安装可信代码。
 3. 点击左侧「绸」图标，或命令面板搜索「知行工作台：打开工作台」。可手动固定标签页，启动时自动打开需在设置开启且默认关闭。
 4. 「速记」会在速记文件夹按模板新建并打开笔记；「任务」可勾选完成、展开图标操作或新增任务；「项目」手动选择文件夹。仅支持 Obsidian 或已安装插件能处理的文件格式，移动设备安装位置和插件同步取决于本机配置。
 

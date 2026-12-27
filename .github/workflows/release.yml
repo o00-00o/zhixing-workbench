@@ -3,13 +3,13 @@ name: Release Obsidian plugin
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['.github/workflows/release.yml']
     tags:
       - '*.*.*'
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -35,9 +35,16 @@ jobs:
           cmp manifest.json web/manifest.json
       - name: Verify release tag
         run: test "$RELEASE_TAG" = "$(python3 -c 'import json;print(json.load(open("manifest.json"))["version"])')"
+      - name: Attest plugin assets
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            web/main.js
+            web/manifest.json
+            web/styles.css
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$RELEASE_TAG" --title "知行工作台 $RELEASE_TAG" --verify-tag --notes '本地日程、任务、项目与速记。可选 CalDAV 同步和自备模型的小知助手。升级前请备份。' "zhixing-workbench-$RELEASE_TAG.zip" web/main.js web/manifest.json web/styles.css
+          gh release create "$RELEASE_TAG" --title "知行工作台 $RELEASE_TAG" --verify-tag --notes '本地日程、任务、项目与速记。可选 CalDAV 同步和自备模型的小知助手。升级前请备份。' web/main.js web/manifest.json web/styles.css
