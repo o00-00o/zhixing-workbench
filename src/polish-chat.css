@@ -2,6 +2,9 @@
 .zai-chat .zai-log{font-size:15px}
 .zai-chat footer,.zai-chat .zai-picker,.zai-chat .zai-refpicker{font-size:14px}
 .zai-chat footer textarea{font-size:16px;line-height:1.5}
+.zai-chat{--zai-hint:color-mix(in srgb,var(--zc-muted) 84%,var(--zc-paper))}
+.zai-chat :is(footer textarea,.zai-model-picker input,.zai-skills input)::placeholder{font-size:13px;color:var(--zai-hint);opacity:1}
+.zai-chat :is(.zai-start p,.zai-quick-ask span,.zai-scope-hint,.zai-empty-history,.zai-no-match,.zai-picker small,.zai-time,.zai-excerpt,.zai-day-label){font-size:12px;color:var(--zai-hint)}
 .zai-chat .zai-picker button,.zai-refpicker-option{min-height:42px;font-size:14px}
 .zai-refpicker{width:min(360px,calc(100% - 20px));max-height:min(58dvh,480px)!important;min-height:160px;border-color:var(--chat-edge,var(--background-modifier-border,#d7dfda));background:var(--chat-bg,var(--background-primary,#fff));box-shadow:0 14px 36px #10251c26}
 .zai-refpicker input{font-size:16px}

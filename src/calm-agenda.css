@@ -62,9 +62,13 @@
 }
 .zxob .zh-schedule .zh-week-list .zh-agenda-day[data-period=today] .zh-agenda-date { color: var(--zc-blue); }
 .zxob .zh-schedule .zh-week-list button.zh-agenda-date { min-height: 40px; }
+.zxob .zh-schedule .zh-week-list .zh-events .zh-event,
+.zxob .zh-schedule .zh-week-list .zh-events .zh-event .zh-event-body {
+  border: 0;
+  box-shadow: none;
+}
 .zxob .zh-schedule .zh-week-list .zh-events .zh-event {
   background: var(--zc-soft);
-  box-shadow: inset 0 0 0 1px var(--zc-line);
 }
 .zxob .zh-schedule .zh-week-list .zh-events .zh-event.is-important {
   background: color-mix(in srgb, var(--zc-amber) 9%, var(--zc-paper));

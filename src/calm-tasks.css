@@ -5,12 +5,10 @@
   --cal-muted: var(--zc-muted);
   --cal-wash: var(--zc-soft);
   --cal-edge: var(--zc-line);
-  --zx-control: var(--zc-blue);
-  --zx-on-control: var(--zc-paper);
   --zt-red: var(--zc-red);
   --zt-orange: var(--zc-amber);
   --zt-rust: color-mix(in srgb, var(--zc-amber), var(--zc-red));
-  --zt-tint: color-mix(in srgb, var(--zc-blue) 7%, var(--zc-paper));
+  --zt-tint: var(--zc-tint);
   color: var(--zc-ink);
 }
 
@@ -27,18 +25,18 @@
 }
 .zxob .zh-todos .zt-summary .zt-jump[aria-pressed=true] {
   background: var(--zc-paper);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zc-blue) 55%, var(--zc-line));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zx-control) 55%, var(--zc-line));
 }
-.zxob .zh-todos .zt-summary .zt-jump[aria-pressed=true] span { color: var(--zc-blue); }
+.zxob .zh-todos .zt-summary :is(.zt-jump[aria-pressed=true] span,button.zt-customize) { color: var(--zx-control); }
 .zxob .zh-todos .zt-summary .zt-tiles .zt-selected {
-  border-color: color-mix(in srgb, var(--zc-blue) 60%, var(--zc-line));
+  border-color: color-mix(in srgb, var(--zx-control) 60%, var(--zc-line));
 }
 .zxob .zh-todos .zt-summary :is(.zt-customize,.zt-apply button:not(.zt-save)):enabled:hover {
   background: var(--zc-paper);
 }
 .zxob .zh-todos .zt-summary .zt-apply button.zt-save { font-weight: 600; }
 .zxob .zh-todos .zt-summary .zt-apply button.zt-save:hover {
-  background: color-mix(in srgb, var(--zc-blue) 85%, var(--zc-ink));
+  background: color-mix(in srgb, var(--zx-control) 85%, var(--zc-ink));
 }
 
 .zxob .zh-todos:not(.zh-kanban) .zt-group { gap: 5px; padding-block: 3px 7px; }
@@ -69,7 +67,13 @@
 }
 .zxob .zh-todos:not(.zh-kanban) .zt-finished .zh-task-row { background: transparent; }
 
-.zxob .zh-todos:not(.zh-kanban) .zh-task-row .zh-row-actions { background: var(--zc-soft); }
+.zxob .zh-todos:not(.zh-kanban) .zh-task-row { overflow:hidden; }
+.zxob .zh-todos:not(.zh-kanban) .zh-task-row > :is(.zh-check-hit,button.zh-task,.zh-row-controls) {
+  background:transparent!important;border:0;box-shadow:none!important;-webkit-tap-highlight-color:transparent;
+}
+.zxob .zh-todos:not(.zh-kanban) .zh-task-row:has(>button.zh-task:active) { background:var(--row-fill); }
+.zxob .zh-todos:not(.zh-kanban) .zh-task-row.is-open,
+.zxob .zh-todos:not(.zh-kanban) .zh-task-row .zh-row-actions { background:var(--row-fill);border:0;box-shadow:none; }
 .zxob .zh-todos:not(.zh-kanban) .zh-task-row .zh-row-controls button.zh-act {
   --act-color: var(--zc-sub);
   --act-bg: var(--zc-paper);

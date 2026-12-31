@@ -10,3 +10,14 @@
 
 /* The close glyph needs the whole square, not the regular button inset. */
 .zh-health header button.zhh-close{display:grid;place-items:center;padding:0}
+.zx-planner .zp-editor .zp-time-row,.zx-planner .zp-editor label.zp-importance,.zx-planner .zp-editor .zp-task-state>label{display:grid;grid-template-columns:var(--zp-caption) minmax(0,1fr);gap:8px;font-size:14px;min-width:0;text-align:left}
+.zx-planner .zp-editor .zp-time-row .zp-time-header{padding:0;min-height:44px;justify-content:flex-start;text-align:left;line-height:1.35}
+.zx-planner .zp-editor .zp-time-header>span{width:2em;white-space:normal;word-break:break-all}
+.zx-planner .zp-editor label.zp-importance,.zx-planner .zp-editor .zp-task-state>label{align-items:center;justify-content:start}
+.zx-planner .zp-editor .zp-flags{grid-template-columns:repeat(2,max-content);justify-content:start;gap:8px 24px}
+.zx-planner .zp-editor .zp-flags label.zp-check{display:grid;grid-template-columns:var(--zp-caption) auto;gap:8px;align-items:center;justify-content:start;text-align:left}
+.zx-planner .zp-editor :is(label.zp-importance,.zp-flags) input{justify-self:start;margin-inline:0}
+@container(max-width:218px){.zx-planner .zp-editor .zp-flags{grid-template-columns:max-content}}
+.zx-planner .zp-editor .zp-task-state{grid-template-columns:minmax(0,1fr)}
+.zx-planner .zp-editor .zp-task-state>label :is(input,select){width:100%}
+.zx-planner .zp-editor .zp-deadline .zp-when{grid-template-columns:minmax(0,1fr) minmax(64px,32%)}

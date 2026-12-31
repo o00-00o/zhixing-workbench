@@ -84,7 +84,7 @@ function zPlanPickers(form,inputs){
   function row(label,date,clock){
     const wrap=add(date.parentElement.parentElement,'div','zp-when');date.parentElement.before(wrap);
     for(const el of new Set([date,clock]))if(el)el.parentElement.hidden=true;
-    add(wrap,'span','',label);
+    if(date!==due)add(wrap,'span','',label);
     const change=(el,v)=>{el.value=v;el.onchange?.()};
     const day=button(wrap,'',()=>choose(day,label+'日期',date.value.slice(0,10),false,date===due||date===repeatUntil,date.min,v=>change(date,v+(date.type==='datetime-local'?date.value.slice(10):''))));
     day.dataset.pick=date.name;

@@ -1,3 +1,20 @@
+function zBoardHeadingColors(names){
+  const palette=[['#235ab3','#94bfff'],['#a33f14','#ffb18e'],['#6f3db6','#c8a9ff'],['#00695e','#76ddc9'],
+    ['#a32259','#ff9bc5'],['#47651b','#b6db81'],['#913494','#e9a1f2'],['#006684','#7bd6fc'],
+    ['#905505','#ffd188'],['#4749b8','#acb4ff'],['#21673c','#89dea4'],['#b22f39','#ffa3a7']];
+  const colors=new Map(),used=new Set();
+  // Resolve collisions in name order, independent of the visible column order.
+  for(const name of names.slice().sort()){
+    let hash=0;
+    for(const ch of name)hash=(Math.imul(hash,31)+ch.codePointAt(0))>>>0;
+    let index=hash%palette.length;
+    if(used.size===palette.length)used.clear();
+    while(used.has(index))index=(index+1)%palette.length;
+    used.add(index);colors.set(name,palette[index]);
+  }
+  return colors;
+}
+
 function zProjectBoard(panel,page,p){
   const owner=panel.view.owner,plan=owner.plan,base=plan.boardLayout(p.key),revision=plan.store.revision;
   const tabs=base.tabs??plan.boardTabs(p.key);
@@ -118,10 +135,16 @@ function zProjectBoard(panel,page,p){
       card?.querySelector('.zh-task')?.focus({preventScroll:true});card?.scrollIntoView({block:'nearest',inline:'nearest'});
     }catch(e){new Notice('未能移动卡片：'+(e.message||'请重试'));panel.load()}
   };
+  const headingColors=byTag?zBoardHeadingColors(labels.map(display)):null;
   for(const [columnIndex,label] of labels.entries()){
     const list=lanes.get(label),col=add(board,'section','zh-k-column');col.dataset.key=label;col.tabIndex=-1;
     col.setAttribute('aria-label',display(label));
     const heading=add(col,'div','zh-k-heading'),title=add(heading,'strong','',display(label));add(heading,'small','',String(list.length));
+    if(headingColors){
+      const [light,dark]=headingColors.get(display(label));
+      heading.classList.add('is-custom');
+      heading.style.setProperty('--lane-light',light);heading.style.setProperty('--lane-dark',dark);
+    }
     title.tabIndex=0;title.title='点击改名 · 长按拖动排序';title.setAttribute('role','button');
     title.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight');
     let suppressClick=false;

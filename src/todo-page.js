@@ -3,7 +3,7 @@ function zTodoGroups(now=new Date()){
   const date=n=>dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()+n,12));
   return [
     ['urgent','紧急',null,null],['late','逾期',-1,-1],['today','今天',0,0],
-    ['near','近3天',1,2],['week','近7天',3,6],['month','近一个月',7,29],
+    ['near','近3天',1,2],['week','近7天',3,6],['month','近30天',7,29],
     ['later','30天后',30,null],['none','无截止',null,null]
   ].map(([key,label,first,last])=>{
     const due=first===null?'':date(first),end=last===null?'':date(last),today=date(0);
@@ -406,6 +406,7 @@ class TaskBoard {
 function zFollowCard(row,title,event,rect=row.getBoundingClientRect()){
   const doc=row.ownerDocument,css=doc.defaultView.getComputedStyle(row);
   const node=add(doc.body,'div','zt-drag-ghost',title);node.setAttribute('aria-hidden','true');
+  if(row.classList.contains('zt-source'))node.classList.add('zt-follow-todo');
   Object.assign(node.style,{left:'0',top:'0',width:rect.width+'px',height:rect.height+'px',willChange:'transform',transition:'none',display:'flex',alignItems:'center',color:css.getPropertyValue('--text-normal'),background:css.getPropertyValue('--cal-paper'),borderColor:css.getPropertyValue('--zx-control')});
   node.follow=(x,y)=>{node.style.transform=`translate3d(${rect.left+x-event.clientX}px,${rect.top+y-event.clientY}px,0)`};
   node.follow(event.clientX,event.clientY);return node;
@@ -418,7 +419,7 @@ function zSortSlots(nodes,from,bounds=nodes.map(n=>n.getBoundingClientRect())){
   });
 }
 function zSortGap(source){
-  const changed=new Set(),height=source.offsetHeight+6;
+  const changed=new Set(),height=source.offsetHeight+(parseFloat(getComputedStyle(source.parentElement).rowGap)||6);
   return (rows=[],y)=>{
     const index=rows.findIndex(n=>{
       const rect=n.getBoundingClientRect(),shift=n.ownerDocument.defaultView.getComputedStyle(n).translate;

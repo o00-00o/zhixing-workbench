@@ -1,12 +1,9 @@
 function zHomeFocus(host,view,s,now,refresh,todos){
-  const {owner}=view,key='zhixing-focus-skip-v1';
+  const {owner}=view;
   const allowed=()=>owner.ai.config.enabled===true&&owner.ai.config.allowBusiness===true&&owner.ai.config.briefEnabled===true&&!owner.plan.closed&&!owner.ai.index.closed&&!owner.plan.unavailable;
   if(!allowed())return false;
   const today=chinaStamp(now).slice(0,10),byId=todos??new Map(owner.plan.items().filter(x=>x?.kind==='todo'&&typeof x.id==='string').map(x=>[x.id,x]));
-  let skipped=[];
-  try{const saved=owner.app.loadLocalStorage(key);if(saved?.day===today&&Array.isArray(saved.ids))skipped=saved.ids.filter(x=>typeof x==='string')}catch{}
-  const skip=new Set(skipped),visible=[];
-  let hasCandidates=false;
+  const visible=[];
   for(const row of s.rows){
     if(!row||typeof row.id!=='string')continue;
     const item=byId.get(row.id);
@@ -14,14 +11,12 @@ function zHomeFocus(host,view,s,now,refresh,todos){
     const overdue=row.rank===2||!!item.due&&item.due<today;
     const near=!overdue&&(row.rank===0||!!item.due&&item.due===today);
     if(!item.urgent&&!item.important&&!overdue&&!near)continue;
-    hasCandidates=true;
-    if(skip.has(item.id))continue;
     const entry={item,overdue,near,rank:overdue?0:item.urgent?1:near?2:3};
     const at=visible.findIndex(x=>entry.rank<x.rank||entry.rank===x.rank&&(entry.item.due||'').localeCompare(x.item.due||'')<0);
     if(at>=0)visible.splice(at,0,entry);else if(visible.length<3)visible.push(entry);
     if(visible.length>3)visible.pop();
   }
-  if(!hasCandidates)return false;
+  if(!visible.length)return false;
   host.replaceChildren();
   for(const entry of visible){
     const {item,overdue,near}=entry;
@@ -38,10 +33,6 @@ function zHomeFocus(host,view,s,now,refresh,todos){
       owner.manage(fresh.due||today,'','',fresh.id);
     };
     row.onclick=open;
-    button(line,'今日略过',()=>{const ids=[...new Set([...skipped,entry.item.id])];try{owner.app.saveLocalStorage(key,{day:today,ids})}catch{new Notice('今日略过状态保存失败，请检查本机存储。');return}refresh?.()},'zhc-action');
-  }
-  if(skipped.length){
-    button(host,'恢复今日略过',()=>{try{owner.app.saveLocalStorage(key,{day:today,ids:[]})}catch{new Notice('恢复今日略过状态失败，请检查本机存储。');return}refresh?.()},'zhc-action');
   }
   return true;
 }

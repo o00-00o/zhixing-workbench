@@ -23,7 +23,11 @@
 
 /* Files: differentiate creation, navigation and destructive actions. */
 .zxob .zh-projects .zp-head button:not(.zp-breadcrumb),.zxob .zh-projects .zf10 button.zf-options{color:var(--zc-sub)}
-.zxob .zh-projects .zp-head button.zf-new,.zxob .zh-projects .zp-head button[aria-expanded=true],
+.zxob .zh-projects .zp-head button:not(.zp-breadcrumb){border:0;box-shadow:none;background:transparent}
+.zxob .zh-projects .zp-head button.zf-new svg{stroke-width:2.5}
+.zxob.zh-pages .zh-page-tools .zh-tools-projects button.zh-folders{border:0;box-shadow:none;background:transparent}
+.zxob.zh-pages .zh-page-tools .zh-tools-projects button.zh-folders svg{stroke-width:2.5}
+.zxob .zh-projects .zp-head button[aria-expanded=true],
 .zxob .zh-projects .zf10 button.zf-options[aria-expanded=true],.zxob .zh-projects .zh-project-empty-action,
 .zh-folder-picker button.mod-cta,.zh-folder-picker button.mod-cta:hover,.zh-folder-picker .zo-dirs label:has(:checked){background:var(--project-tint);color:var(--zc-blue)}
 .zxob .zh-projects .zf10 :is(summary,button.zf10-row,button.zf-options,.zf-menu button){min-height:44px}
@@ -41,6 +45,10 @@
 .zxob .zh-projects .zh-kanban .zh-k-heading strong{font-weight:600;line-height:42px}
 .zxob .zh-projects .zh-kanban .zh-k-heading .zh-k-edit{width:42px;min-height:42px}
 .zxob .zh-projects .zh-kanban .zh-k-column .zh-k-heading::before{background:var(--zc-muted)}
+.zxob .zh-k-heading.is-custom{--lane-color:var(--lane-light)}
+.theme-dark .zxob .zh-k-heading.is-custom{--lane-color:var(--lane-dark)}
+.zxob .zh-projects .zh-kanban .zh-k-column .zh-k-heading.is-custom strong{color:var(--lane-color)}
+.zxob .zh-projects .zh-kanban .zh-k-column .zh-k-heading.is-custom::before{background:var(--lane-color)}
 .zxob .zh-projects .zh-dual:has([data-mode=status][aria-pressed=true]) + .zh-kanban [data-key='进行中'] .zh-k-heading::before{background:var(--zc-amber)}
 .zxob .zh-projects .zh-dual:has([data-mode=status][aria-pressed=true]) + .zh-kanban [data-key='已完成'] .zh-k-heading::before{background:var(--zc-teal)}
 .zxob .zh-projects .zh-kanban .zh-k-card.zh-task-row{background:var(--zc-paper);border-color:var(--zc-line)}

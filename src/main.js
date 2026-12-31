@@ -333,7 +333,7 @@ class Workbench extends ItemView {
       const layout=zLayout(this.owner.options),order=layout.order.filter(k=>!layout.hidden.has(k));
       actions.replaceChildren(...order.map(key=>menu[key]));
       actions.style.gridTemplateColumns=`repeat(${order.length},minmax(0,1fr))`;
-      this.atHome=true;this.updateDate();go(order.find(k=>panels[k]&&k!=='assistant')||'assistant');
+      this.atHome=true;this.updateDate();go(order.includes('assistant')?'assistant':order.find(k=>panels[k])||'agenda');
     };
     this.showAgenda=()=>go('agenda');
     this.showAssistant=()=>go('assistant');
@@ -356,6 +356,7 @@ class Workbench extends ItemView {
     this.hints=zMountHints(this,assistant);
     this.stopTables=zMountTables(this);
     this.brief=zMountBrief(this);
+    if(this.activeSection==='assistant')this.brief?.open();
 
   }
   updateDate(){

@@ -34,6 +34,7 @@ function zFileTools(panel,root,p,head){
   {
     const input=add(tools,'input');input.type='file';input.multiple=true;input.hidden=true;
     const pick=button(head,'',()=>input.click(),'zf-upload');pick.title='上传附件 · 保存至 '+folder;pick.setAttribute('aria-label','上传附件');
+    head.querySelector('.zf-new')?.before(pick);
     zActionIcon(pick,'M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5');
     input.onchange=async()=>{
       const files=[...input.files];input.value='';if(!files.length||panel.uploading)return;

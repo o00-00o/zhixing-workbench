@@ -124,7 +124,7 @@ class ZLayoutEditor{
     }
 
     const list=add(panes.layout,'div','zh-order-list');
-    add(panes.layout,'small','zh-layout-hint','按住右侧六点手柄拖动排序；勾选要显示的入口。第一个可见的内容页会作为启动页。');
+    add(panes.layout,'small','zh-layout-hint','按住右侧六点手柄拖动排序；勾选要显示的入口。默认打开小知，隐藏小知后打开第一个可见的内容页。');
     let drag;
     const cancel=()=>{
       if(!drag)return;

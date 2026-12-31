@@ -31,6 +31,9 @@
 .zxob .zb-home .zb-item{min-height:44px;font-size:14px}
 .zxob .zb-item+.zb-item{border-top:1px solid var(--background-modifier-border);border-radius:0}
 .zxob .zb-home .zb-item .zb-title{white-space:normal;overflow-wrap:anywhere}
+.zxob .zb-home .zb-card:has(>.zb-item[data-rank='2']){border:none;box-shadow:none;background:transparent;padding-inline:0}
+.zxob .zb-home .zb-card .zb-item[data-rank='2']{grid-template-columns:minmax(0,1fr) auto;gap:12px;border:0;border-radius:12px;text-align:start;box-shadow:none;padding:10px 12px;background:var(--zc-soft);margin-top:6px}
+.zxob .zb-home .zb-card .zb-item[data-rank='2'] .zb-label{white-space:nowrap;color:var(--text-error,#b44)}
 @container(min-width:740px){.zxob .zb-home .zb-list{grid-template-columns:repeat(2,minmax(0,1fr))}.zxob .zb-card:only-child{grid-column:1/-1}}
 .zxob.zh-pages .zb-dock{position:sticky;--buddy-room:max(0px,calc(var(--page-height) - var(--zh-clearance) - 56px));max-height:var(--buddy-room);top:max(0px,calc(var(--page-height) - var(--zh-clearance) - 68px));height:0;z-index:16;pointer-events:none;overflow-anchor:none}
 .zxob.zh-pages .zb-dock.has-position{top:calc(4px + var(--buddy-start,0px) + max(0px, var(--buddy-room) - var(--buddy-start,0px)) * var(--buddy-y))}
@@ -54,6 +57,6 @@
 .zxob .zb-home .zhc-sub{display:block;color:var(--text-muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .zxob .zb-home :is(button.zhc-row,button.zhc-action):is(:hover,:focus-visible){background:var(--background-modifier-hover)}
 .zxob .zhc-deck .zb-brief{margin:0}
-.zxob .zhc-focus-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.zxob .zhc-focus-line{display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
 .zxob .zhc-focus-line+.zhc-focus-line{border-top:1px solid var(--background-modifier-border)}
 @container(min-width:760px){.zxob .zhc-deck{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.zxob .zhc-deck>:is(.zb-brief,:last-child:nth-child(odd)){grid-column:1/-1}.zxob .zhc-unit:has(+.zb-brief:not([hidden])):first-child{grid-column:1/-1}}

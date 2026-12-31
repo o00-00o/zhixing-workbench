@@ -37,10 +37,14 @@
 .zx-categories small{color:var(--zx-muted,var(--text-muted));line-height:1.55}
 .zx-categories .zx-category-default,.zx-categories .zx-category-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .zx-categories .zx-category-default{justify-content:space-between}
+.zx-categories .zx-category-actions{width:100%;justify-content:flex-end}
 .zx-categories .zx-category-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .zx-categories .zx-category-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center}
 .zx-categories :is(input,button,select){box-sizing:border-box;max-width:100%;min-width:0;min-height:38px;border-radius:9px}
-.zx-categories .zx-category-row input[type=color]{width:40px;height:40px;padding:4px;cursor:pointer}
+.zx-categories .zx-category-row input[type=color]{width:40px;height:40px;padding:10px;border:0;background:transparent;box-shadow:none;cursor:pointer}
+.zx-categories .zx-category-row input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.zx-categories .zx-category-row input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.zx-categories .zx-category-row input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
 .zx-categories .zx-category-row input[type=text]{width:100%}
 .zx-categories .zx-category-row button{padding-inline:9px;font-size:.9em}
 .zx-categories .zx-category-row button:disabled{color:var(--text-muted);background:none;box-shadow:none;cursor:default}

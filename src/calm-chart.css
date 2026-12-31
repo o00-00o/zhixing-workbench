@@ -1,6 +1,7 @@
-/* 两张趋势图统一：历史为灰蓝，今天为蓝色并加粗日期。 */
+/* 两张趋势图共用主题色，今天以实色和粗体日期标出。 */
 .zxob :is(.zhw-insight,.zpr-report){
-  --zc-history:color-mix(in srgb,var(--zc-muted) 70%,var(--zc-line));
+  --trend:var(--zx-control);
+  --zc-history:color-mix(in srgb,var(--trend) 66%,var(--zc-paper));
   color:var(--zc-ink);
 }
 .zxob .zhw-insight :is(.zhw-stats,.zhw-date,.zhw-note){color:var(--zc-sub)}
@@ -12,9 +13,9 @@
 .zxob .zhw-insight .zhw-count{color:var(--zc-sub)}
 .zxob .zhw-insight .zhw-day.is-peak .zhw-count{font-weight:700;color:var(--zc-ink)}
 .zxob .zhw-insight .zhw-fill,.zxob .zpr-report .zpr-day i{background:var(--zc-history);opacity:1}
-.zxob .zhw-insight .zhw-day:last-child .zhw-fill,.zxob .zpr-report .zpr-day:last-child i{background:var(--zc-blue)}
+.zxob .zhw-insight .zhw-day:last-child .zhw-fill,.zxob .zpr-report .zpr-day:last-child i{background:var(--trend)}
 .zxob .zhw-insight .zhw-day:last-child .zhw-date,.zxob .zpr-report .zpr-day:last-child span{
-  color:var(--zc-blue);font-weight:700;border-color:currentColor;
+  color:var(--trend);font-weight:700;border-color:currentColor;
 }
 .zxob .zpr-report{
   --zpr-color:var(--zc-blue);--zpr-muted:var(--zc-sub);--zpr-bg:var(--zc-soft);

@@ -45,7 +45,8 @@ function zBriefSnapshot(owner,now,cards){
       const overdue=item.due<today||!!item.dueTime&&time<stamp;
       if(overdue){late++;if(p)p.late++}else if(item.due===today)tasks++;
       const when=item.due<today?[item.due,item.dueTime].filter(Boolean).join(' '):(item.due>today?'明天 ':'')+(item.dueTime||'今日截止');
-      push(time,(overdue?'逾期 ':'待办 ')+when,overdue);
+      const overdueDays=overdue?Math.max(0,Math.round((Date.parse(today+'T00:00:00Z')-Date.parse(item.due+'T00:00:00Z'))/86400000)):0;
+      push(time,overdue?(overdueDays?`逾期 ${overdueDays} 天`:'今日逾期'):'待办 '+when,overdue);
     }
   }
   for(const [path,p] of projects){
@@ -154,7 +155,8 @@ function zMountBrief(view){
       for(const row of group){
       const b=button(card,'',()=>jump(row),'zb-item');
       b.dataset.rank=row.rank;
-      add(b,'span','zb-label',row.label);add(b,'span','zb-title',row.title);add(b,'span','','›');
+       if(row.rank===2){add(b,'span','zb-title',row.title);add(b,'span','zb-label',row.label)}
+       else{add(b,'span','zb-label',row.label);add(b,'span','zb-title',row.title);add(b,'span','','›')}
       }
     }
     if(!rows.length)add(list,'span','zb-empty','暂无需要关注的事项');

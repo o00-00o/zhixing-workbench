@@ -37,12 +37,12 @@
 .zxob.zh-pages nav.zh-actions button[aria-pressed=true] svg:not(.zh-buddy){stroke:var(--zx-control);stroke-width:2}
 .zxob.zh-pages .zh-page-tools strong{color:var(--zc-ink);font-weight:600}
 .zxob.zh-pages .zh-page-tools button.zh-create{color:var(--zc-action);background:none;border-radius:12px;box-shadow:none;border:0}
-.zxob.zh-pages .zh-page-tools button.zh-create:last-child,.zxob.zh-pages.zh-minimal .zh-page-tools button.zh-create:last-child{background:var(--zc-tint);color:var(--zc-action);box-shadow:none;border:0}
-.zxob.zh-pages .zh-page-tools button.zh-create:last-child svg{stroke-width:2}
+.zxob.zh-pages .zh-page-tools button.zh-create:last-child,.zxob.zh-pages.zh-minimal .zh-page-tools button.zh-create:last-child{background:transparent;color:var(--zc-action);box-shadow:none;border:0;order:1}
+.zxob.zh-pages .zh-page-tools button.zh-create:last-child svg{stroke-width:2.4}
 .zxob.zh-pages .zb-dock button.zb-fab{background:var(--zc-paper);border:1px solid var(--zc-line);box-shadow:0 3px 14px #2633491f}
 .zxob.zh-pages :is(button,input,select,summary,[role=button]):focus-visible{outline:2px solid var(--zc-blue);outline-offset:-2px}
 @media(hover:hover){
   .zxob.zh-pages nav.zh-actions button:not([aria-pressed=true]):hover,.zxob.zh-pages .zh-page-tools button.zh-create:hover{background:var(--zc-soft);color:var(--zc-action);filter:none}
-  .zxob.zh-pages .zh-page-tools button.zh-create:last-child:hover{background:color-mix(in srgb,var(--zc-action) 14%,var(--zc-paper))}
+  .zxob.zh-pages .zh-page-tools button.zh-create:last-child:hover{background:var(--cal-wash);color:var(--zx-control)}
 }
 @media(prefers-reduced-motion:reduce){.zxob.zh-pages :is(.zh-actions,.zh-page-tools) button{transition:none;transform:none}}

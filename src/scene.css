@@ -4,10 +4,10 @@
 .zxob .zh-hero:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 155px 62px at 94% 96%,#ffffffad,transparent),linear-gradient(100deg,rgba(255,255,255,.43),transparent 76%);pointer-events:none}
 .theme-dark .zxob .zh-hero:before{background:radial-gradient(ellipse 155px 62px at 94% 96%,#09151ca6,transparent),linear-gradient(100deg,rgba(4,16,20,.35),transparent 76%)}
 .zxob .zh-hero .zh-date{font-size:13px;max-width:calc(100% - 40px);line-height:1.6;letter-spacing:.03em}
-.zxob .zh-scene-message{display:flex;align-items:center;position:relative;gap:12px;pointer-events:none;max-width:100%;flex:none;margin-block:auto}
+.zxob .zh-scene-message{display:flex;align-items:center;position:relative;top:-6px;gap:12px;pointer-events:none;max-width:100%;flex:none;margin-block:auto}
 /* Keep the animated head and overhanging props below even a two-line date. */
-.zxob .zh-hero:not(.zh-collapsed) .zh-scene-message{top:0;padding-top:4px}
-.zxob .zh-hero:not(.zh-collapsed) .zh-scene-message:has(.zh-buddy:is([data-prop=rain],[data-prop=snow],[data-prop=sun],[data-prop=sleep])){padding-top:17px}
+.zxob.zh-minimal .zh-hero:not(.zh-collapsed) .zh-scene-message{top:0;padding-top:4px}
+.zxob.zh-minimal .zh-hero:not(.zh-collapsed) .zh-scene-message:has(.zh-buddy:is([data-prop=rain],[data-prop=snow],[data-prop=sun],[data-prop=sleep])){padding-top:17px}
 .zxob .zh-hero h1.zh-scene-line{font-size:clamp(20px,2.5cqw,28px);line-height:1.45;letter-spacing:.025em;margin:0;max-width:100%;font-weight:600;text-wrap:balance;overflow-wrap:anywhere}
 .zxob .zh-hero .zh-invite{align-self:flex-end;pointer-events:none;font-size:12px;font-weight:500}
 /* Shared companion palette; toolbar and full-screen chat stay monochrome. */

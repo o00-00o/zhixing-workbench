@@ -1,5 +1,7 @@
 /* The date strip and event cards share the same outer edges. */
+.zt-drag-ghost.zt-follow-todo{border:0;box-shadow:0 4px 14px #0002}
 .zxob .zh-schedule .zh-week-list {
+  gap: 0;
   padding-inline: 0;
   grid-template-columns: minmax(0, 1fr);
 }
