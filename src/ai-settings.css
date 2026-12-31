@@ -29,7 +29,11 @@
 /* One settings surface, three independent reading paths. */
 dialog.zais-dialog{height:min(740px,90dvh);color:var(--zx-text,var(--text-normal,#243238));font-size:14px;--zs-line:color-mix(in srgb,currentColor 12%,transparent);--zs-wash:color-mix(in srgb,var(--zx-control) 7%,transparent)}
 .zais-dialog header strong{color:var(--zx-text,var(--text-normal,#243238));font-size:17px}
-.zais-dialog .zais-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;margin:0 16px 12px;border-radius:13px;background:var(--zs-wash);gap:3px}
+.zais-dialog .zais-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(42px,.74fr);padding:4px;margin:0 16px 12px;border-radius:13px;background:var(--zs-wash);gap:3px}
+.zais-dialog .zais-timing:not([hidden]){display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));align-items:end}
+.zais-dialog .zais-timing[hidden],.zais-dialog .zais-semantic-status[hidden]{display:none!important}
+.zais-dialog .zais-semantic-status{color:var(--zx-control);overflow-wrap:anywhere}
+@media(max-width:360px){.zais-dialog nav.zais-tabs button{font-size:12px;padding-inline:1px;min-width:0}}
 .zais-dialog .zais-tabs button,.zais-dialog header button{border:none;background:transparent;box-shadow:none;color:inherit;font-size:13px;padding:5px}
 .zais-dialog .zais-tabs [aria-pressed=true]{background:var(--zx-paper,var(--background-primary,#fff));color:var(--zx-control);box-shadow:0 1px 5px #142c351a;font-weight:600}
 .zais-dialog .zais-body{padding:0 20px 12px;scrollbar-gutter:stable}
@@ -40,6 +44,16 @@ dialog.zais-dialog{height:min(740px,90dvh);color:var(--zx-text,var(--text-normal
 .zais-dialog .zais-advanced{border:1px solid var(--zs-line);padding:0 12px;border-radius:12px}
 .zais-dialog .zais-advanced summary{cursor:pointer;line-height:42px;color:var(--zx-control);font-weight:500}
 .zais-dialog .zais-advanced[open]>*:not(summary){margin-bottom:10px}.zais-dialog .zais-advanced small{display:block}
+.zais-dialog .zais-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.zais-dialog .zais-picker button{min-height:38px;color:var(--zx-control);background:var(--zs-wash);box-shadow:none;font-weight:600}
+.zais-dialog .zais-picker select{padding-inline-end:28px;text-overflow:ellipsis}
+.zais-dialog fieldset .zx-pref-card{min-width:0;gap:7px}
+.zais-dialog fieldset .zx-pref-heading{font-size:14px;font-weight:600}
+.zais-dialog fieldset .zx-pref-card:has(~ section:not([hidden])){padding-bottom:14px;border-bottom:1px solid var(--zs-line);border-radius:0}
+.zais-dialog fieldset .zais-toggle{border:0;padding:2px 0}
+.zais-dialog fieldset .zais-tools small{flex:1 1 170px}
+.zais-dialog fieldset .zais-key-state{margin:0;font-size:.87em}
+.zais-dialog .zais-body{flex:1}
 .zais-dialog footer{border-top:1px solid var(--zs-line);background:inherit}.zais-dialog footer .mod-cta{color:var(--zx-on-control);padding-inline:22px}
 .zais-dialog :is(button,summary,input,textarea,select):focus-visible{outline:2px solid var(--zx-control);outline-offset:-2px}
 @media(max-width:560px){dialog.zais-dialog{height:92dvh;width:96vw}.zais-dialog .zais-tabs{margin:0 10px 10px}.zais-dialog .zais-body{padding:0 14px 10px}.zais-dialog .zais-field :is(input,textarea,select){font-size:16px}}

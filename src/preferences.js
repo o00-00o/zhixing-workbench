@@ -1,71 +1,101 @@
-function zPreferenceRanges(root,owner,done){
-  const box=add(root,'div','zo-form zx-ranges');
-  add(box,'h3','','任务时间范围');
-  add(box,'small','','从今天算起，输入后自动保存。');
-  const fields=add(box,'div','zx-pref-days');
-  const [first,last]=['near','far'].map((key,i)=>{
-    const label=add(fields,'label','',i?'较长范围（天）':'较短范围（天）');
-    const input=add(label,'input');input.type='number';input.name=key;
-    input.min='2';input.max='365';input.step='1';input.value=String(owner.options[key]);
-    return input;
-  });
-  const status=add(box,'small','zx-range-status');status.setAttribute('role','status');
-  let timer,revision=0,pending=0;
-  function validate(){
-    const ok=zValidRange(first.valueAsNumber,last.valueAsNumber);
-    for(const field of [first,last])field.setAttribute('aria-invalid',String(!ok));
-    status.classList.toggle('is-error',!ok);
-    status.textContent=ok?'':'请输入 2–365 之间的整数，较长范围须大于较短范围。';
-    return ok;
+function zCategorySettings(root,owner){
+  const plan=owner.plan,box=add(root,'section','zx-categories');
+  add(box,'h3','zx-pref-heading','日程类别');
+  const label=add(box,'label','zx-category-default');add(label,'span','','新日程默认类别');
+  const select=add(label,'select');select.name='defaultCalendar';
+  add(box,'small','','默认类别自动保存。名称和颜色保存在本机，点击「保存类别」后生效，不受外层取消影响。');
+  const list=add(box,'div','zx-category-list'),actions=add(box,'div','zx-category-actions');
+  const status=add(box,'small','zx-category-status');status.setAttribute('role','status');
+  const report=(text,error=false)=>{status.textContent=text;status.classList.toggle('is-error',error)};
+  const categories=()=>zEventCategories(plan.config);
+  const used=()=>new Set(plan.items().filter(r=>r.kind==='event').map(r=>r.calendar));
+  const preferred=rows=>rows.some(r=>r.id===owner.options.defaultCalendar)?owner.options.defaultCalendar:'personal';
+  let base,rows;
+  const fresh=()=>{
+    if(base===JSON.stringify(categories()))return true;
+    report('类别已在别处修改，请点「重新载入」查看最新内容。',true);return false;
+  };
+  const locks=()=>{
+    const inUse=used();
+    for(const row of list.children){
+      const id=row.dataset.id,remove=row.querySelector('button');
+      const reason=id==='personal'?'基础类别不可删除':inUse.has(id)?'有日程使用此类别（含回收站）':id===select.value?'请先更换默认类别':'';
+      remove.disabled=!!reason;remove.title=reason;remove.textContent=reason?(id==='personal'?'保留':inUse.has(id)?'使用中':'默认'):'删除';
+      remove.setAttribute('aria-label',reason||'删除类别 '+row.querySelector('input[type=text]').value);
+    }
+  };
+  const dirty=()=>{save.disabled=false;report('类别修改尚未保存。')};
+  function append(item){
+    const row=add(list,'div','zx-category-row');row.dataset.id=item.id;
+    const color=add(row,'input');color.type='color';color.setAttribute('aria-label',(item.name||'新类别')+'颜色');
+    const hex=item.color.slice(1);color.value='#'+(hex.length<=4?hex.slice(0,3).replace(/./g,'$&$&'):hex.slice(0,6));
+    const name=add(row,'input');name.type='text';name.placeholder='类别名称';name.maxLength=80;name.value=item.name;
+    name.setAttribute('aria-label',(item.name||'新类别')+'名称');
+    color.oninput=color.onchange=()=>{item.color=color.value;dirty()};
+    name.oninput=()=>{item.name=name.value;dirty()};
+    button(row,'删除',()=>{
+      locks();if(row.querySelector('button').disabled)return;
+      rows=rows.filter(r=>r!==item);row.remove();dirty();
+      for(const option of select.options)if(option.value===item.id)option.disabled=true;
+    },'zx-category-remove');
+    return name;
   }
-  async function save(){
-    clearTimeout(timer);timer=null;
-    if(!validate())return;
-    const near=first.valueAsNumber,far=last.valueAsNumber;
-    if(!pending&&near===owner.options.near&&far===owner.options.far)return;
-    const current=++revision;pending++;status.textContent='正在保存…';
-    try{await owner.updateOptions({near,far})}
-    catch{
-      if(current===revision){status.classList.add('is-error');status.textContent='未能保存，请检查插件目录写入权限后重试。'}
-      new Notice('未能保存任务时间范围，请重试。');return;
-    }finally{pending--}
-    if(current===revision){status.textContent='已保存';done?.()}
-    zRefreshViews(owner);
+  function reload(){
+    rows=categories();base=JSON.stringify(rows);select.replaceChildren();list.replaceChildren();
+    for(const item of rows){add(select,'option','',item.name).value=item.id;append(item)}
+    select.value=preferred(rows);locks();save.disabled=true;report('');
   }
-  for(const field of [first,last]){
-    field.oninput=()=>{
-      revision++;clearTimeout(timer);timer=null;
-      if(validate())timer=setTimeout(save,500);
-    };
-    field.onblur=()=>{if(timer!=null||(!pending&&status.classList.contains('is-error')))return save()};
-  }
-  return ()=>{if(timer!=null)return save()};
+  button(actions,'添加类别',()=>{
+    const item={id:'cat_'+crypto.randomUUID().replace(/-/g,''),name:'',color:'#168778'};
+    rows.push(item);const name=append(item);locks();dirty();name.focus();
+  },'zx-category-add');
+  const save=button(actions,'保存类别',()=>{
+    if(!fresh())return;
+    const names=new Set();
+    for(const [index,item] of rows.entries()){
+      const name=item.name.trim();
+      if(!name||names.has(name)){
+        report(name?'类别名称不能重复。':'请输入类别名称。',true);
+        list.children[index].querySelector('input[type=text]').focus();return;
+      }
+      names.add(name);
+    }
+    const ids=new Set(rows.map(r=>r.id)),inUse=used(),saved=categories(),defaultId=preferred(saved);
+    if(saved.some(r=>!ids.has(r.id)&&(inUse.has(r.id)||r.id===defaultId)))return report('待删除的类别已在使用，请重新载入。',true);
+    try{plan.setCategories(rows.map(r=>({...r,name:r.name.trim()})))}
+    catch(error){report(error.message||'类别保存失败，请重试。',true);return}
+    reload();report('日程类别已保存。');
+  },'mod-cta zx-category-save');
+  button(actions,'重新载入',reload,'zx-category-reset');
+  select.onchange=async()=>{
+    const id=select.value;
+    if(!fresh()||!rows.some(r=>r.id===id)){select.value=preferred(categories());return}
+    box.inert=true;
+    try{await owner.updateOptions({defaultCalendar:id});report('默认类别已保存。'+(save.disabled?'':'其余类别修改尚未保存。'))}
+    catch{select.value=preferred(categories());report('默认类别未保存，请检查配置写入权限。',true)}
+    finally{box.inert=false;locks()}
+  };
+  reload();return box;
 }
+
 class Preferences extends PluginSettingTab {
   constructor(app,plugin){super(app,plugin);this.owner=plugin}
   hide(){
-    this.flushRanges?.();this.flushRanges=null;
-    this.syncSettings?.unsubscribe();this.syncSettings=null;
     this.unsubscribe?.();this.unsubscribe=null;
-    if(this.owner.ledger)this.owner.ledger.render=null;
   }
   display(){
     this.hide();this.containerEl.replaceChildren();
-    const owner=this.owner,plan=owner.plan;
+    const owner=this.owner;
     const root=add(this.containerEl,'div','zx-prefs zh-theme-'+zThemeKey(owner.options.theme));
     const card=(name,key)=>{
       const section=add(root,'section','zx-pref-card zx-pref-'+key);
       add(section,'h3','zx-pref-heading',name);return section;
     };
     const general=card('常规','general'),layout=card('主题与布局','layout');
-    const tasks=card('任务','tasks'),projects=card('项目','projects');
+    const tasks=card('待办','tasks'),projects=card('项目','projects');
     const data=card('数据与模板','data');
     zAISettings(owner.ai,root);
-    const sync=card('CalDAV 同步','sync');
-    const overview=add(sync,'div','zx-pref-overview');
-    const manage=add(sync,'details','zx-manage-connection');add(manage,'summary','','管理连接');
-    const pause=zConnection(manage,plan);
-    const advanced=add(sync,'details','zx-pref-advanced');add(advanced,'summary','','高级设置');
+    const categories=zCategorySettings(root,owner);categories.classList.add('zx-pref-card','zx-pref-agenda');
     const controls=[];
     const choice=(parent,key,name,values,numeric=false)=>{
       const label=add(parent,'label','zx-pref-choice');add(label,'span','',name);
@@ -79,18 +109,13 @@ class Preferences extends PluginSettingTab {
         try{await owner.updateOptions({[key]:value})}
         catch{select.value=String(owner.options[key]);new Notice('设置未保存，请检查插件目录的写入权限。');return}
         finally{select.disabled=false}
-        if(key==='syncMinutes')renderSync();
         if(key==='donePreview'||key==='projectFilter')zRefreshViews(owner);
       };
       return select;
     };
     for(const [parent,key,label,desc] of [
-      [tasks,'showTasks','首页显示任务概览','关闭后仍可用「任务」入口。'],
-      [tasks,'autoTasks','进入首页时自动汇总任务','在本机读取笔记任务与 CalDAV 待办，不上传。'],
-      [projects,'showProjects','首页显示项目','只展示手动选择的项目文件夹。'],
-      [general,'showNotes','首页显示最近笔记','显示最近修改的五篇 Markdown 笔记。'],
-      [advanced,'autoSchedule','自动读取本地日程快照',`仅在未连接 CalDAV 时生效。请将 ${SNAPSHOT} 排除同步，文件含明文日程。打开工作台时读取，每分钟检查更新。`],
-      [tasks,'allowUndo','允许撤销任务完成','完成任务后显示撤销操作。'],
+      [general,'showNotes','最近页显示最近编辑','显示最近编辑的十篇 Markdown 笔记。'],
+      [tasks,'allowUndo','允许撤销待办完成','完成待办后显示撤销操作。'],
       [projects,'showProgress','显示项目进度','在项目列表中显示完成进度。'],
       [general,'mobileEntry','移动端快捷入口','在移动端显示工作台入口。'],
       [general,'startup','启动时打开知行工作台','保留其他标签页。建议只启用一个启动入口。']
@@ -103,47 +128,26 @@ class Preferences extends PluginSettingTab {
         finally{controls.forEach(c=>c.setDisabled(false))}
         if(key==='showProgress'||key==='allowUndo')return zRefreshViews(owner);
         if(key==='startup'||key==='mobileEntry')return;
-        for(const {view} of owner.app.workspace.getLeavesOfType(TYPE)){
-          if(key==='autoSchedule')view?.schedule?.configure(value&&!plan.config);
-          else if(view?.atHome)view.showHome();
+        for(const {view} of zWorkbenchLeaves(owner)){
+          if(view?.activeSection==='recent'){view.renderHome();view.renderRecent()}
         }
-        if(key==='autoSchedule')this.syncSettings?.render();
       });
     });
     add(general,'small','','快捷键：设置 → 快捷键 → 搜索「知行工作台」。');
     const gear=button(layout,'外观与偏好 · '+zThemes[zThemeKey(owner.options.theme)].name,()=>{
       owner.layoutEditor?.close();
       const editor=owner.layoutEditor=new ZLayoutEditor(owner,gear);editor.open();
-      editor.box.addEventListener('close',()=>{if(editor.saved&&this.syncSettings&&root.parentElement===this.containerEl)this.display()},{once:true});
+      editor.box.addEventListener('close',()=>{
+        if(root.parentElement!==this.containerEl)return;
+        if(editor.saved)this.display();
+        else if(categories.querySelector('.zx-category-save').disabled)categories.querySelector('.zx-category-reset').click();
+      },{once:true});
     },'zx-edit-layout');
-    this.flushRanges=zPreferenceRanges(tasks,owner);
-    choice(tasks,'donePreview','已完成任务每页条数',Array.from({length:10},(_,i)=>[i+1,`${i+1} 条`]),true);
     choice(projects,'projectFilter','默认项目状态',['进行中','已完成','已归档'].map(value=>[value,value]));
     button(projects,'管理项目文件夹',()=>new ZFolders(owner).open(),'zx-edit-folders');
-    zDataCenter(data,owner);
+    button(data,'数据健康中心',()=>zOpenHealth(owner),'zx-health');
+    button(data,'备份与恢复',()=>zOpenBackup(owner),'zx-backup');
     button(data,'管理模板',()=>zOpenTemplates(owner),'zx-open-templates');
-    if(owner.ledger.state.enabled&&!owner.records.state.enabled)zLedgerSettings(data,owner.ledger);
-    choice(advanced,'syncMinutes','自动同步频率',[5,15,30,60].map(n=>[n,`每 ${n} 分钟`]),true);
-    const keys=['home','work','personal'];
-    const calendar=choice(advanced,'defaultCalendar','新日程默认日历',[['','自动选择'],...keys.map(k=>[k,zCalendarName(plan.config,k)])]);
-    add(advanced,'small','','首选日历不可用时，使用第一个可用日历。同步频率仅在管理连接中启用自动同步后生效。');
-    this.syncSettings=zScheduleSettings(sync,owner);
-    pause.classList.add('zx-pause-sync');sync.querySelector('.zh-settings-bar').append(pause);
-    function renderSync(){
-      const config=plan.config;
-      overview.replaceChildren();
-      add(overview,'strong','',!config?'未连接':config.auto?`自动同步 · 每 ${owner.options.syncMinutes} 分钟`:'已连接 · 手动同步');
-      const connected=keys.filter(key=>config?.urls[key]);
-      for(const [index,key] of keys.entries()){
-        const option=calendar.options[index+1];option.textContent=zCalendarName(config,key);
-        option.disabled=!!connected.length&&!connected.includes(key);
-      }
-      if(config){
-        add(overview,'small','','日程 · '+(connected.map(key=>zCalendarName(config,key)).join('、')||'未接入'));
-        add(overview,'small','','待办 · '+(config.urls.inbox?zCalendarName(config,'inbox'):'未接入'));
-      }else add(overview,'small','','记录仅保存在本地。展开「管理连接」，测试通过后再保存账号和日历。');
-      pause.hidden=!config?.auto;pause.disabled=!!plan.busy||!!plan.unavailable;
-    }
-    renderSync();this.unsubscribe=plan.subscribe(renderSync);
+    button(data,'本地回收站',()=>owner.manage(),'zx-open-trash');
   }
 }

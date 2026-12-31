@@ -47,4 +47,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$RELEASE_TAG" --title "知行工作台 $RELEASE_TAG" --verify-tag --notes '本地日程、任务、项目与速记。可选 CalDAV 同步和自备模型的小知助手。升级前请备份。' web/main.js web/manifest.json web/styles.css
+          gh release create "$RELEASE_TAG" --title "知行工作台 · ZhiXing Workbench $RELEASE_TAG" --verify-tag --notes '在笔记旁安排日程、跟进待办、整理项目。Plan your day and manage projects alongside your notes.' web/main.js web/manifest.json web/styles.css

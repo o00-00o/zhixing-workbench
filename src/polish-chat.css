@@ -1,0 +1,18 @@
+.zai-chat{font-size:15px;line-height:1.7}
+.zai-chat .zai-log{font-size:15px}
+.zai-chat footer,.zai-chat .zai-picker,.zai-chat .zai-refpicker{font-size:14px}
+.zai-chat footer textarea{font-size:16px;line-height:1.5}
+.zai-chat .zai-picker button,.zai-refpicker-option{min-height:42px;font-size:14px}
+.zai-refpicker{width:min(360px,calc(100% - 20px));max-height:min(58dvh,480px)!important;min-height:160px;border-color:var(--chat-edge,var(--background-modifier-border,#d7dfda));background:var(--chat-bg,var(--background-primary,#fff));box-shadow:0 14px 36px #10251c26}
+.zai-refpicker input{font-size:16px}
+.zai-refpicker-close{min-width:42px;min-height:42px}
+.zai-refpicker-option{border:0;box-shadow:none}
+.zai-refpicker-option:focus-visible,.zai-refpicker-close:focus-visible,.zai-refpicker input:focus-visible{outline:2px solid var(--zx-control,var(--interactive-accent));outline-offset:1px}
+@media(max-width:600px){
+ .zai-refpicker{width:calc(100% - 20px);max-height:min(58dvh,480px)!important}
+ .zai-chat .zai-start h3{font-size:20px}
+ .zai-chat .zai-prompts button{font-size:14px}
+}
+@media(pointer:coarse){
+ .zai-chat .zai-picker button,.zai-refpicker-option{min-height:44px}
+}

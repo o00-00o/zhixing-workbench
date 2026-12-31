@@ -8,7 +8,6 @@ function zAISettings(ai,container){
   }
   refresh();
   button(tools,'模型与授权',()=>zAIOpenSettings(ai).addEventListener('close',refresh,{once:true}),'mod-cta');
-  button(tools,'打开小知',()=>ai.openChat());
   add(card,'small','','模型、检索权限与对话历史分别管理。授权只在本机生效。');
   return card;
 }
@@ -33,10 +32,9 @@ function zAIOpenSettings(ai){
   provider.value=c.provider;
   const url=field(connection,'API 基址（不含密钥）',c.baseUrl);url.type='url';
   const destination=add(connection,'small','zais-destination');
-  const model=field(connection,'模型 ID',c.model);
-  const models=field(connection,'测试返回的模型','','select');models.parentElement.hidden=true;
-  models.onchange=()=>{if(models.value)model.value=models.value};
-  model.oninput=()=>{models.value=model.value};
+  const modelFold=add(connection,'details','zais-advanced');add(modelFold,'summary','','连接地址与密钥');
+  modelFold.open=!c.enabled;
+  modelFold.append(url.parentElement);
   const key=field(connection,'新 API 密钥','');key.type='password';key.autocomplete='new-password';
   const keyState=add(connection,'small','zais-key-state');keyState.setAttribute('role','status');
   const persist=toggle(connection,'存入 Obsidian 密钥库，重启后继续使用',false);
@@ -44,30 +42,91 @@ function zAIOpenSettings(ai){
   persist.disabled=!(secrets?.getSecret&&secrets?.setSecret);
   const keyHelp=add(connection,'small','',persist.disabled?'此版本不支持密钥库。新密钥只在本次运行有效，重载后需重新输入。':'勾选后，保存设置会将新密钥（留空则用当前会话密钥）写入密钥库，替换该端点原密钥。未勾选时新密钥仅本次有效。');
   const forgetTools=add(connection,'div','zais-tools');
-  const stream=toggle(connection,'流式显示回答',c.stream);
-  add(connection,'small','','测试只向当前端点请求模型列表，可能发送密钥，不发送笔记、不保存设置。保存后才会应用修改。');
-  const permissions=group('内容授权');
-  add(permissions,'small','','默认直接发送问题及所选范围的匹配资料，已启用的记忆也会随附。点发送旁的箭头可改为预览发送。外部服务可收到这些内容；本机服务也可能转发，请先确认可信。');
+  modelFold.append(key.parentElement,persist.parentElement,keyHelp,forgetTools);
+  destination.after(keyState);
+  const picker=group('对话模型'),row=add(picker,'div','zais-picker');
+  const models=field(row,'选择模型','','select');
+  add(picker,'small','','点击更新才会向上方地址请求模型列表，使用新填或已有密钥。不发送笔记，不保存设置。');
+  const manual=add(picker,'details','zais-advanced');add(manual,'summary','','列表不全？手动输入模型 ID');
+  const model=field(manual,'模型 ID',c.model);model.maxLength=180;
+  let available=[];
+  function fillModels(names=[]){
+    available=names;
+    const current=model.value.trim();
+    models.replaceChildren();
+    if(!current)add(models,'option','','请选择模型').value='';
+    else if(!names.includes(current))add(models,'option','',current+(names.length?'（列表外）':'（未核验）')).value=current;
+    for(const name of names)add(models,'option','',name).value=name;
+    models.value=current;
+  }
+  models.onchange=()=>{model.value=models.value;manual.open=false;fillModels(available)};
+  model.oninput=()=>fillModels(available);fillModels();
+  const stream=toggle(picker,'流式显示回答',c.stream);
+  const permissions=group('查阅与发送'),target=add(permissions,'div','zais-target');
+  add(permissions,'small','','小知按需把相关资料交给模型。读取许可在本机当前库生效，同一服务地址切换模型时沿用。写入前仍需确认。');
+  const consent=add(permissions,'div','zais-tools'),consentState=add(consent,'small');
+  const revoke=button(consent,'撤销读取许可',()=>run('撤销读取许可',async()=>{
+    await ai.revokeReadConsent();refreshConsent();report('已撤销。本库下次查阅时需重新确认，资料范围开关保持不变。');
+  }));
+  function refreshConsent(){
+    const granted=ai.hasReadConsent();
+    consentState.textContent=granted?'本库已授权 · 适用于已保存配置':'本库首次查阅时确认，授权后可复用';
+    revoke.disabled=!granted;
+  }
   const vault=toggle(permissions,'允许检索笔记并发送相关片段',c.allowVault);
   const business=toggle(permissions,'允许读取并发送任务、日程和项目等业务资料',c.allowBusiness);
-  const counts=toggle(permissions,'知境 · 首页展示今日待办或日程数量（本机）',c.sceneCounts);
+  const storage=group('对话与记忆'),scene=group('知境 · 仅本机');
+  const counts=toggle(scene,'首页显示事项数量和到时气泡',c.sceneCounts);
   const syncCounts=()=>{counts.disabled=!enabled.checked||!business.checked;if(counts.disabled)counts.checked=false};
   enabled.onchange=business.onchange=syncCounts;syncCounts();
-  add(permissions,'small','','只统计本机已载入的独立事项，不显示标题、不联网；共享屏幕时也能看到数量。');
-  const memory=toggle(permissions,'允许随提问发送个人偏好与助手记忆',c.useMemory);
+  add(scene,'small','','需授权任务与日程。仅工作台可见时按提醒、开始或截止时间提示，不显示标题，不联网。共享屏幕可见数量，静默模式不弹气泡。');
+  const memory=toggle(permissions,'按范围向模型发送个人偏好与记忆',c.useMemory);
+  add(permissions,'small','','普通问答附偏好与助手记忆；复盘和周报沿用偏好。指定项目时仅附偏好与该项目记忆。仅聊天、直接联网与自定义技能不读取记忆文件。可在「＋ → 记忆与偏好」管理。');
+  const network=group('联网搜索');
+  const web=toggle(network,'允许联网搜索与阅读公开网页',c.allowWeb);
+  add(network,'small','','自动模式优先从中国新闻网、IT之家获取新闻，在本机筛选。通用搜索和网页提取可免密钥试用，受网络和免费额度限制。');
+  const service=field(network,'搜索服务','','select');
+  add(service,'option','','自动 · 国内新闻优先，免密钥').value='auto';
+  add(service,'option','','仅国内新闻与支持的报道').value='domestic';
+  add(service,'option','','Tavily · 免密钥试用').value='tavily';
+  add(service,'option','','Exa · 免密钥试用').value='exa';
+  add(service,'option','','Brave Search · 网页搜索，需独立 API 密钥').value='brave';
+  add(service,'option','','维基百科 · 仅手动选用，需网络可达').value='wiki';
+  service.value=c.webProvider||'auto';
+  const webKey=field(network,'Brave Search 密钥 · 保存在 Obsidian 密钥库','');
+  webKey.type='password';webKey.autocomplete='new-password';webKey.placeholder='留空沿用已保存的搜索密钥';
+  const webHelp=add(network,'small','','联网前核对目标与关键词或网址。自动模式下，通用查询先试 Tavily，失败时尝试 Exa。搜索服务不接收笔记或历史；结果交给模型。维基百科不是新闻搜索。');
+  web.onchange=service.onchange=()=>{service.parentElement.hidden=webHelp.hidden=!web.checked;webKey.parentElement.hidden=!web.checked||service.value!=='brave'};web.onchange();
   const exclude=field(permissions,'排除检索的库内路径（每行一个）',c.exclude.join('\n'),'textarea');
   exclude.rows=3;exclude.placeholder='私人资料/\n工作/保密.md';
   const index=group('本机笔记索引');
   add(index,'small','','仅在本机检索。重建使用已保存的权限和排除路径，不调用模型。');
   const indexState=add(index,'small'),indexTools=add(index,'div','zais-tools');
-  const storage=group('本机数据');
   const history=toggle(storage,'在本机保留对话历史',c.history);
-  add(storage,'small','','关闭保存不等于清除。清除历史不删除偏好与记忆，也无法删除服务商已收到的数据。');
+  add(storage,'small','','聊天时最多带上当前会话最近 6 轮问答。关闭保存不影响当前对话，也不会清除历史。清除历史不删除偏好、记忆或服务商已收到的数据。');
   const storageTools=add(storage,'div','zais-tools');
-  const target=add(permissions,'div','zais-target');permissions.prepend(target);
-  business.parentElement.before(exclude.parentElement);
-  stream.parentElement.before(model.parentElement,models.parentElement);
-  const pages=[['模型连接',[connection]],['内容授权',[permissions]],['本机数据',[storage,index]]];
+  const brief=group('每日简报与项目预警'),semantic=group('语义检索 · 可选'),link=group('智能联动 · 技能 + MCP');
+  const named=(el,key)=>{el.name=key;return el};
+  const briefOn=named(toggle(brief,'在小知页显示简报，临近时亮点提示',c.briefEnabled),'briefEnabled');
+  add(brief,'small','','需要「内容授权」中的业务资料权限。简报只在本机计算，工作台可见时提醒，替代原到时气泡。22:00–07:00 及静默模式下不主动打扰。');
+  const timing=add(brief,'div','zais-timing');
+  function number(key,title,min,max){const el=named(field(timing,title,c[key]),key);el.type='number';el.min=min;el.max=max;el.step=1;return el}
+  const hour=number('briefHour','简报时间（整点，北京时间）',0,23),lead=number('reminderMinutes','提前提醒（分钟）',5,120),stale=number('staleDays','项目停滞（天）',1,90);
+  const semOn=named(toggle(semantic,'允许本机向量服务处理查询和候选片段',c.semanticEnabled),'semanticEnabled');
+  add(semantic,'small','','需授权笔记检索。仅连接本机 OpenAI 兼容向量服务，不使用对话密钥。每次最多比较 24 段，不是全库向量索引。服务不可用时自动改用关键词。手机的本机地址指手机本身。');
+  const local=add(semantic,'div','zais-timing'),base=named(field(local,'本机 API 基址',c.embeddingBase),'embeddingBase'),embed=named(field(local,'向量模型 ID',c.embeddingModel),'embeddingModel');
+  base.placeholder='http://127.0.0.1:11434/v1';embed.maxLength=128;
+  const semanticState=add(semantic,'small','zais-semantic-status');semanticState.setAttribute('role','status');
+  const linkOn=named(toggle(link,'允许在「＋」中启动智能联动',c.linkEnabled),'linkEnabled');
+  add(link,'small','','需在「内容授权」允许联网搜索，并在「＋ → 外部工具 · MCP」启用可信工具。当前模型根据问题规划最多 3 次查询，逐项确认后才发送参数。结果经你确认后再交给模型按技能整理。');
+  function syncExtras(){
+    for(const [el,permitted] of [[briefOn,business.checked],[semOn,vault.checked],[linkOn,web.checked]]){
+      el.disabled=!enabled.checked||!permitted;if(el.disabled)el.checked=false;
+    }
+    timing.hidden=!briefOn.checked;local.hidden=!semOn.checked;semanticState.hidden=!semOn.checked;
+  }
+  for(const el of [enabled,business,vault,web,briefOn,semOn])el.addEventListener('change',syncExtras);syncExtras();
+  const pages=[['模型连接',[connection,picker]],['内容授权',[permissions,network]],['本机数据',[storage,index,scene]],['增强',[brief,semantic,link]]];
   const nav=pages.map(([label],i)=>button(tabs,label,()=>selectPage(i)));
   function selectPage(i){
     if(fields.disabled)return;
@@ -75,26 +134,25 @@ function zAIOpenSettings(ai){
       nav[k].setAttribute('aria-pressed',String(i===k));
       for(const g of groups)g.hidden=k!==i;
     });
-    box.dataset.page=String(i);test.hidden=i!==0;body.scrollTop=0;
+    box.dataset.page=String(i);body.scrollTop=0;
+    if(i===1)refreshConsent();
     if(i!==0&&!enabled.checked)report('小知未启用，请先在「模型连接」中开启。');
     else if(notice.textContent.startsWith('小知未启用'))report('');
     target.textContent=(destination.textContent||'请先配置连接')+' · '+(model.value.trim()||'未选择模型');
   }
-  const modelFold=add(connection,'details','zais-advanced');add(modelFold,'summary','','连接详情与密钥');
-  modelFold.append(url.parentElement,key.parentElement,persist.parentElement,keyHelp,forgetTools);
-  modelFold.open=!c.enabled;
-  destination.after(keyState,modelFold);
-  connection.querySelector('h3').hidden=permissions.querySelector('h3').hidden=true;
+  connection.querySelector('h3').hidden=true;
   const excluded=add(permissions,'details','zais-advanced');add(excluded,'summary','','排除路径');
   vault.parentElement.after(excluded);excluded.append(exclude.parentElement);
-  model.placeholder='填写模型 ID，或测试连接后选择';
+  model.placeholder='填写服务商提供的模型 ID';
   box.showPermissions=()=>selectPage(1);
   box.showModel=()=>{selectPage(0);modelFold.open=keyState.dataset.state==='missing'};
   let busy=false,controller,revision=0;
   function config(){
     return {enabled:enabled.checked,provider:provider.value,baseUrl:url.value.trim(),model:model.value.trim(),stream:stream.checked,
       scenePet:c.scenePet,scenePace:c.scenePace,sceneCity:c.sceneCity,sceneAI:c.sceneAI&&enabled.checked&&provider.value===c.provider&&url.value.trim()===c.baseUrl&&model.value.trim()===c.model,
-      allowVault:vault.checked,allowBusiness:business.checked,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
+      allowVault:vault.checked,allowBusiness:business.checked,allowWeb:web.checked,webModeVersion:2,webProvider:service.value,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
+      briefEnabled:briefOn.checked,briefHour:hour.valueAsNumber,reminderMinutes:lead.valueAsNumber,staleDays:stale.valueAsNumber,
+      semanticEnabled:semOn.checked,embeddingBase:base.value.trim(),embeddingModel:embed.value.trim(),linkEnabled:linkOn.checked,
       exclude:exclude.value.split('\n').map(s=>s.trim()).filter(Boolean)};
   }
   function report(text,error=false){notice.textContent=text;notice.classList.toggle('is-error',error)}
@@ -103,7 +161,7 @@ function zAIOpenSettings(ai){
     keyState.textContent=key.value.trim()?(persist.checked?'保存时将写入密钥库':'新密钥仅本次有效，重载后不会保留'):
       persist.checked&&keyState.dataset.state==='session'?'保存时将当前会话密钥写入密钥库':keyLabels[keyState.dataset.state]||'';
   }
-  key.oninput=persist.onchange=paintKey;
+  key.oninput=()=>{paintKey();fillModels();report('')};persist.onchange=paintKey;
   async function showEndpoint(){
     const id=++revision,draft=config();
     keyState.dataset.state='';keyState.textContent='';
@@ -116,16 +174,16 @@ function zAIOpenSettings(ai){
     if(draft.enabled&&(state==='missing'||state==='error'))modelFold.open=true;
   }
   function resetEndpoint(){
-    key.value='';persist.checked=false;models.replaceChildren();models.parentElement.hidden=true;
-    enabled.checked=vault.checked=business.checked=memory.checked=history.checked=false;syncCounts();
+    key.value=webKey.value='';persist.checked=false;fillModels();manual.open=false;
+    enabled.checked=vault.checked=business.checked=memory.checked=history.checked=web.checked=false;syncCounts();syncExtras();web.onchange();
     modelFold.open=true;report('端点已更改，请重新启用并检查内容授权。');showEndpoint();
   }
   provider.onchange=()=>{
     const p=zAIPresets.find(p=>p.id===provider.value);
-    url.value=p.baseUrl;model.value=p.model;resetEndpoint();
+    url.value=p.baseUrl;model.value='';resetEndpoint();
   };
-  url.oninput=resetEndpoint;
-  function refreshIndex(){indexState.textContent=ai.index.status()}
+  url.oninput=()=>{model.value='';resetEndpoint()};
+  function refreshIndex(){indexState.textContent=ai.index.status();pause.textContent=ai.index.paused?'继续':'暂停';semanticState.textContent=ai.semanticStatus||'保存后在笔记检索时按需连接；服务不可用时回退到关键词。'}
   async function run(label,work,hint='请检查本机存储后重试。',testing=false){
     if(busy)return;
     busy=true;fields.disabled=test.disabled=save.disabled=true;
@@ -141,11 +199,11 @@ function zAIOpenSettings(ai){
     const draft=config();
     if(requireModel&&!draft.enabled){
       if(key.value.trim()){selectPage(0);modelFold.open=true;report('请先启用小知，或清空新密钥再保存。',true);return}
-      Object.assign(draft,{allowVault:false,allowBusiness:false,sceneCounts:false,useMemory:false,history:false});
+      Object.assign(draft,{allowVault:false,allowBusiness:false,allowWeb:false,sceneCounts:false,useMemory:false,history:false});
       if(!draft.baseUrl&&draft.provider==='custom')return draft;
     }
     try{draft.baseUrl=zAIEndpoint(draft)}catch{selectPage(0);modelFold.open=true;report('请检查 API 基址，不要包含密钥或查询参数。',true);url.focus();return}
-    if(requireModel&&draft.enabled&&!draft.model){selectPage(0);report('请填写模型 ID。',true);model.focus();return}
+    if(requireModel&&draft.enabled&&!draft.model){selectPage(0);report('请选择模型，或手动填写模型 ID。',true);models.focus();return}
     return draft;
   }
   function confirmAction(parent,title,prompt,work){
@@ -163,34 +221,37 @@ function zAIOpenSettings(ai){
     });
   }
   confirmAction(forgetTools,'清除密钥','从内存和 Obsidian 密钥库移除此服务商、此端点的密钥？',async()=>{
-    key.value='';persist.checked=false;await ai.provider.forget(config());await showEndpoint();
+    key.value='';persist.checked=false;fillModels();await ai.provider.forget(config());await showEndpoint();
   });
-  for(const [name,method] of [['重建索引','rebuild'],['暂停','pause'],['继续','resume']]){
-    button(indexTools,name,()=>{
-      if(method!=='pause'&&(!ai.config.enabled||!ai.config.allowVault))return report('请先启用小知并保存笔记检索授权。',true);
-      report('');
-      return Promise.resolve().then(()=>ai.index[method]()).then(refreshIndex,()=>report(name+'失败，请检查检索权限。',true));
-    });
+  async function changeIndex(method){
+    if(method!=='pause'&&(!ai.config.enabled||!ai.config.allowVault))return report('请先启用小知并保存笔记检索授权。',true);
+    report('');
+    try{await ai.index[method]();refreshIndex()}catch{report('操作失败，请检查检索权限。',true)}
   }
+  button(indexTools,'重建索引',()=>changeIndex('rebuild'));
+  const pause=button(indexTools,'暂停',()=>changeIndex(ai.index.paused?'resume':'pause'));
   confirmAction(indexTools,'清除索引','清除本机索引？原始笔记不会被删除。',()=>ai.index.clear());
   confirmAction(storageTools,'清除历史','永久清除本机全部对话历史？此操作无法撤销。',()=>ai.store.clear());
   button(storageTools,'管理个人偏好与常用指令',()=>{box.close();ai.editMemory()});
-  const cancel=button(actions,'取消测试',()=>controller?.abort());cancel.hidden=true;
-  const test=button(actions,'测试连接',()=>{
+  const cancel=button(actions,'取消更新',()=>controller?.abort());cancel.hidden=true;
+  const test=button(row,'更新列表',()=>{
     const draft=validated(false);if(!draft)return;
-    return run('测试连接',async()=>{
+    return run('更新模型列表',async()=>{
       controller=new AbortController();
       const names=await ai.provider.test(draft,key.value.trim(),controller.signal);
       if(controller.signal.aborted)return report('已取消测试。');
-      models.replaceChildren();add(models,'option','','选择模型…').value='';
-      for(const name of names)if(!key.value.trim()||!name.includes(key.value.trim()))add(models,'option','',name).value=name;
-      models.parentElement.hidden=models.options.length<2;
-      report('连接成功，尚未保存。');if(!models.parentElement.hidden)models.scrollIntoView({block:'nearest'});
-    },'请检查服务地址、密钥、模型及网络。',true);
+      const secret=key.value.trim();
+      fillModels([...new Set(names.filter(name=>name.trim()&&(!secret||!name.includes(secret))))]);
+      manual.open=!available.length;
+      report(available.length?`已获取 ${available.length} 个模型。请选择对话模型后保存。`:'服务未返回模型，请手动填写模型 ID。');
+      models.scrollIntoView({block:'nearest'});
+    },'请检查地址、密钥及网络，或手动填写模型 ID。',true);
   });
   const save=button(actions,'保存设置',()=>{
+    if(c!==ai.config)return report('配置已更新，请关闭后重新打开。',true);
     const draft=validated();if(!draft)return;
-    try{zAIConfig(draft)}catch(e){selectPage(e.message.includes('排除')?1:0);excluded.open=true;report(e.message,true);return}
+    if(draft.briefEnabled)for(const el of [hour,lead,stale])if(!Number.isInteger(el.valueAsNumber)||!el.validity.valid){selectPage(3);report(`请输入 ${el.min} 到 ${el.max} 的整数。`,true);el.focus();return}
+    try{zAIConfig(draft)}catch(e){selectPage(e.message.includes('语义')?3:e.message.includes('排除')?1:0);excluded.open=true;report(e.message,true);return}
     return run('保存设置',async()=>{
       let state;
       if(draft.enabled){
@@ -202,12 +263,17 @@ function zAIOpenSettings(ai){
         if(persist.checked&&state!=='stored'){modelFold.open=true;report('没有可保存的密钥，请先输入。',true);return}
         key.value='';persist.checked=false;await showEndpoint();
       }
+      if(draft.allowWeb&&draft.webProvider==='brave'){
+        if(!secrets?.setSecret||!secrets?.getSecret)return report('当前客户端缺少密钥库，请升级或选择百科搜索。',true);
+        if(webKey.value.trim())await secrets.setSecret(zWebSecret,webKey.value.trim());
+        if(!await secrets.getSecret(zWebSecret))return report('请先填写 Brave Search 独立密钥。',true);
+      }
       await ai.configure(draft);box.close();new Notice(draft.enabled?'模型设置已保存。'+keyLabels[state]:'连接设置已保存，小知未启用');
     },'请核对密钥状态与本机存储权限。');
   },'mod-cta');
   box.oncancel=e=>{if(close.disabled)e.preventDefault()};
   box.onclose=()=>{
-    controller?.abort();key.value='';clearInterval(timer);box.remove();
+    controller?.abort();key.value='';webKey.value='';clearInterval(timer);box.remove();
     if(ai.settingsDialog===box)ai.settingsDialog=null;
   };
   showEndpoint();refreshIndex();selectPage(0);box.showModal();
@@ -242,7 +308,7 @@ function zOpenPetSettings(ai,doc){
   function report(text,error=false){notice.textContent=text;notice.classList.toggle('is-error',error)}
   const weather=toggle(pet,'跟随城市天气换装',!!c.sceneCity);
   const cities=add(pet,'div','zais-pet-city');
-  add(cities,'small','','点击搜索会把城市名发给 Open-Meteo。保存后，横幅可见时约每 30 分钟发送所选城市的粗略坐标查询天气。不使用 GPS。');
+  add(cities,'small','','搜索会把城市名发给 Open-Meteo。保存后，横幅可见时约每 30 分钟、向小知询问天气时，使用所选城市的粗略坐标查询。不使用 GPS，不向天气服务发送问题或笔记。');
   const query=field(cities,'城市名','');query.maxLength=48;query.placeholder='例如：杭州';
   const search=button(cities,'搜索城市',async()=>{
     const term=query.value.trim();if(!term)return report('请先输入城市名。',true);

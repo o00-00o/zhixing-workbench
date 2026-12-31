@@ -1,4 +1,4 @@
-/** Single CalDAV resource. Times use fixed UTC+8; alarm is minutes before event start or null. */
+/** Single iCalendar resource. Times use fixed UTC+8; alarm is minutes before event start or null. */
 class ZIcal {
   static check(ok) {
     if (!ok) throw new Error('日历格式无效或不支持安全编辑');
@@ -47,7 +47,7 @@ class ZIcal {
   static inspect(ics) {
     const lines = ics.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n').filter(Boolean);
     const props = new Map(), stack = [], alarms = [];
-    let kind, endIndex, readonly = false;
+    let kind, endIndex, readonly = false, deleteRestricted = false;
     const unique = new Set('UID SUMMARY DESCRIPTION LOCATION DTSTART DTEND DUE STATUS COMPLETED PERCENT-COMPLETE DTSTAMP LAST-MODIFIED'.split(' '));
     for (const [index, line] of lines.entries()) {
       const match = /^([A-Z0-9-]+)(;(?:[^:"]|"[^"]*")*)?:(.*)$/is.exec(line);
@@ -77,11 +77,13 @@ class ZIcal {
         continue;
       }
       this.check(stack.length);
+      if (stack.length === 1 && key === 'METHOD') deleteRestricted = true;
       if (stack.length === 1 && (key === 'METHOD' || (key === 'CALSCALE' && name !== 'GREGORIAN'))) readonly = true;
       if (stack.length !== 2 || stack[1] === 'VTIMEZONE') continue;
-      if (/^(RRULE|RDATE|EXDATE|EXRULE|RECURRENCE-ID|DURATION|ATTENDEE|ORGANIZER|REQUEST-STATUS)$/.test(key)) readonly = true;
+      if (/^(RRULE|RDATE|EXDATE|EXRULE|RECURRENCE-ID|ATTENDEE|ORGANIZER|REQUEST-STATUS)$/.test(key)) deleteRestricted = true;
+      if (deleteRestricted || key === 'DURATION') readonly = true;
       if (unique.has(key)) {
-        if (props.has(key)) readonly = true;
+        if (props.has(key)) { readonly = true; if (key === 'UID') deleteRestricted = true; }
         if (params && !['DTSTART', 'DTEND', 'DUE'].includes(key) &&
           !(['SUMMARY', 'DESCRIPTION', 'LOCATION'].includes(key) && /^(;LANGUAGE=[\w-]+|;VALUE=TEXT)+$/i.test(params))) readonly = true;
         props.set(key, { index, params, value });
@@ -123,7 +125,7 @@ class ZIcal {
         a.trigger = a.start + 1 + body.indexOf(triggers[0]);
       }
     }
-    return { lines, props, endIndex, reminder: alarms[0], item: { uid, kind, title: text('SUMMARY'), start, end, due,
+    return { lines, props, endIndex, deleteRestricted, reminder: alarms[0], item: { uid, kind, title: text('SUMMARY'), start, end, due,
       done, notes: text('DESCRIPTION'), location: text('LOCATION'), readonly, alarm } };
   }
 
@@ -136,7 +138,7 @@ class ZIcal {
     this.check(!data.readonly && !old?.readonly && (!old || (uid === old.uid && kind === old.kind)));
     this.check(['event', 'todo'].includes(kind) && typeof uid === 'string' && uid.trim() && !/[\r\n]/.test(uid));
     const component = kind === 'event' ? 'VEVENT' : 'VTODO';
-    const lines = source?.lines || ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zhixing//CalDAV//CN',
+    const lines = source?.lines || ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zhixing//iCalendar//CN',
       'BEGIN:' + component, 'UID:' + this.text(uid), 'END:' + component, 'END:VCALENDAR'];
     const additions = [];
     const put = (key, line) => {

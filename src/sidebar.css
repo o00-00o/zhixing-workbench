@@ -1,0 +1,33 @@
+.zh-ribbon-off{display:none!important}
+.workspace-leaf-content[data-type=zhixing-sidebar] .view-content{padding:0;overflow:hidden}
+.workspace-leaf-content[data-type=zhixing-sidebar]>.view-header .view-header-title{visibility:hidden}
+.zxob.zh-pages.zh-side{width:100%;max-width:none;min-width:0;padding-inline:clamp(6px,2%,12px);background:var(--cal-paper);scrollbar-width:thin}
+.zxob.zh-side nav.zh-actions{gap:1px;padding-block:6px}
+.zxob.zh-side .zh-actions button{flex-direction:column;gap:3px;padding:5px 0;font-size:12px;min-height:46px}
+.zxob.zh-side .zh-hero:not(.zh-collapsed){padding:12px;min-height:132px;border-radius:15px}
+.zxob.zh-side .zh-schedule .zh-agenda-layout{margin-top:10px}
+.zxob.zh-side .zh-todos{padding-top:10px}
+.zxob.zh-side .zh-todos .zt-summary{padding:6px 7px 9px;border-radius:14px}
+.zxob.zh-side .zh-todos .zt-group{gap:6px;padding-block:2px}
+.zxob.zh-side .zh-todos .zh-task-row button.zh-task{padding-block:9px}
+.zxob.zh-side .zh-todos .zh-task-row .zh-task .zh-name strong{font-size:14px}
+.zxob.zh-side .zh-schedule .zh-week-list .zh-events .zh-event .zh-event-body{padding:10px 9px;column-gap:8px;grid-template-columns:36px 3px minmax(0,1fr)}
+.zxob.zh-side .zh-page-tools button.zh-create{width:42px;height:42px}
+@container(max-width:290px){
+  .zxob.zh-side .zh-hero:not(.zh-collapsed){padding:11px 9px;gap:6px}
+  .zxob.zh-side .zh-hero .zh-date{font-size:11px;letter-spacing:0}
+  .zxob.zh-side .zh-hero .zh-scene-message{top:0}
+  .zxob.zh-side .zh-hero h1.zh-scene-line{font-size:14px}
+  .zxob.zh-side .zh-actions button{font-size:11px;gap:4px}
+  .zxob.zh-side .zh-todos .zt-summary-grid button.zt-jump{font-size:11px}
+  .zxob.zh-side .zh-todos .zt-summary .zt-jump strong{font-size:17px}
+  .zxob.zh-side .zh-todos .zh-task-row .zh-check-hit{flex-basis:34px}
+  .zxob.zh-side .zh-todos .zh-task-row .zh-task-actions{gap:3px;padding-inline:4px}
+  .zxob.zh-side .zh-todos .zh-task-row .zh-task-actions button.zh-act{height:34px;min-height:34px;max-width:34px}
+  .zxob.zh-side .zh-task-actions button.zh-act svg{width:18px;height:18px}
+  .zxob.zh-side .zh-schedule .zh-days .zh-day{min-height:35px;padding:0;font-size:12px}
+  .zxob.zh-side .zh-schedule .zh-days .zh-date-num{max-width:26px}
+  .zxob.zh-side .zh-schedule .zh-month{padding-inline:5px}
+  .zxob.zh-side .zh-schedule .zh-month-bar{gap:1px}
+  .zxob.zh-side .zh-schedule .zh-month-bar button{padding-inline:3px;min-width:0}
+}

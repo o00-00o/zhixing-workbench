@@ -1,0 +1,90 @@
+.zxob .zh-kanban .zh-k-before{box-shadow:0 -3px var(--zx-control);border-radius:8px}
+.zxob .zh-k-new{margin-top:10px}
+.zxob .zh-k-new button{min-height:40px;background:none;color:var(--zx-control);box-shadow:none}
+.zxob .zh-k-new .zh-k-add:not([hidden]){display:grid;place-items:center;width:44px;height:44px;padding:0;margin:auto;background:var(--cal-paper);border-radius:50%;border:none}
+.zxob :is(.zh-k-add,.zh-k-pager button) svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zxob .zh-projects .zh-project-page .zh-kanban{grid-auto-columns:min(288px,100%);justify-content:start;scroll-snap-type:x mandatory;scrollbar-width:none;padding:3px 0 8px;overscroll-behavior-x:contain}
+.zxob .zh-project-page .zh-kanban:has(.is-moving){scroll-snap-type:none}
+.zxob .zh-project-page .zh-kanban .zh-k-column{scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column}
+.zxob .zh-k-column .zh-k-new{margin-top:auto;padding-top:10px}
+.zxob .zh-project-detail .zh-project-page .zh-board-tools.zh-dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,360px);margin:10px auto 12px;gap:4px;padding:4px;border-radius:15px;background:var(--cal-wash)}
+.zxob .zh-project-page .zh-dual button[data-mode]{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;border:0;border-radius:11px;font-size:14px}
+.zxob .zh-dual button span{white-space:nowrap;text-overflow:ellipsis;min-width:0;overflow:hidden}
+.zxob .zh-dual button svg{flex:none;width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round}
+.zxob .zh-project-page .zh-kanban .zh-k-column{border-radius:17px;border:1px solid color-mix(in srgb,var(--text-muted) 14%,transparent);padding:8px 10px 10px}
+.zxob .zh-project-page .zh-kanban .zh-k-heading{padding:0 2px 6px;gap:8px;margin-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--text-muted) 15%,transparent)}
+.zxob .zh-project-page .zh-kanban .zh-k-heading strong{font-size:15px;cursor:pointer}
+.zxob .zh-project-page .zh-kanban .zh-k-heading strong:hover{color:var(--zx-control)}
+.zxob .zh-project-page .zh-kanban .zh-k-heading small{padding:2px 9px;border-radius:12px;font-size:12px;color:var(--text-muted)}
+.zxob .zh-project-page .zh-kanban .zh-k-heading .zh-k-edit{width:38px;min-height:38px;font-size:20px;letter-spacing:1px}
+.zxob .zh-kanban .zh-k-edit:hover{background:var(--cal-paper)}
+.zh-k-editor .zh-k-options button[data-action=remove]{color:var(--text-error,#bd4747);margin-top:6px}
+.zh-k-editor form footer button.zh-k-danger{background:var(--text-error,#bd4747);color:white}
+.zh-k-options{display:grid;gap:6px}
+.zh-k-options button{min-height:40px;border-radius:12px;background:var(--background-secondary);color:var(--text-normal);box-shadow:none}
+.zxob .zh-project-page .zh-kanban[hidden]{display:none!important}
+.zxob .zh-k-empty{text-align:center;color:var(--cal-muted);font-size:14px;padding:32px 12px}
+.zxob .zh-project-page .zh-kanban.can-pan{cursor:grab;user-select:none}
+.zxob .zh-project-page .zh-kanban.can-pan.is-panning{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto}
+.zxob .zh-project-page .zh-kanban.can-pan input{cursor:text;user-select:text}
+@container(min-width:700px){
+  .zxob .zh-project-content .zh-project-page .zh-kanban.is-wide{scroll-snap-type:x proximity}
+  .zxob .zh-project-content .zh-project-page .zh-kanban.is-wide .zh-k-column{scroll-snap-stop:normal}
+  .zxob .zh-project-content .zh-project-page .zh-kanban.is-wide:is(.zh-k-sorting,.is-panning,:has(.is-moving)){scroll-snap-type:none}
+}
+.zxob .zh-kanban .zh-k-heading strong{line-height:36px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zxob .zh-kanban .zh-k-heading .zh-k-edit{background:transparent;border:0;min-width:34px;height:36px;padding:0;border-radius:12px;box-shadow:none;color:var(--text-muted);font-size:18px;font-weight:700}
+.zxob .zh-project-page .zh-kanban.zh-k-sorting{scroll-snap-type:none;scroll-behavior:auto}
+.zxob .zh-kanban .zh-k-column.zh-k-lift{position:relative;z-index:4;will-change:transform;transition:none;box-shadow:inset 0 0 0 2px var(--zx-control),0 4px 16px #0002;opacity:.94}
+dialog.zh-k-editor{box-sizing:border-box;width:min(360px,calc(100vw - 28px));max-height:86dvh;overflow:auto;margin:auto;padding:20px;border:1px solid var(--background-modifier-border);border-radius:20px;background:var(--background-primary);color:var(--text-normal);box-shadow:0 14px 48px #0002}
+dialog.zh-k-editor::backdrop{background:#10191f52;backdrop-filter:blur(4px)}
+.zh-k-editor form{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.zh-k-editor :is(h3,p){margin:0;overflow-wrap:anywhere}
+.zh-k-editor p{font-size:14px;line-height:1.6;color:var(--text-muted)}
+.zh-k-editor form :is(input,select){box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--background-modifier-border);background:var(--background-secondary);border-radius:12px;height:44px;padding:0 12px;color:var(--text-normal);font-size:16px}
+.zh-k-editor footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}
+.zh-k-editor footer button{padding:6px 12px;min-height:40px;border-radius:18px;box-shadow:none;border:0}
+.zh-k-editor footer .mod-cta{background:var(--zx-control);color:var(--zx-on-control,#fff)}
+.zh-k-editor footer .zh-k-delete,.zh-k-editor small{background:none;color:var(--text-error,#b5433e);margin-right:auto}
+.zh-k-editor [hidden],.zh-k-editor small:empty{display:none!important}
+.zxob .zh-kanban .zh-k-lane{min-width:0;min-height:0;flex:1 1 auto}
+.zxob .zh-kanban.is-bounded{grid-template-rows:minmax(0,1fr);height:var(--lane-height,202px);box-sizing:border-box;overflow-y:hidden;overflow-anchor:none}
+.zxob .zh-kanban.is-bounded .zh-k-column{min-height:0;overflow:hidden;box-sizing:border-box}
+.zxob .zh-kanban.is-bounded :is(.zh-k-heading,.zh-k-new){flex:none}
+.zxob .zh-kanban.is-bounded .zh-k-lane{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;overscroll-behavior-y:contain;scrollbar-color:color-mix(in srgb,var(--cal-muted) 40%,transparent) transparent;padding:2px 3px 6px;margin:0 -3px}
+.zxob .zh-kanban.is-bounded .zh-k-heading strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-height:720px){.zxob.zh-pages[data-page=projects]:has(.zh-project-detail:not([hidden]) .zh-kanban.is-bounded) .zh-hero{display:none}}
+.zxob .zh-kanban .zh-k-card .zh-task{user-select:none;-webkit-touch-callout:none;-webkit-user-select:none}
+.zxob .zh-k-pager:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%}
+.zxob .zh-k-pager button{display:grid;place-items:center;flex:none;width:42px;min-height:42px;border:none;box-shadow:none;padding:0;color:var(--zx-control);background:transparent}
+.zxob .zh-k-pager button:disabled{opacity:.3}
+.zxob .zh-k-dots{position:relative;display:flex;overflow:auto;scrollbar-width:none;min-width:0}
+.zxob .zh-k-dots button{width:26px}
+.zxob .zh-k-dots button:after{content:'';height:7px;width:7px;border-radius:5px;background:var(--cal-muted);opacity:.4}
+.zxob .zh-k-dots button[aria-current=true]:after{width:17px;opacity:1;background:var(--zx-control)}
+.zxob .zh-k-new form.zh-k-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;padding:7px 8px 8px;border-radius:16px;background:var(--cal-paper);border:1px solid var(--background-modifier-border);box-shadow:0 2px 6px #13223609}
+.zxob .zh-k-new form.zh-k-form:focus-within{border-color:color-mix(in srgb,var(--zx-control) 55%,var(--cal-paper));box-shadow:0 0 0 3px color-mix(in srgb,var(--zx-control) 9%,transparent)}
+.zxob .zh-k-new form.zh-k-form input{appearance:none;min-height:44px;width:100%;min-width:0;grid-column:1/-1;background:transparent;color:var(--text-normal);border:0;border-radius:10px;padding:8px;box-shadow:none;outline:none;font-size:16px}
+.zxob .zh-k-new .zh-k-form button{grid-row:2;border:0;min-height:36px;min-width:54px;padding:5px 13px;border-radius:20px;color:var(--text-muted);grid-column:2}
+.zxob .zh-k-new .zh-k-form button[type=submit]{grid-column:3;background:var(--zx-control);color:var(--zx-on-control,#fff)}
+.zxob .zh-kanban.zh-todos .zh-k-column{container-type:inline-size}
+.zxob .zh-kanban .zh-k-card.zh-task-row{position:relative;flex:none;min-width:0;padding-inline:1px;box-shadow:0 1px 3px #1225330b}
+.zxob .zh-kanban .zh-k-card.zh-task-row:not(.is-important,.is-urgent){background:var(--cal-paper)}
+.zxob .zh-kanban .zh-k-card.zh-task-row button.zh-task{touch-action:pan-x pan-y pinch-zoom;padding:11px 2px;gap:4px;min-width:0}
+.zxob .zh-kanban .zh-k-card.zh-task-row .zh-task .zh-name strong{font-size:14px}
+.zxob .zh-kanban .zh-k-card.zh-task-row .zh-check-hit{flex-basis:36px}
+.zxob .zh-kanban .zh-k-card .zh-k-actions{flex:none}
+.zxob .zh-kanban .zh-k-card .zh-k-grip{width:30px;min-width:30px;min-height:44px;padding:0;cursor:grab}
+.zxob .zh-kanban .zh-k-grip svg{width:18px;height:18px;stroke:currentColor;stroke-linecap:round;stroke-width:3;fill:none}
+.zxob .zh-kanban .zh-k-actions select:not([hidden]){position:absolute;z-index:3;inset:50% 34px auto 3px;transform:translateY(-50%);width:calc(100% - 37px);background:var(--cal-paper)}
+.zxob .zh-kanban .zh-k-card .zh-task-actions{gap:clamp(2px,1cqw,6px);justify-content:center;padding-inline:3px}
+.zxob .zh-kanban .zh-k-card .zh-task-actions button.zh-act{--size:min(16cqw,40px);width:var(--size);height:var(--size);min-height:var(--size);min-width:0}
+.zxob .zh-kanban .zh-k-card .zh-task-actions .zh-act-delete{margin-right:3px}
+.zxob .zh-kanban .zh-k-card .zh-task-actions .zh-act-delete:after{right:-3px}
+.zxob .zh-kanban .zh-k-card.zh-k-before,.zxob .zh-kanban .zh-k-new.zh-k-before{box-shadow:0 -3px var(--zx-control)}
+.zxob .zh-kanban .zh-independent-card{margin-block:6px;background:var(--zc-paper);border:1px solid var(--zc-line);border-radius:11px}
+.zxob .zh-kanban .zh-independent-card button.zh-task{display:block;width:100%;height:auto;min-height:48px;text-align:start;white-space:normal;overflow-wrap:anywhere;color:var(--zc-ink);font-size:14px;line-height:1.6;background:none;box-shadow:none;padding:10px 12px;cursor:grab}
+.zxob .zh-kanban .zh-independent-card button.zh-task:hover{background:var(--zc-soft)}
+.zxob .zh-independent-note{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;color:var(--zc-sub);font-size:13px}
+.zxob .zh-independent-note button{color:var(--zc-blue);min-height:38px;background:var(--zc-soft)}
+@container(max-width:235px){.zxob .zh-kanban .zh-k-card .zt-clock{display:none}.zxob .zh-kanban .zh-k-card .zh-task-actions button.zh-act svg{width:16px;height:16px}.zxob .zh-kanban .zh-k-card .zh-k-grip{min-width:26px;width:26px}.zxob .zh-kanban .zh-k-card .zh-task .zh-priority-icon{width:14px;height:14px}}

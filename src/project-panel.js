@@ -1,22 +1,54 @@
 const zProjectStates=['进行中','已完成','已归档'];
+function zProjectHomePath(owner,key){
+  const path=owner.options.projectInfo?.[key]?.home;
+  if(!key||!owner.options.projects.includes(key)||!zFolderPath(path)||!path.startsWith(key+'/')||zIsLedgerPath(path,owner))return '';
+  const file=owner.app.vault.getAbstractFileByPath(path);
+  return file instanceof TFile&&file.path===path&&kind(file)==='md'?path:'';
+}
+function zProjectFileLink(path,label=''){
+  if(!path)return '';
+  if(/[\[\]#|^{}<>`\x00-\x1f]/.test(path)){
+    const target=path.split('/').map(part=>encodeURIComponent(part).replace(/\(/g,'%28').replace(/\)/g,'%29')).join('/');
+    return `[${label||path.split('/').pop().replace(/[\[\]`{}<>]/g,'_')}](${target})`;
+  }
+  return `[[${path.replace(/\.md$/i,'')}${label?'|'+label:''}]]`;
+}
+function zProjectHomeLink(owner,key){return zProjectFileLink(zProjectHomePath(owner,key),'项目主页')}
+function zProjectInternal(owner,path){
+  return owner.options.projects.some(key=>path===key+'/知行'||path.startsWith(key+'/知行/'));
+}
+// A nested note belongs to every project ancestor, unless any ancestor owns its internal folder.
+function zProjectAncestors(groups,path){
+  const matches=[];
+  for(let i=path.indexOf('/');i>=0;i=path.indexOf('/',i+1)){
+    const project=groups.get(path.slice(0,i));
+    if(!project)continue;
+    if(path.startsWith('/知行/',i)||path.slice(i)==='/知行')return [];
+    matches.push(project);
+  }
+  return matches;
+}
 function zProjectGroups(owner){
-  const groups=zGroups(owner),{vault,metadataCache}=owner.app;
+  const groups=new Map(),{vault,metadataCache}=owner.app;
+  for(const key of owner.options.projects)groups.set(key,{key,files:[],done:0,todo:0,events:0});
   for(const p of groups.values()){
     const info=owner.options.projectInfo?.[p.key];
     p.home=typeof info?.home==='string'?info.home:'';
-    const file=p.home&&vault.getAbstractFileByPath(p.home);
+    const file=p.home&&zProjectHomePath(owner,p.key)&&vault.getAbstractFileByPath(p.home);
     p.homeFile=file instanceof TFile&&kind(file)==='md'&&!zIsLedgerPath(file.path,owner)?file:null;
     const status=p.homeFile&&metadataCache.getFileCache(file)?.frontmatter?.状态;
     p.status=zProjectStates.includes(status)?status:zProjectStates.includes(info?.status)?info.status:zProjectStates[0];
-    p.plans=0;p.planDone=0;
+    p.plans=0;p.planDone=0;p.taskRows=[];
   }
   const seen=new Set();
   for(const item of owner.plan.items()){
     const p=groups.get(item.project);
-    if(!p||item.kind!=='todo'||['deleted','conflict'].includes(item.state))continue;
+    if(!p||item.state==='deleted')continue;
+    if(item.kind==='event'&&!item.done)p.events++;
+    if(item.kind!=='todo'||item.state==='conflict')continue;
     const key=JSON.stringify([p.key,item.uid||item.id]);
     if(seen.has(key))continue;
-    seen.add(key);p[item.done?'planDone':'plans']++;
+    seen.add(key);p[item.done?'planDone':'plans']++;p.taskRows.push({item,done:!!item.done});
   }
   return groups;
 }
@@ -24,21 +56,49 @@ class Projects {
   constructor(view,root){
     this.view=view;this.selected='';this.limit=24;
     this.panel=add(root,'section','zh-projects');this.panel.hidden=true;
-    const head=add(this.panel,'div','zh-head');add(head,'strong','','项目');
-    zCreateButton(head,'folder',()=>new ZFolders(view.owner).open(),'zh-folders');
-    this.filters=add(this.panel,'div','zh-project-filters');
+    this.overview=add(this.panel,'div','zh-portfolio');
+    this.filters=add(this.overview,'nav','zh-project-filters');this.filters.setAttribute('aria-label','项目状态');
     this.filter=this.defaultFilter=view.owner.options.projectFilter||zProjectStates[0];
-    this.search=add(this.panel,'div','zh-search');setIcon(add(this.search,'span'),'search');
-    this.query=add(this.search,'input');this.query.type='search';this.query.placeholder='按名称或路径筛选项目';this.query.setAttribute('aria-label','筛选项目');
-    this.query.oninput=()=>{this.selected='';this.limit=24;this.draw()};
-    this.clearSearch=button(this.search,'',()=>{this.query.value='';this.query.oninput();this.query.focus({preventScroll:true})},'zh-search-clear');
-    this.clearSearch.title='清空项目搜索';this.clearSearch.setAttribute('aria-label',this.clearSearch.title);
-    this.clearSearch.hidden=true;
-    zActionIcon(this.clearSearch,'M6 6l12 12M18 6L6 18');
-    this.info=add(this.panel,'p','zh-foot');this.info.setAttribute('role','status');
-    this.grid=add(this.panel,'div','zh-project-grid');this.detail=add(this.panel,'section','zh-project-detail');
+    const results=add(this.overview,'section','zh-project-results');
+    this.info=add(results,'p','zh-foot');this.info.setAttribute('role','status');
+    this.grid=add(results,'div','zh-project-grid');this.detail=add(this.panel,'section','zh-project-detail');
   }
-  close(){this.cancelDrag();this.panel.hidden=true;this.groups=null;this.grid.replaceChildren();this.detail.replaceChildren()}
+  close(){this.boardEditor?.close();this.stopMotion?.();this.stopPager?.();this.cancelBoardDrag?.();this.cancelDrag();this.panel.hidden=true;this.groups=null;this.grid.replaceChildren();this.detail.replaceChildren()}
+  toggleProject(p,card){
+    this.stopMotion?.();
+    const root=this.view.root,win=root.ownerDocument.defaultView,opening=!!card;
+    const animate=!!root.animate&&!win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const bounds=root.getBoundingClientRect(),start=(card||this.detail.querySelector('.zh-project-back')).getBoundingClientRect();
+    const outgoing=[];
+    if(opening){
+      this.listScroll=root.scrollTop;
+      if(animate)for(const entry of this.grid.querySelectorAll('.zh-project-entry')){
+        const r=entry.getBoundingClientRect();
+        if(entry.contains(card)||r.bottom<bounds.top||r.top>bounds.bottom)continue;
+        const copy=entry.cloneNode(true);copy.inert=true;copy.setAttribute('aria-hidden','true');
+        Object.assign(copy.style,{position:'absolute',left:r.left-bounds.left+'px',top:r.top-bounds.top+'px',width:r.width+'px',height:r.height+'px'});
+        outgoing.push(copy);
+      }
+      this.projectPage=this.tabOrder()[0];this.projectDir=p.key;
+    }
+    this.selected=opening?p.key:'';this.finding=false;this.draw();
+    const previous=opening?null:[...this.grid.querySelectorAll('.zh-project')].find(c=>c.title===p.key);
+    const focus=opening?this.detail.querySelector('.zh-project-back'):previous||this.filters.querySelector('[aria-pressed=true]');
+    if(opening){
+      const r=focus.getBoundingClientRect();
+      if(r.top<bounds.top+60||r.top>bounds.top+root.clientHeight*.45)this.panel.scrollIntoView({block:'start',behavior:'instant'});
+    }else root.scrollTop=this.listScroll||0;
+    focus.focus({preventScroll:true});
+    if(!animate)return;
+    const layer=add(root,'div','zh-projects zp-motion');layer.inert=true;layer.style.top=root.scrollTop+'px';layer.append(...outgoing);
+    const timing={duration:240,easing:'cubic-bezier(.2,.72,.24,1)'};
+    const end=focus.getBoundingClientRect(),offset=v=>Math.max(-90,Math.min(90,v));
+    const motions=[focus.animate([{transform:`translate(${offset(start.left-end.left)}px,${offset(start.top-end.top)}px)`,opacity:.45},{transform:'none',opacity:1}],timing),
+      (opening?this.detail:this.overview).animate([{opacity:.15,transform:`translateY(${opening?12:22}px)`},{opacity:1,transform:'none'}],timing),
+      layer.animate([{opacity:.8,transform:'none'},{opacity:0,transform:'translateY(34px)'}],{duration:155,fill:'forwards'})];
+    const stop=this.stopMotion=()=>{for(const motion of motions)motion.cancel();layer.remove();this.stopMotion=null};
+    motions[0].onfinish=()=>{if(this.stopMotion===stop)stop()};
+  }
   load(){
     const preferred=this.view.owner.options.projectFilter||zProjectStates[0];
     if(preferred!==this.defaultFilter)this.filter=this.defaultFilter=preferred;
@@ -49,13 +109,14 @@ class Projects {
     for(const file of vault.getMarkdownFiles()){
       if(visited.has(file.path)||zIsLedgerPath(file.path,this.view.owner))continue;
       visited.add(file.path);
-      const keys=this.view.owner.options.projects.filter(key=>file.path.startsWith(key+'/'));
-      if(!keys.length)continue;
+      const projects=zProjectAncestors(this.groups,file.path);
+      if(!projects.length)continue;
       const cache=metadataCache.getFileCache(file);
       if(!cache)missing++;
-      const {done,todo}=taskStats(cache);
-      for(const key of keys){
-        const p=this.groups.get(key);p.files.push(file);p.done+=done;p.todo+=todo;
+      const tasks=(cache?.listItems||[]).filter(e=>[' ','x','X'].includes(e.task)).map(e=>({file,line:e.position?.start?.line,done:e.task!==' '}));
+      for(const p of projects){
+        p.files.push(file);
+        for(const row of tasks){p[row.done?'done':'todo']++;p.taskRows.push(row)}
       }
     }
     this.missing=missing;
@@ -63,39 +124,54 @@ class Projects {
     this.draw();
   }
   draw(){
+    this.stopMotion?.();
+    this.stopPager?.();
+    this.cancelBoardDrag?.();
     this.cancelDrag();
+    const field=this.detail.querySelector('.zp-query');
+    const cursor=field&&field===field.ownerDocument.activeElement?[field.selectionStart,field.selectionEnd]:null;
     this.grid.replaceChildren();this.detail.replaceChildren();
-    this.clearSearch.hidden=!this.query.value;
-    const term=this.query.value.trim().toLowerCase();
     const all=[...this.groups.values()];
+    this.overview.hidden=!!this.selected;this.overview.classList.toggle('is-empty',!all.length);
+    this.grid.dataset.layout=this.layout||'grid';
+    this.view.syncProjectTools?.();
     this.filters.replaceChildren();this.filters.hidden=!!this.selected||!all.length;
     for(const state of zProjectStates){
       const n=all.filter(p=>p.status===state).length;
-      const b=button(this.filters,`${state} ${n}`,()=>{this.filter=state;this.limit=24;this.draw()});
+      const b=button(this.filters,'',()=>{this.filter=state;this.limit=24;this.draw();this.filters.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})});
+      add(b,'span','',state+' ');add(b,'small','',String(n));
       b.setAttribute('aria-pressed',String(state===this.filter));
     }
-    const matching=all.filter(p=>p.status===this.filter);
-    const items=matching.filter(p=>p.key.toLowerCase().includes(term));
+    const items=all.filter(p=>p.status===this.filter);
     this.visible=items.slice(0,this.limit).map(p=>p.key);
-    this.search.hidden=!!this.selected||!this.groups.size;
     this.info.hidden=!!this.selected||!this.groups.size;
-    this.info.textContent=this.missing?this.missing+' 篇索引未就绪':'';
+    this.info.textContent=`${items.length} 个项目 · 待完成 ${items.reduce((n,p)=>n+p.todo+p.plans,0)}`+(this.missing?' · '+this.missing+' 篇索引未就绪':'');
     this.grid.hidden=!!this.selected;this.detail.hidden=!this.selected;
-    if(this.selected){this.showDetail(this.groups.get(this.selected));return}
+    if(this.selected){
+      this.showDetail(this.groups.get(this.selected));
+      if(cursor&&this.finding){const input=this.detail.querySelector('.zp-query');input.focus({preventScroll:true});input.setSelectionRange(...cursor)}
+      return;
+    }
     if(!items.length){
       const empty=add(this.grid,'div','zh-empty');
-      add(empty,'span','',this.groups.size?(term?'没有匹配的项目。':'暂无'+this.filter+'的项目。'):'选择已有文件夹作为项目，包含子目录，不移动笔记。');
-      if(term)button(empty,'清除筛选',()=>this.clearSearch.click());
+      add(empty,'span','',this.groups.size?'暂无'+this.filter+'的项目。':'还没有项目');
+      if(!this.groups.size){
+        button(empty,'选择文件夹',()=>new ZFolders(this.view.owner).open(),'zh-project-empty-action');
+        add(empty,'small','','包含子文件夹，不会移动笔记。');
+      }
     }
+    const today=zAgendaToday();
     for(const [index,key] of this.visible.entries()){
       const p=this.groups.get(key),entry=add(this.grid,'div','zh-project-entry');
       entry.dataset.index=String(index);
-      const card=button(entry,'',()=>{
-        this.selected=p.key;this.draw();
-        this.detail.querySelector('.zh-project-back').focus({preventScroll:true});
-        this.panel.scrollIntoView({block:'start'});
-      },'zh-project');
+      const card=button(entry,'',()=>this.toggleProject(p,card),'zh-project');
       zProjectCard(card,p);
+      let late=0,urgent=0;
+      for(const {item,done} of p.taskRows)if(item&&!done){
+        if(item.due&&item.due<today)late++;
+        if(item.urgent)urgent++;
+      }
+      if(late||urgent)add(card.querySelector('.zh-project-body'),'small','zh-project-alert',[late&&`${late} 项逾期`,urgent&&`${urgent} 项紧急`].filter(Boolean).join(' · '));
       if(this.view.owner.options.showProgress!==false)this.progress(card.querySelector('.zh-project-body'),p);
       this.actions(entry,p);
       if(this.visible.length>1)this.handle(entry,index,key,card);
@@ -121,8 +197,8 @@ class Projects {
         const file=vault.getAbstractFileByPath(home);
         if(create){
           if(file)throw Error('同名文件已存在，请选择已有主页。');
-          const text=zTemplateText(owner,'project',{title:zProjectName(p.key),project:p.key});
-          await vault.create(home,text.replace('状态: 进行中','状态: '+status));
+          const text=zTemplateText(owner,'project',{title:zProjectName(p.key),project:p.key,status});
+          await vault.create(home,text);
         }else{
           if(!(file instanceof TFile)||kind(file)!=='md'||zIsLedgerPath(home,owner))throw Error('主页不可用，请重新选择。');
           if(Object.entries(owner.options.projectInfo||{}).some(([key,info])=>key!==p.key&&info?.home===home))throw Error('此笔记已关联其他项目。');
@@ -153,7 +229,7 @@ class Projects {
     if(i!==keys.length)return false;
     try{await owner.updateOptions({projects})}
     catch{new Notice('项目顺序未保存，请重试。');return false}
-    for(const {view} of owner.app.workspace.getLeavesOfType(TYPE)){
+    for(const {view} of zWorkbenchLeaves(owner)){
       if(view?.root&&!view.projects.panel.hidden)view.projects.load();
     }
     if(keyboard&&this.visible[to]===moved){
@@ -301,7 +377,7 @@ class Projects {
         drag.frame=win.requestAnimationFrame(tick);
       }
       const ghostX=x-drag.offsetX,ghostY=y-drag.offsetY;
-      drag.ghost.style.transform=`translate3d(${ghostX}px,${ghostY}px,0) scale(1.018)`;
+      drag.ghost.style.transform=`translate3d(${ghostX}px,${ghostY}px,0)`;
       // Use layout slots, not the animated pixels crossing under the pointer.
       const box=grid.getBoundingClientRect(),gx=x-box.left-grid.clientLeft,gy=y-box.top-grid.clientTop;
       const items=[...grid.querySelectorAll('.zh-project-entry')];
@@ -365,109 +441,87 @@ class Projects {
     const bar=add(parent,'progress','zh-progress');bar.max=total;bar.value=done;bar.setAttribute('aria-label','项目任务完成进度');
   }
   showDetail(p){
-    const box=this.detail,{metadataCache,vault}=this.view.app;
-    const head=add(box,'div','zh-head');
-    button(head,'‹ 返回列表',()=>{
-      this.selected='';this.draw();
-      const previous=[...this.grid.querySelectorAll('.zh-project')].find(card=>card.title===p.key);
-      (previous||this.query).focus();
-    },'zh-project-back');
-    if(this.view.owner.ai.config.enabled)button(head,'小知复盘',()=>this.view.owner.ai.openChat({scope:'project',path:p.key}),'zai-project');
-    const owner=this.view.owner;
-    button(head,'全部计划 ›',()=>owner.manage('',p.key),'zh-project-agenda');
-    const summary=add(box,'section','zh-project-summary');
-    const title=add(summary,'div','zh-project-heading');
-    add(title,'strong','zh-project-title',zProjectName(p.key));
-    add(title,'small','zh-project-state',p.status);
-    if(p.key.includes('/'))add(summary,'small','zh-project-path',p.key);
-    if(p.todo+p.plans+p.done+p.planDone)this.progress(summary,p);
-    else add(summary,'small','','还没有任务，添加后这里会显示进度。');
-    const stats=add(summary,'div','zh-project-stats');
-    for(const [label,n] of [['待完成',p.todo+p.plans],['已完成',p.done+p.planDone],['笔记',p.files.length]]){
-      const cell=add(stats,'div');add(cell,'strong','',String(n));add(cell,'small','',label);
+    const box=this.detail,head=add(box,'div','zp-head');
+    const icon=(cls,label,path,run)=>{
+      const b=button(head,'',run,cls);b.title=label;b.setAttribute('aria-label',label);zActionIcon(b,path);return b;
+    };
+    const crumb=button(head,'',()=>this.toggleProject(p),'zh-project-back zp-breadcrumb');
+    crumb.title=p.key+' · 点击收起';crumb.setAttribute('aria-label','收起《'+zProjectName(p.key)+'》，返回项目列表');
+    add(crumb,'span','','项目');add(crumb,'span','','/').setAttribute('aria-hidden','true');
+    add(crumb,'strong','',zProjectName(p.key));
+    const search=icon('zp-find',this.finding?'关闭搜索':'搜索项目文件',this.finding?'M6 6l12 12M18 6L6 18':'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',()=>{
+      this.finding=!this.finding;this.fileQuery='';this.draw();
+      box.querySelector(this.finding?'.zp-query':'.zp-find').focus({preventScroll:true});
+    });
+    search.setAttribute('aria-expanded',String(!!this.finding));
+    zFileTools(this,box,p,head);
+    if(this.finding){
+      const field=add(box,'input','zp-query');field.type='search';field.placeholder='搜索文件名、正文、路径或 #标签';field.setAttribute('aria-label',field.placeholder);field.value=this.fileQuery||'';
+      const results=add(box,'section','zh-project-page');
+      field.oninput=()=>{this.fileQuery=field.value;results.replaceChildren();zProjectFiles(this,results,p,'search',field.value)};
+      field.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();search.click()}};
+      field.oninput();return;
     }
-    if(p.homeFile)button(summary,'打开项目主页 · '+p.homeFile.name,()=>this.view.openPath(p.home,false),'zh-project-open-home');
-    const lanes=add(box,'div','zh-project-lanes');
-    const today=zAgendaToday(),now=chinaStamp(Date.now()),seen=new Set();
-    const todos=[],events=[];
-    for(const item of owner.plan.items()){
-      if(item.project!==p.key||item.done||['deleted','conflict'].includes(item.state))continue;
-      const id=item.kind+':'+(item.uid||item.id);if(seen.has(id))continue;seen.add(id);
-      const open=()=>owner.manage('',p.key,'',item.id);
-      if(item.kind==='todo'){
-        const due=item.due||'',late=!!due&&due<today;
-        const hint=[late?'逾期':'',item.urgent?'紧急':item.important?'重要':'',due===today?'今天':due||'未定日期'].filter(Boolean).join(' · ');
-        todos.push({label:item.title||'未命名任务',hint,open,late,rank:late?0:item.urgent?1:2,date:due||'9999'});
-      }else if(item.kind==='event'&&item.start){
-        const end=item.end||item.start;
-        if(item.end?(end.length===10?end<=today:end<=now):(end.length===10?end<today:end<now))continue;
-        const day=item.start.slice(0,10),time=item.start.slice(11,16);
-        events.push({label:item.title||'未命名日程',hint:(day<today?'进行中':day===today?'今天':day.slice(5))+' · '+(time||'全天'),date:item.start,open});
+    const tabs=add(box,'nav','zh-project-tabs zp-tabs');tabs.setAttribute('aria-label','项目页签，拖动或按 Alt 加左右方向键排序');
+    const active=this.projectPage||'notes';
+    for(const key of this.tabOrder()){
+      const tab=button(tabs,zProjectTabs[key],()=>{
+        if(active===key)return;
+        this.projectPage=key;this.draw();box.querySelector('.zp-tabs [aria-pressed=true]').focus({preventScroll:true});
+      });
+      tab.dataset.page=key;tab.setAttribute('aria-pressed',String(active===key));tab.title='拖动排序 · Alt + ← / →';
+      this.tabDrag(tabs,tab);
+    }
+    const content=add(box,'div','zh-project-content');
+    const page=add(content,'section','zh-project-page');page.setAttribute('aria-label',zProjectTabs[active]);
+    if(active==='kanban')zProjectBoard(this,page,p);
+    else if(active==='report')zProjectReport(this,page,p);
+    else zProjectFiles(this,page,p,active);
+  }
+  tabOrder(){
+    const keys=Object.keys(zProjectTabs);
+    try{
+      const saved=this.view.app.loadLocalStorage(zProjectTabKey);
+      if(Array.isArray(saved)&&keys.length===saved.length&&keys.every(k=>saved.includes(k)))return saved;
+    }catch{/* Use the original order when storage is unavailable. */}
+    return keys;
+  }
+  tabDrag(tabs,tab){
+    const buttons=()=>[...tabs.children];let drag,block=false;
+    const commit=to=>{
+      const order=buttons().map(b=>b.dataset.page),from=order.indexOf(tab.dataset.page);
+      if(from===to||!order[to])return;
+      order.splice(to,0,...order.splice(from,1));
+      try{this.view.app.saveLocalStorage(zProjectTabKey,order)}catch{new Notice('未能保存项目页签顺序');return}
+      for(const {view} of zWorkbenchLeaves(this.view.owner)){
+        const bar=view?.projects?.detail.querySelector('.zp-tabs');if(!bar)continue;
+        const nodes=[...bar.children];for(const key of order)bar.append(nodes.find(n=>n.dataset.page===key));
       }
-    }
-    // Use the existing metadata index, not a background scan of note bodies.
-    for(const file of p.files){
-      const count=taskStats(metadataCache.getFileCache(file)).todo;
-      if(count)todos.push({label:file.name.replace(/\.md$/i,''),hint:`笔记中 ${count} 项待办`,rank:3,date:'',open:()=>this.view.openPath(file.path,false)});
-    }
-    todos.sort((a,b)=>a.rank-b.rank||a.date.localeCompare(b.date));events.sort((a,b)=>a.date.localeCompare(b.date));
-    for(const [kind,label,items,empty] of [['todo','待办',todos,'暂无待办'],['event','近期日程',events,'暂无接下来的日程']]){
-      const lane=add(lanes,'section','zh-project-lane');
-      const bar=add(lane,'div','zh-lane-head');add(bar,'strong','',label);
-      const create=button(bar,'＋',()=>owner.manage(kind==='event'?zAgendaToday():'',p.key,kind),'zh-lane-add');
-      create.title=kind==='event'?'新增项目日程':'新增项目任务';create.setAttribute('aria-label',create.title);
-      if(!items.length)add(lane,'small','zh-lane-empty',empty);
-      let offset=0;
-      const append=()=>{
-        for(const row of items.slice(offset,offset+3)){
-          const b=button(lane,'',row.open,'zh-lane-row');add(b,'span','',row.label);add(b,'small',row.late?'zh-late':'',row.hint);
-        }
-        offset+=3;
-        if(items.length>offset){const more=button(lane,`展开更多（${items.length-offset}）`,()=>{more.remove();append()},'zh-more')}
-      };
-      append();
-    }
-    const settings=add(box,'details','zh-project-options');
-    add(settings,'summary','',p.homeFile?'管理项目主页':p.home?'主页文件未找到 · 重新设置':'设置项目主页（可选）');
-    const home=add(settings,'div','zh-project-home');
-    add(home,'small','','把一篇笔记固定为项目入口，用来记录目标、决策和进展。关联后，项目与笔记的「状态」属性联动；若笔记已有有效状态，将优先采用。取消关联不会删除笔记。');
-    if(p.home&&!p.homeFile)add(home,'small','','未找到主页 · '+p.home);
-    const choose=add(home,'select','zh-project-choose');choose.setAttribute('aria-label','选择已有项目主页');
-    add(choose,'option','','选择项目内的笔记').value='';
-    for(const file of p.files)if(file.path!==p.home)add(choose,'option','',file.path).value=file.path;
-    const link=button(home,'设为主页',()=>this.saveProject(p,p.status,choose.value),'zh-project-link');
-    link.disabled=true;choose.onchange=()=>{link.disabled=!choose.value};
-    if(!p.homeFile){
-      const path=p.key+'/'+zProjectName(p.key)+'.md';
-      const create=button(home,'新建项目主页',()=>this.saveProject(p,p.status,path,true),'zh-project-create');
-      create.title=path;create.disabled=!!vault.getAbstractFileByPath(path);
-      if(create.disabled)add(home,'small','','已有同名文件，请选择关联。');
-    }
-    if(p.home)button(home,'取消关联',()=>this.saveProject(p,p.status,''),'zh-project-unlink');
-    const assets=new Set();
-    for(const file of p.files){
-      for(const path of Object.keys(metadataCache.resolvedLinks[file.path]||{})){
-        const target=vault.getAbstractFileByPath(path);
-        if(target instanceof TFile&&kind(target)!=='md')assets.add(path);
+      tab.focus({preventScroll:true});
+    };
+    tab.onkeydown=e=>{
+      if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){
+        e.preventDefault();commit(buttons().indexOf(tab)+(e.key==='ArrowLeft'?-1:1));
       }
-    }
-    const columns=add(box,'div','zh-project-columns');box.append(settings);
-    const notes=p.files.slice().sort((a,b)=>b.stat.mtime-a.stat.mtime).map(f=>f.path);
-    for(const [label,paths] of [['项目笔记',notes],['关联附件',[...assets].sort()]]){
-      const group=add(columns,'details','zh-project-files');group.open=paths===notes;add(group,'summary','',`${label} · ${paths.length}`);
-      if(!paths.length)add(group,'small','',paths===notes?'此文件夹中暂无笔记':'暂无已解析的附件链接');
-      const append=()=>{
-        for(const path of paths.splice(0,5)){
-          const dest=button(group,'',()=>this.view.openPath(path,false),'zh-dest');
-          dest.title=path;dest.setAttribute('aria-label',path);
-          const split=path.lastIndexOf('/');
-          add(dest,'span','',path.slice(split+1));
-          if(split>0&&path.slice(0,split)!==p.key)add(dest,'small','',path.slice(0,split));
-        }
-        if(paths.length){const more=button(group,'显示更多',()=>{more.remove();append()},'zh-more')}
-      };
-      append();
-    }
+    };
+    tab.addEventListener('click',e=>{if(block&&e.detail){e.preventDefault();e.stopImmediatePropagation();block=false}},true);
+    tab.onpointerdown=e=>{
+      if(e.button!==0||e.isPrimary===false)return;
+      block=false;drag={id:e.pointerId,x:e.clientX,preview:zSortSlots(buttons(),buttons().indexOf(tab))};
+      if(e.isTrusted)try{tab.setPointerCapture?.(e.pointerId)}catch{drag=null}
+    };
+    tab.onpointermove=e=>{
+      if(!drag||drag.id!==e.pointerId||(!block&&Math.abs(e.clientX-drag.x)<7))return;
+      block=true;const r=tabs.getBoundingClientRect();
+      drag.to=Math.max(0,Math.min(tabs.children.length-1,Math.floor((e.clientX-r.left)*tabs.children.length/r.width)));
+      drag.preview(drag.to);tab.style.transform=`translate3d(${e.clientX-drag.x}px,0,0)`;tab.classList.add('zp-drag');
+    };
+    tab.onpointerup=tab.onpointercancel=tab.onlostpointercapture=e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const to=drag.to;drag.preview(null);tab.style.transform='';drag=null;tab.classList.remove('zp-drag');
+      if(e.type==='pointerup'&&block)commit(to);
+    };
   }
 }
+const zProjectTabs={notes:'笔记',kanban:'看板',assets:'附件',report:'报告'},zProjectTabKey='zhixing:project-tabs:v1';
 const calendars=new Map([['home','家庭'],['work','工作'],['personal','个人']]);

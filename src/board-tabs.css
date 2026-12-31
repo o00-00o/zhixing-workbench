@@ -1,0 +1,59 @@
+.zxob .zh-project-detail .zh-project-page .zh-board-tools.zh-dual.zh-bt{
+  display:flex;flex-wrap:nowrap;align-items:center;gap:6px;width:100%;min-width:0;
+  margin:10px auto 12px;padding:4px;border-radius:14px;background:var(--cal-wash);
+  --bt-ink:var(--text-normal,#404044);--bt-muted:var(--text-muted,#66666a);
+  --bt-line:color-mix(in srgb,var(--bt-ink) 14%,transparent);
+}
+.zxob .zh-bt .zh-bt-strip{
+  min-width:0;display:flex;align-items:center;gap:5px;overflow:auto hidden;overscroll-behavior-x:contain;
+  scrollbar-width:none;padding:2px;scroll-behavior:auto;isolation:isolate;
+}
+.zxob .zh-bt .zh-bt-strip::-webkit-scrollbar{display:none}
+.zxob .zh-bt .zh-bt-item{
+  position:relative;flex:none;display:flex;align-items:center;max-width:min(100%,240px);
+  border-radius:11px;box-shadow:none;color:var(--bt-muted);
+}
+.zxob .zh-bt .zh-bt-item:is(.is-current,.is-dragging){background:var(--cal-paper);color:var(--zc-action);box-shadow:none}
+.zxob .zh-project-page .zh-board-tools.zh-dual.zh-bt button,
+.zxob .zh-project-page .zh-board-tools.zh-dual.zh-bt button[data-mode][aria-pressed]{
+  display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 4px 0 12px;
+  font-size:14px;border:0;border-radius:10px;box-shadow:none;color:inherit;background:transparent;
+  touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;
+}
+.zxob .zh-project-page .zh-board-tools.zh-dual.zh-bt button[data-mode][aria-pressed=true]{font-weight:650}
+.zxob .zh-project-page .zh-board-tools.zh-dual.zh-bt button:is(.zh-bt-menu,.zh-bt-add){flex:none;width:36px;padding:0;touch-action:manipulation}
+.zxob .zh-project-page .zh-board-tools.zh-dual.zh-bt button.zh-bt-add{width:42px;color:var(--zc-action);font:500 23px/1 sans-serif;box-shadow:none}
+.zxob .zh-project-page .zh-dual.zh-bt button.zh-bt-menu svg{width:13px;height:13px;flex:none;fill:currentColor;stroke:none;color:var(--zc-muted);opacity:.84}
+.zxob .zh-project-page .zh-dual.zh-bt button.zh-bt-menu:is(:hover,:focus-visible) svg{opacity:1;color:var(--zc-action)}
+.zxob .zh-bt button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+@media(hover:hover){
+  .zxob .zh-project-page .zh-board-tools.zh-dual.zh-bt button:is(.zh-bt-menu,.zh-bt-add):hover,
+  .zxob .zh-bt .zh-bt-item:not(.is-current,.is-dragging):hover{background:var(--bt-line)}
+}
+.zxob .zh-bt .zh-bt-item.is-dragging{z-index:1;opacity:.82;pointer-events:none}
+.zxob .zh-bt .zh-bt-item:is(.is-before,.is-after)::after{content:'';position:absolute;inset-block:4px;width:3px;border-radius:2px;background:currentColor}
+.zxob .zh-bt .zh-bt-item.is-before::after{left:-4px}
+.zxob .zh-bt .zh-bt-item.is-after::after{right:-4px}
+.zxob .zh-project-page .zh-bt-empty{text-align:center;font-size:14px;padding:24px 8px;color:var(--text-muted,#66666a)}
+dialog.zh-bt-dialog{
+  box-sizing:border-box;width:min(340px,calc(100% - 32px));max-height:85dvh;overflow:auto;
+  padding:20px;margin:auto;background:var(--background-primary,#fff);color:var(--text-normal,#363638);
+  border:1px solid var(--background-modifier-border,#ddd);border-radius:18px;box-shadow:0 12px 50px #0002;
+  font:inherit;overflow-wrap:anywhere;
+}
+dialog.zh-bt-dialog::backdrop{background:#17171a55}
+dialog.zh-bt-dialog h3{margin:0 0 16px;font-size:17px;line-height:1.45}
+dialog.zh-bt-dialog p{margin:0;line-height:1.6;font-size:14px}
+dialog.zh-bt-dialog .zh-bt-body{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+dialog.zh-bt-dialog :is(button,input){
+  box-sizing:border-box;min-height:42px;height:auto;border-radius:10px;padding:8px 14px;
+  background:var(--background-secondary,#f1f1f3);color:inherit;border:none;box-shadow:none;font:inherit;font-size:14px;
+}
+dialog.zh-bt-dialog input{width:100%;min-width:0;font-size:16px;border:1px solid var(--background-modifier-border,#ccc)}
+dialog.zh-bt-dialog button{white-space:normal;cursor:pointer}
+dialog.zh-bt-dialog button:disabled{opacity:.45;cursor:default}
+dialog.zh-bt-dialog button:not(:disabled):hover{box-shadow:inset 0 0 0 1px currentColor}
+dialog.zh-bt-dialog button.zh-bt-submit{background:var(--text-normal,#38383b);color:var(--background-primary,white)}
+dialog.zh-bt-dialog button[hidden]{display:none}
+dialog.zh-bt-dialog small:not(:empty){display:block;margin-top:8px;color:var(--text-error,#ac3939)}
+dialog.zh-bt-dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}

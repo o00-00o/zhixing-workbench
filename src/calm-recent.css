@@ -1,0 +1,33 @@
+/* Recent files share the same hierarchy in the workbench and the sidebar. */
+.zxob .zh-recent-grid .zr-head { color:var(--zc-sub) }
+.zxob .zh-recent-grid .zr-head strong { font-weight:550 }
+.zxob .zh-recent-grid :is(.zr-head small,.zr-type) {
+  background:var(--zc-soft);
+  color:var(--zc-sub);
+}
+.zxob .zh-recent-grid .zr-type[data-kind=pdf] { color:var(--zc-red) }
+.zxob .zh-recent-grid :is(.zh-empty,.zr-copy small,.zh-recent-time) { color:var(--zc-muted) }
+.zxob .zh-recent-grid button.zr-note {
+  background:transparent;
+  color:var(--zc-ink);
+  box-shadow:none;
+}
+.zxob .zh-recent-grid button.zr-note:is(:hover,:focus-visible,:active) { background:var(--zc-soft) }
+.zxob .zh-recent-grid button.zr-note:is(:hover,:focus-visible,:active) .zr-type { background:var(--zc-paper) }
+
+/* Quick note is an action, not a selected page. */
+.zxob.zh-pages nav.zh-actions button.zh-record {
+  --tone:var(--zc-sub);
+  background:transparent;
+  color:var(--zc-sub);
+  box-shadow:none;
+}
+.zxob.zh-pages nav.zh-actions button.zh-record svg { stroke:currentColor }
+.zxob.zh-pages nav.zh-actions button.zh-record:is(:hover,:focus-visible,:active) {
+  background:var(--zc-soft);
+  color:var(--zc-ink);
+}
+.zxob.zh-pages :is(.zh-recent-grid button.zr-note,nav.zh-actions button.zh-record):focus-visible {
+  outline:2px solid var(--zc-blue);
+  outline-offset:-2px;
+}

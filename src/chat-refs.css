@@ -1,0 +1,17 @@
+.zai-chat .zai-picker.zai-refpicker{width:min(340px,calc(100% - 20px));max-height:min(440px,100% - 12px)!important;min-height:0;bottom:6px!important;overflow:hidden;padding:9px;z-index:10}
+.zai-chat .zai-picker.zai-refpicker button.zai-refpicker-close{width:40px;min-width:40px;padding:0;display:grid;place-items:center;font-size:22px}
+.zai-chat .zai-picker.zai-refpicker button.zai-refpicker-option{min-height:42px;justify-content:center;text-align:start;align-items:stretch;padding:8px 10px;line-height:1.4;overflow-wrap:anywhere;white-space:normal}
+.zai-chat .zai-refpicker-option[aria-selected=true]{background:var(--zc-soft);color:var(--zc-blue)}
+.zai-chat .zai-picker.zai-refpicker .zai-refpicker-option small{margin:0;padding:0;border:0;overflow-wrap:anywhere}
+.zai-chat footer .zai-scopebox{max-width:100%;gap:2px;align-items:center}
+.zai-chat footer .zai-scope-label{max-width:calc(100% - 42px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 8px;line-height:1.4}
+.zai-chat footer [data-zai-action=clear-ref]{padding:0;min-width:36px;font-size:19px;color:var(--zc-sub)}
+.zai-chat footer [data-zai-action=clear-local]{padding:4px 9px;font-size:12px;color:var(--zc-teal);background:var(--zc-soft)}
+.zai-chat .zai-local-results .zai-line{white-space:pre-wrap;overflow-wrap:anywhere}
+.zai-chat .zai-picker.zai-plus-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 6px;width:min(316px,calc(100% - 20px));padding:10px;scroll-padding:8px;overflow:auto;align-content:start}
+.zai-chat .zai-picker.zai-plus-groups>small.zai-group-title{grid-column:1/-1;color:var(--zc-muted);padding:7px 6px 4px;line-height:1.4;font-size:12px;letter-spacing:.04em}
+.zai-chat .zai-picker.zai-plus-groups>small:first-child{padding-top:0}
+.zai-chat .zai-picker.zai-plus-groups>button[data-zai-action]{border:0;border-radius:9px;min-height:40px;justify-content:flex-start;align-items:center;margin:0;padding:6px 8px;gap:3px;text-align:start;color:var(--zc-ink);font-size:13px;line-height:1.4}
+.zai-chat .zai-picker.zai-plus-groups>button:is(:hover,:focus-visible,[aria-pressed=true]){color:var(--zc-blue);background:var(--zc-soft)}
+.zai-chat .zai-picker.zai-plus-groups>button[data-zai-action=lookup]{color:var(--zc-teal)}
+.zai-mobile.is-compact .zai-chat .zai-picker.zai-plus-groups{bottom:6px!important;max-height:calc(100% - 12px)!important}

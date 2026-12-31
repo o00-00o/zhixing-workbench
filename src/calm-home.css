@@ -1,0 +1,30 @@
+/* 小知首页：共享纸色，功能色只标记操作和状态。 */
+.zxob.zh-pages .zb-home{color:var(--zc-ink);margin-top:8px}
+.zxob .zb-home .zb-head{gap:2px;margin-bottom:8px}
+.zxob .zb-head button.zb-settings,.zxob .zb-home .zb-head button.zb-settings{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;color:var(--zc-sub);background:transparent;border:0;border-radius:9px;box-shadow:none;cursor:pointer;touch-action:manipulation}
+.zxob .zb-head button.zb-settings svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.zxob .zb-home .zhc-deck{margin:8px 0;gap:12px}
+.zxob .zb-home :is(.zhc-unit,.zb-welcome,.zb-brief){border:1px solid var(--zc-line);border-radius:12px;background:var(--zc-paper);color:var(--zc-ink);padding:14px 16px;box-shadow:none}
+.zxob .zb-home .zhc-deck .zb-brief{padding:4px 16px;margin:0}
+.zxob .zb-home .zb-brief .zb-toggle{padding-inline:0;min-height:44px;color:var(--zc-ink);font-size:14px}
+.zxob .zb-home .zb-brief .zb-summary{background:transparent;padding:12px 0;border-block:1px solid var(--zc-line);border-radius:0}
+.zxob .zb-home .zb-summary>div{color:var(--zc-sub);border-color:var(--zc-line)}
+.zxob .zb-home .zb-summary strong{font-size:21px;color:var(--zc-ink)}
+.zxob .zb-home .zb-summary .zb-alert strong,.zxob .zb-home .zb-item[data-rank='2'] .zb-label{color:var(--zc-red)}
+.zxob .zb-home .zb-summary .zb-alert:last-child strong,.zxob .zb-home .zb-item[data-rank='1'] .zb-label{color:var(--zc-amber)}
+.zxob .zb-home .zb-item[data-rank='0'] .zb-label{color:var(--zc-teal)}
+.zxob .zb-home .zb-card{border:0;border-radius:0;padding:0;background:transparent}
+.zxob .zb-home .zb-card>strong{padding:0;font-size:13px;color:var(--zc-sub)}
+.zxob .zb-home .zb-card .zb-item{padding-inline:0;border-color:var(--zc-line)}
+.zxob .zb-home .zhc-focus-line+.zhc-focus-line{border-color:var(--zc-line)}
+.zxob .zb-home button.zhc-row{padding-inline:0;color:var(--zc-ink)}
+.zxob .zb-home :is(.zhc-sub,.zb-note,.zb-label,.zb-empty){color:var(--zc-muted)}
+.zxob .zb-home .zb-welcome p{color:var(--zc-sub)}
+.zxob .zb-home :is(button.zhc-action,button.zb-talk,.zb-tools button){min-height:40px;background:transparent;color:var(--zc-blue);padding:6px 8px;border-radius:8px}
+.zxob .zb-home .zhc-focus-line button.zhc-action{color:var(--zc-sub)}
+.zxob .zb-home button.zhc-health-risk{color:var(--zc-amber)}
+.zxob .zb-home :is(.zb-head,.zhc-deck,.zb-welcome) button:is(:hover,:focus-visible){background:var(--zc-soft)}
+.zxob .zb-home button:focus-visible{outline:2px solid var(--zc-blue);outline-offset:-2px}
+@container(max-width:380px){
+  .zxob .zb-home :is(.zhc-unit,.zb-welcome),.zxob .zb-home .zhc-deck .zb-brief{padding-inline:11px}
+}

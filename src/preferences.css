@@ -2,7 +2,8 @@
 .zx-prefs.zh-theme-autumn{--pref-hue:#8f5736}
 .zx-prefs.zh-theme-moon{--pref-hue:#586982}
 .theme-dark .zx-prefs{--pref-accent:var(--zx-accent,color-mix(in srgb,var(--pref-hue) 40%,white))}
-.zx-prefs .zx-pref-card{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:clamp(12px,3.5cqi,22px);background:var(--zx-paper,var(--background-primary,#fff));border:1px solid var(--pref-edge);border-radius:16px}
+.zx-prefs .zx-pref-card{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:clamp(12px,3.5cqi,22px);background:transparent;border:1px solid var(--pref-edge);border-radius:16px}
+.zx-prefs .zx-pref-card :is(.setting-item,.setting-item-info,.setting-item-name,.setting-item-description,.zx-pref-heading,summary,small){background:transparent;box-shadow:none}
 .zx-prefs .zx-pref-heading{margin:0;color:var(--pref-accent);font-size:1.1em}
 .zx-prefs .zx-pref-card .setting-item{display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:14px;border:none;padding:0;min-height:44px}
 .zx-prefs .zx-pref-card .setting-item-info{flex:1 1 auto;min-width:0;margin:0;padding:0}
@@ -31,6 +32,21 @@
 .zx-prefs .zh-sync-settings{margin:0;gap:8px;grid-template-columns:minmax(0,1fr)}
 .zx-prefs .zh-sync-report{color:var(--pref-accent)}
 .zx-prefs .zh-settings-bar{gap:8px;margin:0}
+.zx-categories{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;container-type:inline-size;overflow-wrap:anywhere}
+.zx-categories h3.zx-pref-heading{margin:0;font-size:1.05em;color:var(--zx-accent,var(--text-normal))}
+.zx-categories small{color:var(--zx-muted,var(--text-muted));line-height:1.55}
+.zx-categories .zx-category-default,.zx-categories .zx-category-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.zx-categories .zx-category-default{justify-content:space-between}
+.zx-categories .zx-category-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.zx-categories .zx-category-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center}
+.zx-categories :is(input,button,select){box-sizing:border-box;max-width:100%;min-width:0;min-height:38px;border-radius:9px}
+.zx-categories .zx-category-row input[type=color]{width:40px;height:40px;padding:4px;cursor:pointer}
+.zx-categories .zx-category-row input[type=text]{width:100%}
+.zx-categories .zx-category-row button{padding-inline:9px;font-size:.9em}
+.zx-categories .zx-category-row button:disabled{color:var(--text-muted);background:none;box-shadow:none;cursor:default}
+.zx-categories .zx-category-row button:enabled,.zx-categories .zx-category-status.is-error{color:var(--text-error,#b02c25)}
+.zx-categories .zx-category-status:empty{display:none}
+@container(max-width:340px){.zx-categories .zx-category-default select{width:100%}.zx-categories .zx-category-row{gap:5px}}
 @container(max-width:360px){
   .zx-prefs .zx-pref-choice select,.zx-prefs .zh-settings-bar button{width:100%}
   .zx-prefs .zx-pref-days{grid-template-columns:minmax(0,1fr)}

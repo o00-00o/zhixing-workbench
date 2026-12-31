@@ -6,7 +6,7 @@
 .theme-dark :is(.zh-theme-autumn,.zh-settings-shell[data-theme=autumn]){--zx-control:#edbb91}
 .theme-dark :is(.zh-theme-moon,.zh-settings-shell[data-theme=moon]){--zx-control:#a5c6df}
 :is(.zh-theme-peach,.zh-theme-tea,.zh-theme-lantern,.zh-theme-tide,.zh-theme-snow,.zh-theme-lotus,.zh-theme-dune,.zh-theme-iris,.zh-theme-reed,.zh-settings-shell:is([data-theme=peach],[data-theme=tea],[data-theme=lantern],[data-theme=tide],[data-theme=snow],[data-theme=lotus],[data-theme=dune],[data-theme=iris],[data-theme=reed])){--zx-control:var(--zx-accent)}
-:is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,[class*="zh-theme-"]:has(>.zx-planner,>.zo-form)){
+:is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zp-themed,[class*="zh-theme-"]:has(>.zo-form)){
   --zx-on-control:#fff;
   --interactive-accent:var(--zx-control);
   --interactive-accent-hover:var(--zx-control);
@@ -18,21 +18,21 @@
   --text-accent-hover:var(--zx-control);
   accent-color:var(--zx-control);
 }
-.theme-dark :is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,[class*="zh-theme-"]:has(>.zx-planner,>.zo-form)){--zx-on-control:#162128}
+.theme-dark :is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zp-themed,[class*="zh-theme-"]:has(>.zo-form)){--zx-on-control:#162128}
 /* Obsidian draws the checkbox itself and can override accent-color with a purple fill. */
-:is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input){
+:is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input,[role=switch]){
   appearance:none!important;position:relative;display:inline-block;box-sizing:border-box;flex:none;
   width:18px;height:18px;min-width:18px;min-height:18px;padding:0;cursor:pointer;
-  accent-color:var(--zx-control)!important;border:1.5px solid var(--zx-control)!important;
+  accent-color:var(--zx-control)!important;border:1.5px solid var(--text-muted,#777)!important;
   border-radius:5px;background:transparent!important;box-shadow:none!important;
 }
-:is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input):checked{background:var(--zx-control)!important}
-:is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input):checked::after{
+:is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input,[role=switch]):checked{background:var(--zx-control)!important;border-color:var(--zx-control)!important}
+:is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input,[role=switch]):checked::after{
   content:'';position:absolute;display:block;box-sizing:border-box;inset:2px auto auto 5px;
   width:5px;height:9px;transform:rotate(45deg);border:solid var(--zx-on-control);border-width:0 2px 2px 0;
   background:none;mask:none;-webkit-mask:none;
 }
-:is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input):focus-visible{outline:2px solid var(--zx-control);outline-offset:2px}
+:is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input,[role=switch]):focus-visible{outline:2px solid var(--zx-control);outline-offset:2px}
 :is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.checkbox-container input):disabled{opacity:.5;cursor:default}
 .zx-prefs .checkbox-container:is(.is-enabled,[aria-checked=true]){background:var(--zx-control)!important}
 .zx-prefs .checkbox-container:focus-visible{outline:2px solid var(--zx-control);outline-offset:2px}
@@ -42,23 +42,44 @@
 .zh-settings-shell .zh-settings-bar .zh-save-layout:is(:hover,:focus-visible),.zh-settings-shell .zh-settings-bar .zh-save-layout{color:var(--zx-on-control)}
 .zh-settings-shell .zh-theme-check{background:var(--st-card);color:var(--zx-control)}
 .zxob .zh-actions button[aria-pressed=true],.zxob .zh-counts button[aria-pressed=true]{--tone:var(--zx-control);color:var(--zx-control)}
-.zxob .zh-counts button[aria-pressed=true] strong,.zxob .zh-counts button:last-child strong,.zxob .zh-week-row[aria-current=date] strong{color:var(--zx-control)}
+.zxob .zh-counts button[aria-pressed=true] strong,.zxob .zh-week-row[aria-current=date] strong{color:var(--zx-control)}
 .zxob .zh-actions button[aria-pressed=true]{box-shadow:inset 0 -2px var(--zx-control)}
 .zxob .zh-counts button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--zx-control)}
 .zxob .zh-calendar-controls .zh-modes button[aria-pressed=true]{color:var(--zx-control);font-weight:650}
 .zxob :is(.zh-actions,.zh-calendar-controls,.zh-counts,.zh-row-controls) button:focus-visible{outline:2px solid var(--zx-control);outline-offset:-2px}
 .zxob .zh-days .zh-day[aria-pressed=true]{background:var(--zx-control);color:var(--zx-on-control)}
-.zxob .zh-row-controls button.zh-act:is(.zh-act-edit,.zh-act-complete,[aria-pressed=true]){--act-color:var(--zx-control);--act-bg:var(--cal-paper)}
+.zxob .zh-row-controls button.zh-act{--act-color:#496484;--act-bg:#eaf2ff;display:inline-flex;align-items:center;justify-content:center;border:none;box-sizing:border-box;box-shadow:none}
+.zxob .zh-row-controls button.zh-act:is(.zh-act-defer,.zh-act-event){--act-color:#65549a;--act-bg:#f1edff}
+.zxob .zh-row-controls button.zh-act:is(.zh-act-complete,.zh-act-todo){--act-color:#237453;--act-bg:#e4f6ed}
+.zxob .zh-row-controls button.zh-act.zh-act-archive{--act-color:#636572;--act-bg:#eef0f4}
+.zxob .zh-row-controls button.zh-act.zh-act-important{--act-color:#a86a05;--act-bg:#fff2cd}
+.zxob .zh-row-controls button.zh-act.zh-act-urgent{--act-color:#bd3d38;--act-bg:#ffe5e1}
+.zxob .zh-row-controls button.zh-act.zh-act-delete{--act-color:#ad3348;--act-bg:#ffebee}
+.theme-dark .zxob .zh-row-controls button.zh-act{--act-color:#bcd7ff;--act-bg:#293b50}
+.theme-dark .zxob .zh-row-controls button.zh-act:is(.zh-act-defer,.zh-act-event){--act-color:#d3c2ff;--act-bg:#3b3351}
+.theme-dark .zxob .zh-row-controls button.zh-act:is(.zh-act-complete,.zh-act-todo){--act-color:#9ee1bd;--act-bg:#1f4135}
+.theme-dark .zxob .zh-row-controls button.zh-act.zh-act-archive{--act-color:#d4d9df;--act-bg:#363b44}
+.theme-dark .zxob .zh-row-controls button.zh-act.zh-act-important{--act-color:#ffd277;--act-bg:#46391f}
+.theme-dark .zxob .zh-row-controls button.zh-act.zh-act-urgent{--act-color:#ff9a95;--act-bg:#502e2a}
+.theme-dark .zxob .zh-row-controls button.zh-act.zh-act-delete{--act-color:#ffadb8;--act-bg:#522c36}
+.zxob .zh-row-controls button.zh-act:is(:active,:focus-visible,.is-active){color:var(--act-color);background:var(--act-bg);outline-color:currentColor;box-shadow:inset 0 0 0 1.5px currentColor}
 .zxob progress.zh-progress,.zxob .zh-project-detail .zh-progress{accent-color:var(--zx-control)}
-.zxob .zh-projects,.zh-folder-picker,.theme-dark .zh-folder-picker{--project-text:var(--zx-control);--project-green:var(--zx-control)}
+.zxob .zh-counts button:last-child strong{color:var(--overdue)}
 .zh-folder-picker .zo-dirs label:has(:checked){color:var(--zx-control);background:color-mix(in srgb,var(--zx-control) 10%,transparent)}
-.zx-planner .zp-presets button[aria-pressed=true]{color:var(--zx-control)}
-.theme-dark .zx-planner .zp-editor button.mod-cta,.theme-dark .zx-planner .zp-editor button.mod-cta:hover{background:var(--zx-control);color:var(--zx-on-control)}
+.zp-themed[class*="zh-theme-"] .zx-planner,.theme-dark .zp-themed[class*="zh-theme-"] .zx-planner{--zp-ink:var(--zx-control);--zp-jade:var(--zx-control)}
+.zp-themed.zp-editor-modal,.zp-themed .zp-editor{background-color:var(--background-primary);color:var(--text-normal)}
+.zp-themed .zx-planner .zp-editor button.mod-cta,.zp-themed .zx-planner .zp-editor button.mod-cta:hover{background:var(--zx-control);color:var(--zx-on-control)}
+.zp-themed .zp-editor .zp-bar button:not(.mod-cta){background:var(--background-secondary);color:var(--text-normal)}
+.zp-themed .zx-planner .zp-editor :is(input:not([type=checkbox]),textarea,select):focus{border-color:var(--zx-control);box-shadow:0 0 0 2px color-mix(in srgb,var(--zx-control) 16%,transparent)}
+.zp-themed .zx-planner .zp-presets button[aria-pressed=true],.zp-themed .zx-planner .zp-form .zp-category-card:has(:checked){color:var(--zx-control);border-color:var(--zx-control);background:color-mix(in srgb,var(--zx-control) 11%,var(--background-primary))}
+.zp-themed .zx-planner .zp-form .zp-category-card:not(:has(:checked)){background:var(--background-secondary)}
+.zp-themed .zx-planner .zp-editor input[name=important]{--zx-control:#bc8116;--zx-on-control:white}
+.zp-themed .zx-planner .zp-editor input[name=urgent]{--zx-control:#c44339;--zx-on-control:white}
 dialog.zd-center{--zd-accent:var(--zx-control)}
 dialog.ztemplate[open]{--zt-color:var(--zx-control)}
 .zx-prefs button:is(.mod-cta,.zc-save),.ztemplate button:is([aria-pressed=true],.mod-cta),.zd-center button.mod-cta,.zh-folder-picker button.mod-cta,.zt-table button.zt-save:not(:disabled){background:var(--zx-control)!important;color:var(--zx-on-control)!important}
 .zt-table button.zt-save:not(:disabled):hover{background:var(--zx-control);color:var(--zx-on-control);filter:brightness(.93)}
 @media(forced-colors:active){
-  :is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input){appearance:auto!important}
-  :is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input):checked::after{display:none}
+  :is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input,[role=switch]){appearance:auto!important}
+  :is(.zxob,.zh-settings-shell,.zt-table,.zx-prefs,.zd-center,.ztemplate,.zais-dialog,.zai-chat,.zai-confirm,.zx-planner,.zh-folder-picker) input[type=checkbox]:not(.zh-pref-input,.checkbox-container input,[role=switch]):checked::after{display:none}
 }

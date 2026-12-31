@@ -7,3 +7,13 @@
 .zai-action .zai-preview{background:var(--wash,var(--background-secondary));color:var(--jade,var(--text-accent));text-align:start;justify-content:start}
 .zai-action small{color:var(--text-muted);line-height:1.6;white-space:normal}
 .zai-action [role=status]:not(:empty){color:var(--text-error)}
+.zai-action.zai-batch{display:block;max-width:100%;border:1px solid var(--background-modifier-border);border-radius:12px;padding:10px;box-sizing:border-box}
+.zai-batch summary{cursor:pointer;font-weight:600;color:var(--jade,var(--text-accent));line-height:1.7}
+.zai-batch .zb-row{border-top:1px solid var(--background-modifier-border);padding-block:9px;display:grid;gap:7px;min-width:0}
+.zai-batch .zb-check{display:flex;align-items:center;gap:8px;cursor:pointer;overflow-wrap:anywhere}
+.zai-batch .zb-check input[type=checkbox]{width:18px;height:18px;min-height:18px;flex:none}
+.zai-batch .zb-fields{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);margin:8px 0;min-width:0}
+.zai-batch .zb-fields [hidden]{display:none!important}
+.zai-batch textarea{box-sizing:border-box;min-width:0;width:100%;font:inherit;color:var(--text-normal);resize:vertical}
+.zai-batch .zb-error:not(:empty){color:var(--text-error)}
+.zai-batch .zb-status{display:block;margin-block:7px;white-space:pre-line}

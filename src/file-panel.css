@@ -1,0 +1,11 @@
+dialog.zfp[open]{gap:10px;width:min(600px,94vw)}
+.zfp>*{flex:none;min-width:0}
+.zfp .zfp-head,.zfp .zfp-pdf{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.zfp [hidden],.zfp pre:empty,.zfp p:empty,.zfp-preview:empty{display:none!important}
+.zfp input,.zfp select,.zfp textarea{box-sizing:border-box;width:100%;min-width:0;min-height:38px;font:inherit}
+.zfp textarea{resize:vertical;min-height:68px}
+.zfp .zfp-pdf select{width:auto;flex:none}
+.zfp small{color:var(--text-muted);line-height:1.55}
+.zfp .zfp-target,.zfp pre{user-select:text;unicode-bidi:plaintext}
+.zfp .zfp-preview img{display:block;width:auto;max-width:100%;margin:auto;border-radius:8px}
+.zfp .zai-buttons{flex-wrap:wrap}

@@ -22,8 +22,13 @@ function zBrand(parent,buddy=false){
   }
   return svg;
 }
-const zUrgentPath='M12 2v2M6 10a6 6 0 0 1 12 0c0 3 1 5 2 6q1 1.5-1 1.5H5q-2 0-1-1.5c1-1 2-3 2-6ZM10 20a2.3 2.3 0 0 0 4 0';
-const zImportantPath='M5 21V4q3.5-2.5 7-.5t7 0V14q-3.5 2-7 0t-7 .5';
+const zUrgentPath='M12 22a8 8 0 0 1-8-8c0-2.5 1.2-5 3.5-7-.3 2 .4 3.5 1.7 4.3C12 8 12.2 5 11 2c4.3 1.7 7.1 5.5 7 9l1.3-1.4A9.8 9.8 0 0 1 20 14a8 8 0 0 1-8 8Z';
+const zImportantPath='M12 2.3l3 6.2 6.9 1-5 4.8 1.2 6.9-6.1-3.3-6.1 3.3 1.2-6.9-5-4.8 6.9-1Z';
+function zPriorityIcon(parent,urgent=false){
+  const icon=add(parent,'span','zh-priority-icon '+(urgent?'zh-flame':'zh-star'));
+  icon.setAttribute('role','img');icon.setAttribute('aria-label',urgent?'紧急':'重要');
+  zActionIcon(icon,urgent?zUrgentPath:zImportantPath);
+}
 function kind(file) {
   const ext=file.extension.toLowerCase();
   if(['jpg','jpeg','png','webp','gif','svg','bmp','avif'].includes(ext))return 'image';
@@ -38,7 +43,6 @@ function add(parent,tag,cls,text){
 function button(parent,text,fn,cls=''){
   const b=add(parent,'button',cls,text);b.type='button';b.onclick=fn;return b;
 }
-const SNAPSHOT='.zhixing-local/calendar.json';
 function zRecentTime(parent,stamp,label){
   const date=new Date(stamp);
   if(!Number.isFinite(stamp)||!Number.isFinite(date.getTime())){
@@ -51,292 +55,17 @@ function zRecentTime(parent,stamp,label){
 function dayKey(date){
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 }
-function dueDate(text){
-  const value=text.match(/(?:📅\uFE0F?\s*|\[due::\s*)(\d{4}-\d{2}-\d{2})(?!\d)/i)?.[1];
-  return value&&dayKey(new Date(value+'T12:00:00'))===value?value:'';
-}
-function taskFilters(now,{near=7,far=30}={}){
-  const today=dayKey(now);
-  const range=n=>{
-    const end=new Date(now);end.setDate(end.getDate()+n-1);const last=dayKey(end);
-    return [`近${n}天`,t=>t.due>=today&&t.due<=last];
-  };
-  return [['今天',t=>t.due===today],range(near),range(far),['逾期',t=>!!t.due&&t.due<today]];
-}
-function indexDailyNote(map,file){
-  const match=/^(\d{4})(-?)(\d{2})\2(\d{2})\.md$/i.exec(file.name);
-  if(!match)return;
-  const key=`${match[1]}-${match[3]}-${match[4]}`;
-  if(!map.has(key))map.set(key,[]);
-  map.get(key).push(file.path);
-}
 function shiftMonth(key,delta){
   const date=new Date(key+'T12:00:00');
   const last=new Date(date.getFullYear(),date.getMonth()+delta+1,0,12);
   date.setMonth(date.getMonth()+delta,Math.min(date.getDate(),last.getDate()));
   return dayKey(date);
 }
-function taskStats(cache){
-  let done=0,todo=0;
-  for(const entry of cache?.listItems||[]){
-    if(entry.task===' ')todo++;
-    else if(entry.task==='x'||entry.task==='X')done++;
-  }
-  return {done,todo};
-}
-function validDay(s){
-  return typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
-}
-function timestamp(s){
-  if(typeof s!=='string'||!validDay(s.slice(0,10))||!/^.{10}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(s)||!Number.isFinite(Date.parse(s)))throw Error('时间格式错误');
-  return Date.parse(s);
-}
 function chinaStamp(ms){return new Date(ms+8*3600000).toISOString().slice(0,16)}
-function readSchedule(data){
-  const {version,generatedAt,rangeStart,rangeEnd,events}=data;
-  if(version!==1||!validDay(rangeStart)||!validDay(rangeEnd)||rangeStart>=rangeEnd||!Array.isArray(events)||events.length>5000)throw Error('快照格式错误');
-  const generated=chinaStamp(timestamp(generatedAt));
-  const rows=events.map(({title,calendar,start,end})=>{
-    if(!calendars.has(calendar)||typeof title!=='string'||!title.trim()||Array.from(title).length>500)throw Error('日程内容错误');
-    const full=validDay(start);
-    if(full!==validDay(end))throw Error('日期类型错误');
-    const a=full?Date.parse(start):timestamp(start),b=full?Date.parse(end):timestamp(end);
-    if(!(a<b))throw Error('时间范围错误');
-    const first=full?start:chinaStamp(a).slice(0,10),last=full?new Date(b-1).toISOString().slice(0,10):chinaStamp(b-1).slice(0,10);
-    const to=full?'':chinaStamp(b);
-    return {calendar,title,first,last,full,from:full?'':chinaStamp(a).slice(11),to:to.slice(0,10)>last?'24:00':to.slice(11)};
-  });
-  rows.sort((a,b)=>Number(b.full)-Number(a.full)||a.first.localeCompare(b.first)||a.from.localeCompare(b.from));
-  return {generated,generatedMs:timestamp(generatedAt),rangeStart,rangeEnd,rows};
-}
-function zEventList(parent,rows,day,view){
-  const list=add(parent,'div','zh-events');
-  const {plan}=view.owner;
-  const items=new Map(plan.items().filter(item=>item.kind==='event').map(item=>[item.id,item]));
-  let shown=0;
-  const append=()=>{
-    for(const e of rows.slice(shown,shown+20)){
-      const row=add(list,'div','zh-event');
-      row.style.setProperty('--event-color',zCalendarColor(view.owner.plan.config,e.calendar));
-      const time=e.full?'全天':`${e.first<day?'00:00':e.from}–${e.last>day?'24:00':e.to}`;
-      add(row,'small','',time);
-      const item=e.id&&items.get(e.id);
-      if(!item||item.readonly||!['local','clean','pending'].includes(item.state)){
-        const label=add(row,'span','zh-event-title',e.title);
-        label.title=!item?'快照只读':item.state==='conflict'?'存在同步冲突，暂不可编辑':'只读日程';
-        continue;
-      }
-      const edit=()=>{
-        try{plan.current(item)}catch(error){new Notice(error.message);return}
-        view.owner.manage(e.first,'','',item.id);
-      };
-      const remove=()=>{
-        const warning=item.linked?'下次同步将向群晖提交删除。':'本机日程删除后不可恢复。';
-        new ZConfirmModal(view.app,'删除日程',`确认删除「${e.title}」？${warning}`,()=>plan.remove(item),view.owner).open();
-      };
-      row.classList.add('has-actions');
-      button(row,e.title,edit,'zh-event-title');
-      const action=zRowActions(row,'event','日程操作');
-      action('edit','编辑日程','M14 5l5 5M4 20l5-1L21 7l-5-5L4 14Z',edit);
-      action('delete','删除日程',zTrashIcon,remove);
-    }
-    shown+=20;
-    if(shown<rows.length){const more=button(list,'更多日程',()=>{more.remove();append()})}
-  };
-  append();
-}
-function zAgendaToday(){return chinaStamp(Date.now()).slice(0,10)}
-class Schedule {
-  constructor(view,root){
-    this.view=view;this.panel=add(root,'section','zh-schedule');this.revision=0;
-    this.plan=view.owner.plan;
-    const head=add(this.panel,'div','zh-head');add(head,'strong','','日程');
-    zCreateButton(head,'event',()=>view.owner.manage(zAgendaToday(),'','event'),'zh-add-event');
-    this.planInfo=add(this.panel,'small','zh-plan-status');this.planInfo.setAttribute('role','status');
-    this.info=add(this.panel,'small');this.info.setAttribute('role','status');
-    this.status=add(this.panel,'small','zh-sync-status');this.status.setAttribute('role','status');
-    this.local=[];
-    this.unsubscribe=this.plan.subscribe(()=>{
-      if(this.plan.config&&(this.auto||this.data))this.configure(false);
-      else this.redraw();
-      view.scene?.paint();if(view.atHome)view.renderHome();
-      if(view.projects&&!view.projects.panel.hidden)view.projects.load();
-    });
-    this.draw();
-  }
-  configure(enabled){
-    this.auto=enabled;this.reset();
-    if(enabled)return this.check(true);
-  }
-  async check(force=false){
-    if(!this.auto||(!force&&this.pending))return;
-    const rev=++this.revision;this.pending=rev;
-    const adapter=this.view.app.vault.adapter;
-    if(force)this.status.textContent='正在检查本地快照…';
-    try{
-      const stat=await adapter.stat(SNAPSHOT);
-      if(rev!==this.revision)return;
-      if(!stat){
-        this.data=null;this.signature=null;this.redraw();
-        this.status.textContent=`未找到 ${SNAPSHOT}，请检查文件位置或关闭自动读取。`;return;
-      }
-      if(stat.type!=='file'||!Number.isFinite(stat.size)||stat.size>2097152)throw Error('快照不可用');
-      const signature=`${stat.mtime}:${stat.size}`;
-      if(force||signature!==this.signature||!this.data){
-        const text=await adapter.read(SNAPSHOT);
-        if(rev!==this.revision)return;
-        if(new Blob([text]).size>2097152)throw Error('快照过大');
-        const data=readSchedule(JSON.parse(text));
-        this.data=data;this.signature=signature;this.redraw();
-      }
-      const now=Date.now(),age=now-this.data.generatedMs;
-      const warning=age>=3600000?'快照已满 1 小时，请检查导出程序':age< -300000?'导出时间超前，请检查设备时钟':'';
-      this.status.textContent=warning||`本地自动读取 · ${chinaStamp(now).slice(11)} 已检查（北京时间）`;
-    }catch{
-      if(rev!==this.revision)return;
-      this.signature=null;
-      this.status.textContent='快照读取失败，请检查权限、格式和大小。'+(this.data?'仍显示上次成功读取的日程。':'');
-    }finally{if(this.pending===rev)this.pending=0}
-  }
-  async load(file){
-    if(this.auto||this.plan.config)return;
-    const rev=++this.revision;
-    try{
-      if(file.size>2097152)throw Error('文件过大');
-      const data=readSchedule(JSON.parse(await file.text()));
-      if(rev!==this.revision)return;
-      if(this.plan.config)return;
-      this.data=data;
-    }catch{
-      if(rev===this.revision)new Notice('导入失败，现有日程未更改。请选择知行导出的 JSON（不超过 2 MiB、5000 条）。');
-      return;
-    }
-    this.redraw();
-  }
-  reset(){this.revision++;this.pending=0;this.signature=null;this.status.textContent='';this.data=null;this.redraw()}
-  redraw(){
-    this.draw();
-    if(this.view.agenda)this.view.agenda.redraw();
-    const board=this.view.board;
-    if(board&&!board.panel.hidden&&!board.scanning)board.scan();
-  }
-  entries(day){
-    const d=this.data;
-    const local=this.local.filter(e=>e.first<=day&&day<=e.last);
-    if(d&&day>=d.rangeStart&&day<d.rangeEnd)local.push(...d.rows.filter(e=>e.first<=day&&day<=e.last));
-    else if(d&&!local.length)return null;
-    const order=e=>e.full?'':e.first<day?'00:00':e.from;
-    return local.sort((a,b)=>order(a).localeCompare(order(b)));
-  }
-  draw(){
-    const d=this.data;
-    const records=this.plan.items();
-    this.local=zAgenda(records);
-    const conflicts=records.filter(i=>i.state==='conflict').length;
-    this.planInfo.textContent=this.plan.unavailable||this.plan.status.startsWith('同步未完成')?this.plan.status:
-      conflicts?`${conflicts} 项同步冲突，请到知行工作台设置处理。`:'';
-    this.info.hidden=!d;this.info.textContent='';
-    if(d)this.info.textContent=`北京时间 · ${d.generated.replace('T',' ')} 导出 · ${d.rangeStart} 至 ${d.rangeEnd}（不含）`;
-    this.current=zAgendaToday();
-  }
-}
-class Agenda {
-  constructor(view,root){
-    this.view=view;this.panel=add(root,'section','zh-agenda');
-    this.selected=zAgendaToday();this.mode=['day','week','month'].includes(view.owner.options.agendaMode)?view.owner.options.agendaMode:'month';
-    const modes=this.modes=add(this.panel,'div','zh-modes');modes.setAttribute('role','group');modes.setAttribute('aria-label','日历视图');
-    this.switches={};
-    for(const [mode,label] of Object.entries({day:'日',week:'周',month:'月'})){
-      const b=button(modes,label,()=>{this.mode=mode;this.draw()},'zh-mode-'+mode);
-      b.setAttribute('aria-label',label+'视图');this.switches[mode]=b;
-    }
-    this.body=add(this.panel,'div','zh-agenda-body');
-  }
-  shift(n){
-    if(this.mode==='month')return this.choose(shiftMonth(this.selected,n));
-    const d=new Date(this.selected+'T12:00:00');
-    d.setDate(d.getDate()+n*(this.mode==='week'?7:1));this.choose(dayKey(d));
-  }
-  week(parent,monday){
-    const list=add(parent,'div','zh-week-list');
-    for(const label of '一二三四五六日'){
-      const key=dayKey(monday),rows=this.view.schedule.entries(key);
-      const row=button(list,'',()=>{this.mode='day';this.choose(key)},'zh-week-row');
-      row.dataset.date=key;row.setAttribute('aria-pressed',String(key===this.selected));
-      if(key===zAgendaToday())row.setAttribute('aria-current','date');
-      const date=add(row,'span','zh-week-date');add(date,'strong','','周'+label);add(date,'small','',key.slice(5).replace('-','/'));
-      const stack=add(row,'span','zh-week-stack');
-      if(!rows?.length)add(stack,'small','',rows?'暂无日程':'快照范围外');
-      else{
-        for(const e of rows.slice(0,3)){
-          const item=add(stack,'span','zh-week-item');item.style.borderColor=zCalendarColor(this.view.owner.plan.config,e.calendar);
-          add(item,'small','',e.full?'全天':e.first<key?'跨天':e.from);add(item,'span','',e.title);
-        }
-        if(rows.length>3)add(stack,'small','',`另有 ${rows.length-3} 项`);
-      }
-      add(row,'span','zh-week-arrow','›');monday.setDate(monday.getDate()+1);
-    }
-  }
-  draw(){
-    const view=this.view,plan=view.owner.plan;
-    const today=zAgendaToday(),key=this.selected;
-    for(const [mode,b] of Object.entries(this.switches))b.setAttribute('aria-pressed',String(this.mode===mode));
-    const panel=this.body;panel.replaceChildren();
-    const layout=add(panel,'div','zh-calendar zh-agenda-layout zh-view-'+this.mode);
-    const month=add(layout,'section','zh-month');
-    const anchor=new Date(key+'T12:00:00');
-    const bar=add(month,'div','zh-month-bar');
-    let title=`${anchor.getFullYear()} 年 ${anchor.getMonth()+1} 月`;
-    if(this.mode==='day')title=`${key} 周${'日一二三四五六'[anchor.getDay()]}`;
-    let compact=this.mode==='day'?title.slice(5).replace('-','/'):title.replaceAll(' ','');
-    if(this.mode==='week'){
-      anchor.setDate(anchor.getDate()-(anchor.getDay()+6)%7);
-      const end=new Date(anchor);end.setDate(end.getDate()+6);
-      title=dayKey(anchor).replaceAll('-','/')+' – '+dayKey(end).slice(5).replace('-','/');
-      compact=title.slice(5).replace(' – ','–');
-    }
-    const unit={day:'一天',week:'一周',month:'个月'}[this.mode];
-    const heading=add(bar,'strong');heading.title=title;heading.setAttribute('aria-label',title);
-    add(heading,'span','zh-date-full',title);add(heading,'span','zh-date-short',compact);
-    const controls=add(bar,'div','zh-calendar-controls');
-    button(controls,'‹',()=>this.shift(-1),'zh-prev').setAttribute('aria-label','上'+unit);
-    button(controls,'今天',()=>this.choose(zAgendaToday()),'zh-today');
-    button(controls,'›',()=>this.shift(1),'zh-next').setAttribute('aria-label','下'+unit);
-    controls.append(this.modes);
-    if(this.mode==='week')return this.week(month,anchor);
-    if(this.mode==='month')this.grid(month,anchor,key,today,plan);
-    const summary=add(this.mode==='day'?month:layout,'section','zh-summary zh-agenda-day');
-    const rows=view.schedule.entries(key);
-    if(!rows){add(summary,'p','zh-empty','该日不在快照范围内。');return}
-    summary.setAttribute('aria-label',key+' 日程');
-    if(!rows.length)add(summary,'p','zh-empty','当天暂无日程。');
-    else zEventList(summary,rows,key,view);
-  }
-  grid(month,anchor,key,today,plan){
-    const grid=add(month,'div','zh-days');
-    for(const label of '一二三四五六日')add(grid,'small','',label);
-    anchor.setDate(1);anchor.setDate(1-(anchor.getDay()+6)%7);
-    for(let i=0;i<42;i++){
-      const day=dayKey(anchor),events=this.view.schedule.entries(day)||[];
-      const b=button(grid,'',()=>this.choose(day),'zh-day');b.dataset.date=day;
-      b.classList.toggle('zh-outside',day.slice(0,7)!==key.slice(0,7));
-      b.setAttribute('aria-pressed',String(day===key));
-      if(day===today)b.setAttribute('aria-current','date');
-      b.setAttribute('aria-label',`${day}，${events.length} 项日程`);
-      add(b,'span','',anchor.getDate());
-      const marks=add(b,'span','zh-marks');
-      for(const color of [...new Set(events.map(e=>zCalendarColor(plan.config,e.calendar)))].slice(0,4))add(marks,'i','zh-event-dot').style.background=color;
-      anchor.setDate(anchor.getDate()+1);
-    }
-  }
-  choose(date){this.selected=date;this.draw()}
-  redraw(){if(!this.panel.hidden)this.draw()}
-}
-function zTaskKey(task){return task.source==='plan'?'plan:'+task.planItem.id:'note:'+task.path+':'+task.nth+':'+task.raw}
 function zCreateButton(parent,kind,run,cls){
   const [label,path]={
     event:['新增日程','M7 3v4m10-4v4M3 10h18M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM12 13v5m-2.5-2.5h5'],
-    task:['新增任务','M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M8 12l3 3 4-5M19 2v6m-3-3h6'],
+    task:['新增待办','M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M8 12l3 3 4-5M19 2v6m-3-3h6'],
     folder:['选择项目文件夹','M2 7q0-2 2-2h5l2 2h9q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM12 11v5m-2.5-2.5h5']
   }[kind];
   const btn=button(parent,'',run,cls+' zh-create');
@@ -348,81 +77,21 @@ function zActionIcon(btn,path){
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
   p.setAttribute('d',path);svg.append(p);btn.append(svg);
 }
-async function zEditNoteTask(app,task,mode){
-  const file=app.vault.getAbstractFileByPath(task.path);
-  if(!(file instanceof TFile))throw Error('任务所在笔记已移动或删除，请刷新任务看板。');
-  // One shared snapshot per scanned note. Never relocate by text: another identical task may still exist.
-  const stale='任务所在笔记已变化，请刷新后再试。';
-  if(file!==task.file||typeof app.vault.process!=='function')throw Error(stale);
-  const {line,raw,nth,path}=task;
-  let changed;
-  await app.vault.process(file,data=>{
-    if(data!==task.snapshot||file.path!==path)throw Error(stale);
-    const lines=data.split(/\r?\n/);
-    if(lines[line]!==raw)throw Error(stale);
-    if(mode==='delete'){
-      lines.splice(line,1);return lines.join(data.includes('\r\n')?'\r\n':'\n');
-    }
-    const next=mode==='done'?raw.replace(/^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[) (\])/,'$1x$2'):
-      raw.replace(/^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[)[xX](\])/,'$1 $2');
-    if(next===raw)throw Error(stale);
-    const offset=task.offset;
-    const snapshot=data.slice(0,offset)+next+data.slice(offset+raw.length);
-    if(data.slice(offset,offset+raw.length)!==raw)throw Error(stale);
-    const rank=task.positions.filter(i=>i<line&&lines[i]===next).length;
-    changed={...task,raw:next,nth:rank,snapshot};
-    return snapshot;
-  });
-  if(changed){
-    // Reindex both sets of duplicates so a flag never moves to the next identical task.
-    try{
-      let dirty=false;
-      const marks=zReadMarks(app).map(m=>{
-        if(m.path!==path)return m;
-        if(m.raw===raw&&m.nth>=nth){
-          dirty=true;return m.nth===nth?{...m,raw:changed.raw,nth:changed.nth}:{...m,nth:m.nth-1};
-        }
-        if(m.raw===changed.raw&&m.nth>=changed.nth){dirty=true;return {...m,nth:m.nth+1}}
-        return m;
-      });
-      if(dirty)app.saveLocalStorage(zMarksKey,marks);
-    }catch{new Notice('笔记已保存，本机任务标记未能更新。')}
-  }
-  return changed;
-}
-function zToggleNoteMark(app,task,key){
-  const list=zReadMarks(app);
-  const idx=list.findIndex(m=>m.path===task.path&&m.raw===task.raw&&m.nth===task.nth);
-  const base=idx>=0?list[idx]:{path:task.path,raw:task.raw,nth:task.nth,project:'',important:false,urgent:false,tags:[]};
-  const next={...base,[key]:!base[key]};
-  if(next.project||next.important||next.urgent||(next.tags&&next.tags.length)){
-    if(idx>=0)list[idx]=next;else list.push(next);
-  }else if(idx>=0)list.splice(idx,1);
-  app.saveLocalStorage(zMarksKey,list);
-}
-function zDropNoteMark(app,task){
-  let list;
-  try{list=zReadMarks(app)}catch{return}
-  const next=[];
-  for(const m of list){
-    if(m.path===task.path&&m.raw===task.raw){
-      if(m.nth===task.nth)continue;
-      if(m.nth>task.nth)next.push({...m,nth:m.nth-1});else next.push(m);
-    }else next.push(m);
-  }
-  try{app.saveLocalStorage(zMarksKey,next)}catch{/* note still changed */}
-}
 const zTrashIcon='M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13';
 function zDismissActions(root,target){
   for(const controls of root.querySelectorAll('.is-open>.zh-row-controls')){
     if(!controls.contains(target))controls.dispatchEvent(new Event('zh-dismiss'));
   }
 }
-function zRowActions(row,kind,label,board,key){
+function zRowActions(row,kind,label,board,key,trigger){
   const controls=add(row,'span',`zh-row-controls zh-${kind}-controls`);
-  const more=button(controls,'',()=>expand(!row.classList.contains('is-open')),`zh-row-more zh-${kind}-more`);
-  zActionIcon(more,'M15 6l-6 6 6 6');
-  more.title=label;more.setAttribute('aria-label',label);
+  const more=trigger||button(controls,'',null,`zh-row-more zh-${kind}-more`);
+  more.onclick=()=>{
+    const open=!row.classList.contains('is-open');expand(open);
+    if(trigger&&open)actions.firstElementChild.focus({preventScroll:true});
+  };
+  if(!trigger){zActionIcon(more,'M15 6l-6 6 6 6');more.title=label;more.setAttribute('aria-label',label)}
+  else{controls.setAttribute('role','group');controls.setAttribute('aria-label',label)}
   const actions=add(controls,'span',`zh-row-actions zh-${kind}-actions`);
   actions.onclick=e=>{if(e.target===actions)expand(false)};
   controls.addEventListener('zh-dismiss',()=>expand(false));
@@ -434,7 +103,7 @@ function zRowActions(row,kind,label,board,key){
     if(board){if(open)board.openRows.add(key);else board.openRows.delete(key)}
   }
   expand(!!board?.openRows.has(key));
-  if(!Platform.isMobile){
+  if(!trigger&&!Platform.isMobile){
     more.onpointerenter=e=>{if(e.pointerType==='mouse')expand(true)};
     controls.onpointerleave=e=>{if(e.pointerType==='mouse'&&row.isConnected)expand(false)};
   }
@@ -443,11 +112,12 @@ function zRowActions(row,kind,label,board,key){
     if(e.key==='ArrowLeft'&&e.target===more){
       e.preventDefault();expand(true);actions.firstElementChild.focus({preventScroll:true});
     }else if((e.key==='Escape'||e.key==='ArrowRight')&&row.classList.contains('is-open')){
-      e.preventDefault();e.stopPropagation();more.focus({preventScroll:true});expand(false);
+      e.preventDefault();e.stopPropagation();expand(false);more.focus({preventScroll:true});
     }
   };
   return (name,title,path,run,pressed)=>{
     const btn=button(actions,'',()=>{
+      if(trigger)expand(false);
       if(board&&pressed!==undefined&&row.ownerDocument.activeElement===btn&&btn.matches(':focus-visible'))board.restoreAction={key,name};
       run();
       if(row.isConnected&&board)board.restoreAction=null;
@@ -472,230 +142,76 @@ class ZConfirmModal extends Modal{
   }
   onClose(){this.contentEl.classList.remove(...zThemeClasses);this.contentEl.replaceChildren()}
 }
-class TaskBoard {
-  constructor(view,root){
-    this.view=view;this.generation=0;this.rows=[];this.filter=0;this.limit=30;this.openRows=new Set();
-    this.panel=add(root,'section','zh-board');this.panel.hidden=true;
-    const top=add(this.panel,'div','zh-head');add(top,'strong','','任务');
-    this.scanning=false;
-    zCreateButton(top,'task',()=>this.addTask(),'zh-add-task mod-cta');
-    this.returnProject=button(this.panel,'',()=>view.showProjects(),'zh-return');this.returnProject.hidden=true;
-    this.info=add(this.panel,'small','zh-info');this.info.setAttribute('role','status');
-    this.filters=add(this.panel,'div','zh-counts');
-    this.list=add(this.panel,'div','zh-list');
-    this.finished=[];this.donePage=0;this.recentDone=new Map();
+// Positions are pane-relative. A narrow split or a temporary keyboard must not overwrite them.
+function zFloatBuddy(app,root,dock,fab){
+  const win=root.ownerDocument.defaultView,key='zhixing-buddy-dock-v1:'+(Platform.isMobile?'mobile':'desktop');
+  const clamp=n=>Math.min(1,Math.max(0,n));
+  let saved=null,drag=null,block=false;
+  try{
+    const p=app.loadLocalStorage(key);
+    if(Number.isFinite(p?.x)&&Number.isFinite(p?.y))saved={x:clamp(p.x),y:clamp(p.y)};
+  }catch{/* Use the original corner if device storage is unavailable. */}
+  function paint(p){
+    dock.classList.toggle('has-position',!!p);
+    if(!p){dock.style.removeProperty('--buddy-y');fab.style.removeProperty('--buddy-x');return}
+    dock.style.setProperty('--buddy-y',String(p.y));fab.style.setProperty('--buddy-x',String(p.x));
   }
-  drawFinished(items){
-    if(!items.length){this.donePage=0;return}
-    const size=this.view.owner.options.donePreview??3,pages=Math.ceil(items.length/size);
-    this.donePage=Math.min(this.donePage,pages-1);
-    const summary=add(this.list,'div','zh-done-summary',`已完成 · ${items.length}`);
-    let nav,prev,counter,next;
-    const renderPage=()=>{
-      const page=this.donePage;
-      const fragment=this.list.ownerDocument.createDocumentFragment();
-      for(const task of items.slice(page*size,(page+1)*size))this.drawTask(task,true,fragment);
-      // Keep the scroll container, pending rows, filters and focused navigation mounted.
-      const top=this.list.scrollTop;
-      while(summary.nextElementSibling&&summary.nextElementSibling!==nav)summary.nextElementSibling.remove();
-      this.list.insertBefore(fragment,nav||null);
-      if(counter){
-        prev.disabled=page===0;next.disabled=page===pages-1;
-        counter.textContent=`${page+1} / ${pages}`;
-      }
-      this.list.scrollTop=top;
-    };
-    if(pages>1){
-      nav=add(this.list,'div','zh-done-pages');
-      const turn=step=>{this.donePage=Math.max(0,Math.min(pages-1,this.donePage+step));renderPage()};
-      prev=button(nav,'上一页',()=>turn(-1));
-      counter=add(nav,'small');counter.setAttribute('aria-live','polite');
-      next=button(nav,'下一页',()=>turn(1));
-    }
-    renderPage();
+  function save(p){
+    saved=p;paint(p);
+    try{app.saveLocalStorage(key,p)}catch{new Notice('小知位置仅本次有效，本机未能保存。')}
   }
-  clearUndo(){clearTimeout(this.undoTimer);this.undo?.remove();this.undo=null}
-  offerUndo(task){
-    this.clearUndo();
-    if(this.view.owner.options.allowUndo===false||this.panel.hidden||!this.panel.isConnected)return;
-    const bar=this.undo=add(this.view.tableUndoHost||this.panel.ownerDocument.body,'div','zh-task-undo');bar.setAttribute('role','status');
-    add(bar,'span','','已完成：'+task.text);
-    button(bar,'撤销',()=>{this.clearUndo();return this.complete(task,null,false)});
-    this.undoTimer=setTimeout(()=>this.clearUndo(),5000);
+  function bounds(){
+    const rect=root.getBoundingClientRect(),view=win.visualViewport;
+    const top=Math.max(0,(view?.offsetTop||0)-rect.top-root.clientTop);
+    const room=parseFloat(win.getComputedStyle(dock).maxHeight)||0;
+    const minX=4-dock.getBoundingClientRect().left+rect.left+root.clientLeft;
+    const width=Math.max(0,root.clientWidth-fab.offsetWidth-8);
+    return {top:rect.top+root.clientTop+top+4,left:rect.left+root.clientLeft+4,width,height:Math.max(0,room-top),minX,topInset:top};
   }
-  close(){
-    this.clearUndo();this.finished=[];this.donePage=0;
-    this.generation++;this.scanning=false;this.panel.hidden=true;this.rows=[];this.filters.replaceChildren();this.list.replaceChildren();
-    this.openRows.clear();this.scope=null;this.returnProject.hidden=true;this.returnProject.textContent='';
+  function fit(){
+    const b=bounds();
+    dock.style.setProperty('--buddy-start',b.topInset+'px');
+    fab.style.setProperty('--buddy-left',b.minX+'px');fab.style.setProperty('--buddy-width',b.width+'px');
   }
-  addTask(){
-    this.view.owner.manage('',this.scope?.key||'','todo');
+  function position(left,top){
+    const b=bounds();return {x:b.width?clamp((left-b.left)/b.width):saved?.x??1,y:b.height?clamp((top-b.top)/b.height):saved?.y??1};
   }
-  async scan(){
-    const id=++this.generation;
-    const scope=this.scope;
-    const finished=[];
-    if(this.doneScope!==scope?.key){this.doneScope=scope?.key;this.donePage=0}
-    this.returnProject.hidden=!scope;
-    if(scope)this.returnProject.textContent='‹ 返回项目 · '+zProjectName(scope.key);
-    if(this.panel.hidden)this.limit=30;
-    this.panel.hidden=false;this.scanning=true;
-    if(!this.rows.length)this.info.textContent='正在读取任务…';
-    const {vault,metadataCache}=this.view.app;
-    const rows=[];let missing=0,errors=0;
-    try{
-      const files=vault.getMarkdownFiles(),marks=zReadMarks(this.view.app);
-      const markIndex=new Map(marks.map(m=>[JSON.stringify([m.path,m.raw,m.nth]),m]));
-      const linkedPaths=new Set(marks.filter(m=>m.project===scope?.key).map(m=>m.path));
-      for(const file of files){
-        if(id!==this.generation)return;
-        if(zIsLedgerPath(file.path,this.view.owner))continue;
-        const inside=!scope||file.path.startsWith(scope.key+'/');
-        if(!inside&&!linkedPaths.has(file.path))continue;
-        const cache=metadataCache.getFileCache(file);
-        if(!cache){missing++;continue}
-        const positions=(cache.listItems||[]).filter(e=>[' ','x','X'].includes(e.task)).map(e=>e.position.start.line);
-        if(!positions.length)continue;
-        const path=file.path;
-        let snapshot;
-        try{snapshot=await vault.cachedRead(file)}catch{errors++;continue}
-        if(id!==this.generation)return;
-        if(/^<!-- zhixing-ledger:v[12]:(todo|event) -->/.test(snapshot))continue;
-        const offsets=[0];for(let i=0;i<snapshot.length;i++)if(snapshot[i]==='\n')offsets.push(i+1);
-        const lines=snapshot.split(/\r?\n/),occurrences=new Map();
-        for(const line of positions){
-          const raw=lines[line]||'';
-          const match=raw.match(/^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+(.*)$/),text=match?.[2].trim();
-          if(!text)continue;
-          const due=dueDate(text);
-          const title=due?text.replace(new RegExp(`📅\\uFE0F?\\s*${due}|\\[due::\\s*${due}\\s*\\]`,'i'),'').trim():text;
-          const nth=occurrences.get(raw)||0;occurrences.set(raw,nth+1);
-          const mark=markIndex.get(JSON.stringify([path,raw,nth]));
-          if(!inside&&mark?.project!==scope.key)continue;
-          const plain=title.replace(/(?:^|\s)#[\p{L}\p{N}_\/-]+(?=\s|$)/gu,'').trim();
-          const task={source:'note',file,path,line,raw,nth,mark,text:plain||title||'未命名任务',due,snapshot,positions,offset:offsets[line]};
-          if(match[1]===' ')rows.push(task);
-          else finished.push(task);
-        }
-      }
-      const plan=this.view.owner.plan;
-      for(const item of plan.items()){
-        if(item.kind!=='todo'||item.state==='deleted'||item.state==='conflict')continue;
-        if(scope&&item.project!==scope.key)continue;
-        if(item.done){
-          const stamp=item.ics?.match(/^COMPLETED:(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z/im);
-          const time=item.completedAt||(stamp?Date.UTC(+stamp[1],stamp[2]-1,+stamp[3],+stamp[4],+stamp[5],+stamp[6]):0);
-          finished.push({source:'plan',planItem:item,text:item.title||'未命名待办',due:item.due||'',mark:item,time});continue;
-        }
-        rows.push({source:'plan',planItem:item,text:item.title||'未命名任务',due:item.due||'',mark:{project:item.project||'',important:!!item.important,urgent:!!item.urgent,tags:item.tags||[]}});
-      }
-      rows.sort((a,b)=>Number(!a.due)-Number(!b.due)||a.due.localeCompare(b.due)||a.text.localeCompare(b.text)||(a.path||'').localeCompare(b.path||''));
-      const keys=new Set([...rows,...finished].map(zTaskKey));
-      this.openRows=new Set([...this.openRows].filter(k=>keys.has(k)));
-      this.rows=rows;
-      for(const t of finished)t.time=this.recentDone.get(zTaskKey(t))||t.time||0;
-      this.finished=finished.sort((a,b)=>b.time-a.time);
-      const report=[];
-      if(missing)report.push(`${missing} 篇未建索引`);
-      if(errors)report.push(`${errors} 篇读取失败`);
-      this.info.textContent=report.join(' · ');this.draw();
-    }catch{this.info.textContent='暂时无法汇总任务，请等待 Obsidian 索引完成，或重新打开工作台。'}
-    finally{if(id===this.generation)this.scanning=false}
+  function end(commit){
+    if(!drag)return;
+    const d=drag;drag=null;fab.classList.remove('is-dragging');
+    if(fab.hasPointerCapture?.(d.id))fab.releasePointerCapture(d.id);
+    if(d.point){block=true;if(commit)save(d.point);else paint(saved)}
+    win.removeEventListener('blur',cancel);win.removeEventListener('keydown',escape,true);
   }
-  draw(){
-    const now=new Date(),filters=taskFilters(now,this.view.owner.options);
-    this.filters.replaceChildren();this.list.replaceChildren();
-    filters.forEach(([label,match],i)=>{
-      const b=button(this.filters,'',()=>{this.filter=i;this.limit=30;this.draw()});
-      b.setAttribute('aria-pressed',String(i===this.filter));
-      add(b,'small','',label);add(b,'strong','',this.rows.filter(match).length);
-    });
-    if(this.doneFilter!==this.filter){this.doneFilter=this.filter;this.donePage=0}
-    const match=filters[this.filter][1];
-    const rows=this.rows.filter(match),finished=this.finished.filter(match);
-    if(!rows.length&&!finished.length)add(this.list,'p','zh-empty','当前筛选下没有任务。');
-    for(const task of rows.slice(0,this.limit))this.drawTask(task,false);
-    if(rows.length>this.limit)button(this.list,'显示更多',()=>{this.limit+=30;this.draw()},'zh-more');
-    this.drawFinished(finished);this.view.refreshTables?.();
-  }
-  drawTask(task,done,parent=this.list){
-      const key=zTaskKey(task),readonly=!!task.planItem?.readonly;
-      const row=add(parent,'div',done?'zh-task-row zh-done-row':'zh-task-row');
-      const late=!done&&task.due&&task.due<dayKey(new Date());
-      if(late)row.classList.add('is-overdue');
-      const check=add(add(row,'label','zh-check-hit'),'input','zh-task-check');check.type='checkbox';check.checked=done;
-      check.disabled=readonly;
-      check.setAttribute('aria-label',(done?'取消完成：':'完成任务：')+task.text);
-      check.onchange=()=>this.complete(task,check,!done);
-      const b=button(row,'',()=>readonly?this.view.owner.manage('','','',task.planItem.id,true):this.openTask(task),done?'zh-task zh-done-item':'zh-task');
-      if(readonly)b.title='只读任务 · 编辑本机标记';
-      const name=add(b,'span','zh-name');
-      add(name,'strong','',task.text);
-      if(task.source==='note')add(name,'small','',`${task.path} · 第 ${task.line+1} 行`);
-      zTaskBadges(name,task,this.view.owner.options.projects);
-      if(!done&&name.querySelector('.zo-urgent'))row.classList.add('is-urgent');
-      if(!done&&name.querySelector('.zo-important'))row.classList.add('is-important');
-      const action=zRowActions(row,'task','任务操作',this,key);
-      action('urgent','标记紧急',zUrgentPath,()=>this.toggleFlag(task,'urgent'),!!task.mark?.urgent);
-      action('important','标记重要',zImportantPath,()=>this.toggleFlag(task,'important'),!!task.mark?.important);
-      if(!readonly){
-        action('complete',done?'恢复未完成':'标记完成',done?'M4 10h11a5 5 0 0 1 0 10H9M9 5l-5 5 5 5':'M4 12l5 5L20 6',()=>this.complete(task,null,!done));
-        action('delete','标记删除',zTrashIcon,()=>this.removeTask(task));
-      }
-      add(b,'small',late?'zh-late':'',task.due?(late?'已逾期 · ':'截止 ')+task.due:'未设截止日期');
-    }
-  openTask(task){
-    if(task.source==='plan')this.view.owner.manage('','','',task.planItem.id);
-    else this.jump(task);
-  }
-  toggleFlag(task,key){
-    try{
-      if(task.source==='plan')this.view.owner.plan.mark({...task.planItem,[key]:!task.planItem[key]});
-      else{zToggleNoteMark(this.view.app,task,key);this.scan()}
-    }catch(e){new Notice(e.message||'未能保存标记')}
-  }
-  async complete(task,check,done=true){
-    if(check)check.disabled=true;
-    try{
-      let changed;
-      if(task.source==='plan'){
-        const saved=await this.view.owner.plan.save({...task.planItem,done});
-        changed={...task,planItem:saved};
-      }else changed=await zEditNoteTask(this.view.app,task,done?'done':'reopen');
-      if(done){
-        this.lastDone=Math.max(Date.now(),(this.lastDone||0)+1);
-        this.recentDone.set(zTaskKey(changed),this.lastDone);this.donePage=0;
-        this.offerUndo(changed);
-      }else{this.recentDone.delete(zTaskKey(task));this.clearUndo()}
-      if(!this.panel.hidden)await this.scan();
-    }catch(e){
-      new Notice(e.message||'未能更改任务状态');
-      if(check){check.checked=!done;check.disabled=false}
-      if(!this.panel.hidden)await this.scan();return false;
-    }
-  }
-  removeTask(task){
-    const note=task.source==='note',linked=!note&&task.planItem.linked;
-    new ZConfirmModal(this.view.app,'删除任务',note?'将从原笔记中移除这条任务行，笔记文件会保留。':linked?'该待办已绑定日历，确认后下次同步将删除群晖中的记录。':'确认删除这条待办？',async()=>{
-      if(note){await zEditNoteTask(this.view.app,task,'delete');zDropNoteMark(this.view.app,task);await this.scan()}
-      else await this.view.owner.plan.remove(task.planItem);
-    },this.view.owner).open();
-  }
-  async jump(task){
-    const {vault}=this.view.app,id=this.generation;
-    const file=vault.getAbstractFileByPath(task.path);
-    try{
-      if(!(file instanceof TFile))throw Error('moved');
-      const lines=(await vault.cachedRead(file)).split(/\r?\n/);
-      if(id!==this.generation)return;
-      let line=task.line;
-      if(lines[line]!==task.raw){
-        line=lines.indexOf(task.raw);
-        if(line<0||line!==lines.lastIndexOf(task.raw))throw Error('changed');
-      }
-      await this.view.openPath(task.path,false,line);
-    }catch{new Notice('任务已变化或无法定位，正在重新读取任务。');if(!this.panel.hidden)this.scan()}
-  }
+  function cancel(){end(false)}
+  function escape(e){if(e.key==='Escape'&&drag){e.preventDefault();e.stopPropagation();cancel()}}
+  fab.onpointerdown=e=>{
+    if(e.button!==0||e.isPrimary===false||drag)return;
+    block=false;const r=fab.getBoundingClientRect();
+    try{fab.setPointerCapture(e.pointerId)}catch{if(e.isTrusted)return}
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};
+    win.addEventListener('blur',cancel);win.addEventListener('keydown',escape,true);
+  };
+  fab.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.point&&Math.hypot(dx,dy)<(e.pointerType==='touch'?8:5))return;
+    fab.classList.add('is-dragging');drag.point=position(drag.left+dx,drag.top+dy);paint(drag.point);
+  };
+  fab.onpointerup=e=>{if(drag?.id===e.pointerId)end(true)};
+  fab.onpointercancel=fab.onlostpointercapture=e=>{if(drag?.id===e.pointerId)cancel()};
+  fab.oncontextmenu=e=>e.preventDefault();fab.ondragstart=e=>e.preventDefault();
+  fab.addEventListener('click',e=>{if(block&&(e.detail||e.pointerType)){e.preventDefault();e.stopImmediatePropagation();block=false}},true);
+  fab.onkeydown=e=>{
+    if(drag||e.metaKey||e.ctrlKey||e.altKey)return;
+    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(!delta&&e.key!=='Home')return;
+    e.preventDefault();e.stopPropagation();if(!delta)return save(null);
+    const r=fab.getBoundingClientRect(),step=e.shiftKey?32:8;
+    save(position(r.left+step*delta[0],r.top+step*delta[1]));
+  };
+  fab.title+=' · 拖动调整位置';fab.setAttribute('aria-description','拖动或用方向键移动，Home 恢复右下角');
+  paint(saved);return {fit,cancel};
 }
 class Workbench extends ItemView {
   constructor(leaf,owner){super(leaf);this.owner=owner}
@@ -703,7 +219,7 @@ class Workbench extends ItemView {
   getDisplayText(){return '知行工作台'}
   getIcon(){return zBoardIcon}
   async onOpen(){
-    const root=add(this.contentEl,'div','zxob');this.root=root;
+    const root=add(this.contentEl,'div','zxob zh-pages');this.root=root;
     const dismiss=e=>zDismissActions(root,e.target);
     const doc=root.ownerDocument;
     doc.addEventListener('pointerdown',dismiss,true);
@@ -713,6 +229,7 @@ class Workbench extends ItemView {
       doc.removeEventListener('click',dismiss,true);
     };
     root.classList.toggle('zh-mobile',Platform.isMobile);
+    root.classList.toggle('zh-side',this.getViewType()===Z_SIDE);
     this.applyTheme();
     const hero=add(root,'header','zh-hero');
     this.scene=new ZScene(this,hero);
@@ -731,103 +248,115 @@ class Workbench extends ItemView {
     this.schedule=new Schedule(this,root);
     this.agenda=new Agenda(this,this.schedule.panel);
     this.board=new TaskBoard(this,root);
-    this.prompt=add(root,'section','zh-prompt zh-head');
-    add(this.prompt,'strong','','任务');
-    button(this.prompt,'加载任务',()=>this.loadOverview(),'zh-load');
-    zCreateButton(this.prompt,'task',()=>{this.loadOverview();this.board.addTask()},'zh-add-task zh-quick-task');
     this.projects=new Projects(this,root);
     const browser=add(root,'section','zh-browser');browser.hidden=true;
-    const bhead=add(browser,'div','zh-head');add(bhead,'strong','','最近');
     const recentGrid=add(browser,'div','zh-recent-grid');
-    const opened=add(recentGrid,'div','zh-home-panel');this.recentHeading=add(opened,'strong','','最近打开');
-    this.list=add(opened,'div','zh-list');
-    this.home=add(recentGrid,'section','zh-home');
-    add(browser,'p','zh-foot',Platform.isMobile?'点击文件在新标签中打开':'点击文件在新标签中打开 · 右侧按钮分栏查看');
+    this.list=add(recentGrid,'section','zr-group');
+    this.home=add(recentGrid,'section','zr-group');
     const record=entry('速记','速记','M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8M18 3l3 3-10 10-4 1 1-4Z',()=>this.owner.record(),'zh-record');
     const agendaBtn=entry('日程','日程','M4 6h16v14H4ZM4 10h16M8 4v4M16 4v4',()=>this.showAgenda(),'zh-agenda-btn');
-    const tasks=entry('任务','任务','M3 6l2 2 4-5M12 6h9M3 13l2 2 4-5M12 13h9M4 20h17',()=>this.openScopedTasks(null),'zh-tasks');
+    const tasks=entry('待办','待办','M3 6l2 2 4-5M12 6h9M3 13l2 2 4-5M12 13h9M4 20h17',()=>this.openScopedTasks(null),'zh-tasks');
     const projectsBtn=entry('项目','项目','M3 4h7v16H3ZM14 4h7v7h-7ZM14 15h7v5h-7Z',()=>this.showProjects(),'zh-projects-btn');
     const recentBtn=entry('最近','最近','M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0ZM12 7v5l4 2',()=>this.showRecent(),'zh-recent');
     this.nav={agenda:agendaBtn,tasks,projects:projectsBtn,recent:recentBtn};
     this.browser=browser;
-    const assistant=entry('小知','小知',zBuddyPath,()=>this.owner.ai.openChat(),'zai-entry');
-    const menu={record,assistant,...this.nav},panels={agenda:[this.schedule.panel],tasks:[this.board.panel,this.prompt],projects:[this.projects.panel],recent:[browser]};
-    let order=[];
-    const sections=()=>order.flatMap(key=>(panels[key]||[]).filter(panel=>!panel.hidden).map(panel=>[key,panel]));
+    const assistant=this.nav.assistant=entry('小知','小知',zBuddyPath,()=>this.showAssistant(),'zai-entry');
+    const home=this.assistantPanel=add(root,'section','zb-home');home.hidden=true;
+    const menu={record,...this.nav},panels={agenda:this.schedule.panel,tasks:this.board.panel,projects:this.projects.panel,recent:browser,assistant:home};
+    const dock=add(root,'div','zb-dock');root.prepend(dock);
+    const fab=this.buddyButton=button(dock,'',()=>{current();return this.owner.ai.openChat()},'zb-fab');
+    fab.title=Platform.isMobile?'半屏与小知对话':'打开右侧小知助手';fab.setAttribute('aria-label',fab.title);
+    if(Platform.isMobile)fab.setAttribute('aria-haspopup','dialog');zBrand(fab,true);
+    const floating=zFloatBuddy(this.owner.app,root,dock,fab);
+    this.recentPaths=[];
     const win=doc.defaultView;
-    const highlight=name=>{
-      if(this.activeSection===name)return;
-      this.activeSection=name;
-      for(const [key,b] of Object.entries(this.nav))b.setAttribute('aria-pressed',String(key===name));
+    const viewport=win.visualViewport;
+    const barSelector='.mobile-navbar,.mobile-navbar-actions,.mobile-toolbar,.mobile-tab-bar';
+    let trackedBars=[],frame=0;
+    const fit=()=>{
+      frame=0;
+      const wide=!Platform.isMobile&&root.clientWidth>=900,height=root.clientHeight;
+      const bounds=root.getBoundingClientRect();
+      let bottom=Math.min(bounds.bottom,viewport?viewport.offsetTop+viewport.height:win.innerHeight);
+      let found=false;
+      for(const bar of trackedBars){
+        const r=bar.getBoundingClientRect();
+        if(!r.height||r.left>=bounds.right||r.right<=bounds.left||r.top<bounds.top||r.top>=win.innerHeight||win.getComputedStyle(bar).visibility==='hidden')continue;
+        bottom=Math.min(bottom,r.top);found=true;
+      }
+      const gap=Math.max(0,Math.ceil(bounds.bottom-bottom),Platform.isMobile&&!found?56:0);
+      root.classList.toggle('zh-wide',wide);
+      root.style.setProperty('--page-height',height+'px');
+      root.style.setProperty('--zh-ob-inset',gap+'px');
+      floating.fit();
     };
-    let pairedTarget='';
-    const track=()=>{
-      const line=actions.getBoundingClientRect().bottom+32;
-      const visible=sections();
-      const current=visible.slice().reverse().find(([,panel])=>panel.getBoundingClientRect().top<=line)?.[0]||visible[0]?.[0];
-      if((current==='agenda'||current==='tasks')&&!this.board.panel.hidden&&!this.schedule.panel.hidden&&
-        Math.abs(this.board.panel.getBoundingClientRect().top-this.schedule.panel.getBoundingClientRect().top)<1){
-        highlight(pairedTarget||currentPair[0]);
-      }else highlight(current);
+    const observer=new win.ResizeObserver(fit);observer.observe(root);
+    const scheduleFit=()=>{if(!frame)frame=win.requestAnimationFrame(fit)};
+    const watchBars=()=>{
+      for(const bar of trackedBars)observer.unobserve(bar);
+      trackedBars=[...doc.querySelectorAll(barSelector)];for(const bar of trackedBars)observer.observe(bar);
     };
-    let frame=0;
-    const scheduleTrack=()=>{if(!frame)frame=win.requestAnimationFrame(()=>{frame=0;track()})};
-    let currentPair=[];
-    const observer=new win.ResizeObserver(entries=>{
-      const size=entries.find(e=>e.target===root);
-      if(size)root.classList.toggle('zh-wide',!Platform.isMobile&&size.contentRect.width>=900);
-      scheduleTrack();
+    const bars=new win.MutationObserver(changes=>{
+      for(const change of changes){
+        if(root.contains(change.target))continue;
+        for(const nodes of [change.addedNodes,change.removedNodes])for(const n of nodes){
+          if(n.nodeType===1&&(n.matches(barSelector)||n.querySelector(barSelector))){watchBars();scheduleFit();return}
+        }
+      }
     });
-    for(const node of [root,actions,this.schedule.panel,this.board.panel,this.projects.panel,browser])observer.observe(node);
-    doc.addEventListener('scroll',scheduleTrack,true);
-    this.stopTracking=()=>{observer.disconnect();doc.removeEventListener('scroll',scheduleTrack,true);win.cancelAnimationFrame(frame)};
-    const go=(name,target)=>{
-      pairedTarget=name==='agenda'||name==='tasks'?name:'';
-      highlight(name||sections()[0]?.[0]);
-      target.scrollIntoView({block:'start',behavior:win.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    if(Platform.isMobile)bars.observe(doc.body,{subtree:true,childList:true});
+    watchBars();fit();viewport?.addEventListener('resize',scheduleFit);viewport?.addEventListener('scroll',scheduleFit);win.addEventListener('resize',scheduleFit);
+    this.stopTracking=()=>{floating.cancel();observer.disconnect();bars.disconnect();if(frame)win.cancelAnimationFrame(frame);viewport?.removeEventListener('resize',scheduleFit);viewport?.removeEventListener('scroll',scheduleFit);win.removeEventListener('resize',scheduleFit)};
+    const current=()=>{this.owner.currentWorkbench=this};
+    root.addEventListener('pointerdown',current,true);root.addEventListener('focusin',current);
+    const go=name=>{
+      current();this.closeTable?.();zDismissActions(root,null);this.agenda.cancelDateHold?.();this.projects.cancelDrag?.();this.projects.cancelBoardDrag?.();
+      this.board.stopHold();if(name!=='tasks')this.board.pause();
+      this.activeSection=name;root.dataset.page=name;
+      for(const [key,panel] of Object.entries(panels)){
+        panel.hidden=key!==name;
+        const control=this.nav[key];control.setAttribute('aria-pressed',String(key===name));
+        if(key===name)control.setAttribute('aria-current','page');else control.removeAttribute('aria-current');
+      }
+      if(name==='agenda'){this.schedule.draw();this.agenda.activate()}
+      if(name==='tasks')this.board.scan();
+      if(name==='projects')this.projects.load();
+      if(name==='recent'){this.renderHome();this.renderRecent()}
+      if(name==='assistant')this.brief?.open();else this.brief?.check();
+      root.scrollTop=0;
     };
+    for(const [name,panel] of Object.entries(panels)){
+      panel.id='zh-page-'+crypto.randomUUID();panel.setAttribute('aria-label',zModules[name]);
+      this.nav[name].setAttribute('aria-controls',panel.id);
+    }
     this.showHome=()=>{
-      const layout=zLayout(this.owner.options);order=layout.order.filter(k=>!layout.hidden.has(k));
-      const modules=order.filter(k=>panels[k]);
-      currentPair=modules.filter(k=>k==='agenda'||k==='tasks');
-      root.classList.toggle('zh-pairable',currentPair.length===2&&Math.abs(modules.indexOf('agenda')-modules.indexOf('tasks'))===1);
-      root.classList.toggle('zh-tasks-first',currentPair[0]==='tasks');
+      const layout=zLayout(this.owner.options),order=layout.order.filter(k=>!layout.hidden.has(k));
       actions.replaceChildren(...order.map(key=>menu[key]));
       actions.style.gridTemplateColumns=`repeat(${order.length},minmax(0,1fr))`;
-      for(const key of layout.order)for(const panel of panels[key]||[])root.append(panel);
-      this.atHome=true;this.board.close();this.schedule.panel.hidden=layout.hidden.has('agenda');this.schedule.draw();this.agenda.draw();
-      this.prompt.hidden=!this.owner.options.showTasks||layout.hidden.has('tasks');
-      this.projects.selected='';this.projects.query.value='';
-      if(this.owner.options.showProjects&&!layout.hidden.has('projects'))this.projects.load();else this.projects.close();
-      this.updateDate();this.renderHome();browser.hidden=layout.hidden.has('recent');this.renderRecent();
-      if(!sections().length){
-        if(order.includes('tasks'))this.prompt.hidden=false;
-        else this.projects.load();
-      }
-      if(!this.prompt.hidden&&this.owner.options.showTasks&&this.owner.options.autoTasks)this.loadOverview();
-      go('',root);
+      this.atHome=true;this.updateDate();go(order.find(k=>panels[k]&&k!=='assistant')||'assistant');
     };
-    this.showAgenda=()=>go('agenda',this.schedule.panel);
-    this.showProjects=()=>{if(this.projects.panel.hidden)this.projects.load();go('projects',this.projects.panel)};
-    this.showRecent=()=>go('recent',browser);
-    this.openScopedTasks=scope=>{
-      if(this.board.panel.hidden||this.board.scope?.key!==scope?.key){
-        this.prompt.hidden=true;this.board.scope=scope;this.board.filter=0;this.board.scan();
-      }
-      go('tasks',this.board.panel);
-    };
+    this.showAgenda=()=>go('agenda');
+    this.showAssistant=()=>go('assistant');
+    this.showProjects=()=>go('projects');
+    this.showRecent=()=>go('recent');
+    this.openScopedTasks=scope=>{this.board.scope=scope;go('tasks')};
     const refresh=()=>{clearTimeout(this.timer);this.timer=setTimeout(()=>{
       if(!this.root)return;
-      this.renderHome();this.renderRecent();
-      if(!this.projects.panel.hidden)this.projects.load();
+      if(!browser.hidden){this.renderHome();this.renderRecent()}
+      if(!this.projects.panel.hidden){
+        const edit=this.projects.panel.querySelector('.zf-rename-form');
+        if(edit)edit.addEventListener('focusout',refresh,{once:true});else this.projects.load();
+      }
       if(!this.board.panel.hidden)this.board.scan();
     },350)};
     for(const event of ['create','delete','rename','modify'])this.registerEvent(this.app.vault.on(event,refresh));
     for(const event of ['changed','resolved'])this.registerEvent(this.app.metadataCache.on(event,refresh));
-    this.registerInterval(window.setInterval(()=>{this.updateDate();this.schedule.check()},60000));
+    this.registerInterval(window.setInterval(()=>{this.updateDate()},60000));
     this.showHome();
+    this.hints=zMountHints(this,assistant);
     this.stopTables=zMountTables(this);
-    if(this.owner.options.autoSchedule&&!this.owner.plan.config)this.schedule.configure(true);
+    this.brief=zMountBrief(this);
+
   }
   updateDate(){
     if(!this.root)return;
@@ -836,49 +365,63 @@ class Workbench extends ItemView {
       this.schedule.redraw();
     }
     const now=new Date();
+    if(this.board&&!this.board.panel.hidden)this.board.refreshClock(now);
     this.currentDay=dayKey(now);
     this.date.textContent=now.toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'long',day:'numeric',weekday:'long'});
     this.scene.paint();
+    this.hints?.check();
+    this.brief?.check();
   }
   applyTheme(theme=this.owner.options.theme){
     if(!this.root)return;
     const value=zThemeKey(theme);
+    this.root.classList.toggle('zh-minimal',!!zThemes[value].minimal);
     this.root.classList.remove(...zThemeClasses);
     this.root.classList.add('zh-theme-'+value);
+    for(const chat of this.owner.ai?.panels||[]){
+      chat.root.classList.remove(...zThemeClasses);
+      chat.root.classList.add('zh-theme-'+value);
+    }
   }
-  loadOverview(){
-    this.prompt.hidden=true;this.board.scope=null;this.board.filter=0;this.board.scan();
+  recentGroup(box,files,edited){
+    box.replaceChildren();const label=edited?'最近编辑':'最近打开';box.setAttribute('aria-label',label);
+    const head=add(box,'div','zr-head');setIcon(add(head,'span'),edited?'pencil-line':'history');
+    add(head,'strong','',label);add(head,'small','',String(files.length));
+    if(!files.length)add(box,'p','zh-empty',edited?'暂无编辑记录':'暂无打开记录');
+    for(const f of files){
+      const path=f.path,b=button(box,'',()=>this.openPath(path,false),'zr-note');b.title=path;
+      const icon=add(b,'span','zr-type');icon.dataset.kind=kind(f);
+      setIcon(icon,({md:'file-text',image:'image',canvas:'layout-dashboard',pdf:'file-type'})[icon.dataset.kind]||'file');
+      const text=add(b,'span','zr-copy');add(text,'strong','',f.name.replace(/\.md$/i,''));
+      add(text,'small','',path.includes('/')?path.slice(0,path.lastIndexOf('/')):'根目录');
+      zRecentTime(b,edited?f.stat.mtime:this.owner.openedAt.get(path),edited?'编辑':'打开');
+    }
+    this.recentPaths=[...new Set([...this.browser.querySelectorAll('.zr-note')].map(b=>b.title).filter(p=>/\.md$/i.test(p)))];
   }
   renderHome(){
-    const {showNotes}=this.owner.options;
-    this.home.replaceChildren();this.home.hidden=!showNotes;
-    if(!showNotes)return;
-    const files=this.app.vault.getMarkdownFiles().slice().sort((a,b)=>b.stat.mtime-a.stat.mtime);
-    const box=add(this.home,'section','zh-home-panel');
-    add(box,'strong','','最近修改');
-    for(const file of files.slice(0,5)){
-      const path=file.path,b=button(box,'',()=>this.openPath(path,false),'zh-home-note');b.title=path;
-      const text=add(b,'span','zh-name');add(text,'strong','',file.name.slice(0,-3));add(text,'small','',file.parent?.path||'/');
-      zRecentTime(b,file.stat.mtime,'修改');
+    if(this.browser.hidden)return;
+    this.home.hidden=!this.owner.options.showNotes;
+    if(this.home.hidden){this.home.replaceChildren();return}
+    // Stable top ten without copying and sorting the full vault on every refresh.
+    const recent=[],times=[];
+    for(const file of this.app.vault.getMarkdownFiles()){
+      const time=file.stat.mtime;
+      if(times.length===10&&time<=times[9])continue;
+      let i=times.length;while(i&&times[i-1]<time)i--;
+      times.splice(i,0,time);recent.splice(i,0,file);
+      if(times.length>10){times.pop();recent.pop()}
     }
-    if(!files.length)add(box,'p','zh-empty','暂无 Markdown 笔记。');
+    this.recentGroup(this.home,recent,true);
   }
   renderRecent(){
     const {vault,workspace}=this.app;
-    const files=workspace.getLastOpenFiles().map(p=>vault.getAbstractFileByPath(p)).filter(f=>f instanceof TFile);
-    this.recentHeading.textContent='最近打开 · '+files.length;
-    this.list.replaceChildren();
-    if(!files.length)add(this.list,'p','zh-empty','暂无最近打开记录。');
-    for(const f of files.slice(0,30)){
-      const path=f.path,row=add(this.list,'div','zh-row');
-      const main=button(row,'',()=>this.openPath(path,false),'zh-file');main.title=path;
-      const text=add(main,'span','zh-name');add(text,'strong','',f.name.replace(/\.md$/i,''));add(text,'small','',f.parent?.path||'/');
-      zRecentTime(main,this.owner.openedAt.get(path),'打开');
-      if(!Platform.isMobile){
-        const split=button(row,'分栏',()=>this.openPath(path,true),'zh-split');
-        split.title='分栏打开';split.setAttribute('aria-label','分栏打开 '+path);
-      }
+    const seen=new Set(),opened=[];
+    for(const path of workspace.getLastOpenFiles()){
+      if(seen.has(path))continue;seen.add(path);
+      const file=vault.getAbstractFileByPath(path);if(file instanceof TFile)opened.push(file);
+      if(opened.length===10)break;
     }
+    this.recentGroup(this.list,opened,false);
   }
   async openPath(path,split,line){
     const file=this.app.vault.getAbstractFileByPath(path);
@@ -891,7 +434,7 @@ class Workbench extends ItemView {
       await target.openFile(file,options);
     }catch{new Notice('当前环境无法打开该文件，请检查格式支持和相关插件。')}
   }
-  async onClose(){this.scene?.dispose();this.stopTables?.();clearTimeout(this.timer);this.stopDismiss?.();this.stopTracking?.();this.board?.close();this.schedule?.unsubscribe();this.schedule?.configure(false);this.root?.remove();this.root=null}
+  async onClose(){this.brief?.dispose();this.hints?.stop();this.projects?.close();this.scene?.dispose();this.stopTables?.();clearTimeout(this.timer);this.stopDismiss?.();this.stopTracking?.();this.board?.close();this.schedule?.unsubscribe();if(this.owner.currentWorkbench===this)this.owner.currentWorkbench=null;this.agenda?.cancelDateHold?.();this.agenda?.sizeObserver?.disconnect();this.root?.remove();this.root=null}
 }
 async function zAssistantHaptic(win){
   try{
@@ -908,7 +451,7 @@ function zEntryGestures(owner,entry){
   entry.setAttribute('aria-description','单击继续浏览，双击回到顶部，长按打开小知助手');
   let press,blocked=false,lastTap=null;
   const cancel=()=>{if(press)win.clearTimeout(press.timer);press=null};
-  const openPanel=()=>{cancel();lastTap=null;owner.ai.openChat()};
+  const openPanel=()=>{cancel();lastTap=null;owner.ai.openChat({floating:true})};
   entry.onpointerdown=e=>{
     cancel();if(!e.isPrimary||e.button!==0)return;
     blocked=false;
@@ -1048,15 +591,14 @@ function zMobileEntry(owner){
 }
 module.exports=class Zhixing extends Plugin {
   async onload(){
-    this.options={sceneQuiet:false,sceneWords:true,sceneFace:true,mobileEntry:true,startup:false,autoTasks:false,autoSchedule:false,showProjects:true,showNotes:true,showTasks:true,theme:'forest',agendaMode:'month',allowUndo:true,donePreview:3,showProgress:true,projectFilter:'进行中',syncMinutes:5,defaultCalendar:'',templates:{},projectInfo:{}};
+    this.options={sceneQuiet:false,sceneWords:true,sceneFace:true,mobileEntry:true,startup:false,showNotes:true,theme:'forest',allowUndo:true,donePreview:3,showProgress:true,projectFilter:'进行中',defaultCalendar:'personal',templates:{},projectInfo:{}};
     try{
       const stored=await this.loadData();
       for(const key of Object.keys(this.options))if(typeof this.options[key]==='boolean'&&typeof stored?.[key]==='boolean')this.options[key]=stored[key];
       if(Number.isInteger(stored?.donePreview)&&stored.donePreview>=1&&stored.donePreview<=10)this.options.donePreview=stored.donePreview;
-      if([5,15,30,60].includes(stored?.syncMinutes))this.options.syncMinutes=stored.syncMinutes;
-      if(['home','work','personal'].includes(stored?.defaultCalendar))this.options.defaultCalendar=stored.defaultCalendar;
+      if(zEventCategoryId(stored?.defaultCalendar))this.options.defaultCalendar=stored.defaultCalendar;
       if(['进行中','已完成','已归档'].includes(stored?.projectFilter))this.options.projectFilter=stored.projectFilter;
-      for(const key of ['todo','event','project','quick','daily'])if(typeof stored?.templates?.[key]==='string')this.options.templates[key]=stored.templates[key];
+      for(const key of Object.keys(zTemplateKinds))if(typeof stored?.templates?.[key]==='string')this.options.templates[key]=stored.templates[key];
       if(stored?.projectInfo&&typeof stored.projectInfo==='object'&&!Array.isArray(stored.projectInfo)){
         this.options.projectInfo=Object.fromEntries(Object.entries(stored.projectInfo).filter(([key,value])=>zFolderPath(key)&&value&&typeof value==='object').map(([key,value])=>{
           const entry={status:['进行中','已完成','已归档'].includes(value.status)?value.status:'进行中'};
@@ -1064,13 +606,11 @@ module.exports=class Zhixing extends Plugin {
           return [key,entry];
         }));
       }
-      if(zValidRange(stored?.near,stored?.far))Object.assign(this.options,{near:stored.near,far:stored.far});
       if(Array.isArray(stored?.projects))this.options.projects=[...new Set(stored.projects.filter(zFolderPath))];
       const layout=zLayout(stored);this.options.moduleOrder=layout.order;this.options.hiddenModules=[...layout.hidden];
       if(Object.hasOwn(zThemes,stored?.theme))this.options.theme=stored.theme;
-      if(['day','week','month'].includes(stored?.agendaMode))this.options.agendaMode=stored.agendaMode;
     }catch{new Notice('无法加载知行设置，已跳过自动打开。')}
-    this.options.projects??=[];this.options.near??=7;this.options.far??=30;
+    this.options.projects??=[];
     this.openedAt=new Map();
     const storageKey=TYPE+':recent-open-times';
     try{
@@ -1086,37 +626,41 @@ module.exports=class Zhixing extends Plugin {
         if(this.openedAt.size>30)this.openedAt.delete(this.openedAt.keys().next().value);
         try{this.app.saveLocalStorage?.(storageKey,[...this.openedAt])}catch{/* Keep in-memory history when storage is full. */}
       }
-      for(const {view} of workspace.getLeavesOfType(TYPE))if(view?.root&&!view.browser?.hidden)view.renderRecent();
+      for(const {view} of zWorkbenchLeaves(this))if(view?.root&&!view.browser?.hidden)view.renderRecent();
     });
     this.register(()=>workspace.offref(opened));
     this.plan=new ZPlan(this);
-    this.ledger=new ZLedgerStore(this);this.register(()=>this.ledger.stop());
+    this.ledger=new ZLedgerStore(this);
     this.records=new ZRecordStore(this);this.register(()=>{this.records.stop();this.dataCenter?.close()});
-    this.addCommand({id:'data-center',name:'打开数据中心',callback:()=>zOpenDataCenter(this)});
+    this.addCommand({id:'backup',name:'备份与恢复',callback:()=>zOpenBackup(this)});
+    this.addCommand({id:'health',name:'数据健康中心',callback:()=>zOpenHealth(this)});
+    zHealthArm(this);
     this.ai=new ZAssistant(this);this.ai.mount();
+    this.entries=new ZEntries(this);
+    this.registerView(Z_SIDE,leaf=>new ZSidebar(leaf,this));
+    this.addCommand({id:'open-sidebar',name:'打开侧栏工作台',callback:()=>this.entries.open(true)});
     this.registerView(TYPE,leaf=>new Workbench(leaf,this));
     for(const [name,path] of [[zBoardIcon,zBoardPath],[zBuddyIcon,zBuddyPath]]){
       addIcon?.(name,`<path d="${path}" fill="currentColor" fill-rule="evenodd" stroke="none"/>`);
     }
     let ribbonGestures;
     const ribbon=this.addRibbonIcon(zBoardIcon,'打开知行工作台',e=>ribbonGestures?ribbonGestures.click(e):this.show());
-    if(ribbon){ribbonGestures=zEntryGestures(this,ribbon);this.register(()=>ribbonGestures.stop())}
+    if(ribbon){this.entries.ribbon=ribbon;this.entries.syncRibbon();ribbonGestures=zEntryGestures(this,ribbon);this.register(()=>ribbonGestures.stop())}
+    this.register(()=>this.entries.stop());
     this.addCommand({id:'templates',name:'模板管理',callback:()=>zOpenTemplates(this)});
-    this.addCommand({id:'daily',name:'新建或打开每日笔记',callback:()=>zOpenDaily(this)});
     this.addCommand({id:'capture',name:'速记',callback:()=>this.record()});
-    this.addCommand({id:'planner',name:'处理同步冲突与待删除记录',callback:()=>this.manage()});
+    this.addCommand({id:'planner',name:'打开本地回收站',callback:()=>this.manage()});
     this.addCommand({id:'open',name:'打开工作台',callback:()=>this.show()});
     const preferences=new Preferences(this.app,this);this.addSettingTab(preferences);
     this.register(()=>preferences.hide());
     let enabled=true;
-    let timer;this.resetSyncTimer=()=>{clearInterval(timer);if(enabled)timer=window.setInterval(()=>{
-      if(enabled&&this.plan.config?.auto&&!this.plan.busy)this.plan.sync().catch(e=>new Notice(e.message));
-    },this.options.syncMinutes*60000)};this.resetSyncTimer();
-    this.register(()=>{enabled=false;this.ai.dispose();this.templateDialog?.close();this.mobileReady=false;this.stopEntry?.();removeIcon?.(zBoardIcon);removeIcon?.(zBuddyIcon);clearInterval(timer);this.plan.closed=true;this.planner?.close();this.layoutEditor?.close()});
+    this.register(()=>{enabled=false;this.ai.dispose();this.templateDialog?.close();this.mobileReady=false;this.stopEntry?.();removeIcon?.(zBoardIcon);removeIcon?.(zBuddyIcon);this.plan.closed=true;this.planner?.close();this.layoutEditor?.close()});
     this.app.workspace.onLayoutReady(()=>{
       if(!enabled)return;
-      this.ledger.start();this.records.start();
+      this.records.start();
+      zHealthStartAuto(this);
       this.mobileReady=Platform.isMobile;this.refreshEntry();
+      this.entries.ready();
       if(this.options.startup)this.show();
     });
   }
@@ -1128,7 +672,9 @@ module.exports=class Zhixing extends Plugin {
   async updateOptions(patch){
     const save=async()=>{
       const next={...this.options,...patch};await this.saveData(next);this.options=next;
-      if('syncMinutes' in patch)this.resetSyncTimer?.();
+      if(patch.projects||patch.projectInfo)this.records?.schedule();
+      if(patch.projects||patch.projectInfo||'sceneQuiet' in patch)for(const scene of this.ai?.scenes||[])scene.view?.brief?.check();
+      this.entries?.refresh();
       this.refreshEntry();
     };
     this.saving=true;
@@ -1159,6 +705,7 @@ module.exports=class Zhixing extends Plugin {
       if(!leaf){leaf=ws.getLeaf('tab');await leaf.setViewState({type:TYPE,active:true})}
       await ws.revealLeaf(leaf);
       if(this.resetRequested)leaf.view?.showHome?.();
+      return leaf.view;
     }catch{new Notice('工作台打开失败，请确认 Obsidian 版本并重新启用插件。')}
     finally{this.opening=false;this.resetRequested=false}
   }

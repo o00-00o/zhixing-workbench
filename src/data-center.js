@@ -1,15 +1,16 @@
-// Portable backups deliberately exclude credentials, CalDAV transports, raw ICS and note text.
+// Portable backups deliberately exclude runtime state, raw source data and note text.
 const zBackupLimit=16*1024*1024;
 function zDataRows(owner){return owner.plan.items().filter(r=>r.state!=='deleted'&&r.state!=='conflict')}
 function zBackupText(owner){
   const rows=zDataRows(owner).map(r=>zBusiness(r));
-  const text=JSON.stringify({format:'zhixing-business',version:1,created:new Date().toISOString(),rows},null,2)+'\n';
+  const categories=zCheckCategories(zEventCategories(owner.plan.config),rows);
+  const text=JSON.stringify({format:'zhixing-business',version:2,created:new Date().toISOString(),categories,rows},null,2)+'\n';
   zAssert(new TextEncoder().encode(text).length<=zBackupLimit,'备份大于 16 MiB，请先单独备份知识库。');
   return text;
 }
 async function zSaveBackup(owner,text){
-  const vault=owner.app.vault,folder='备份';
-  if(!vault.getAbstractFileByPath(folder))await vault.createFolder(folder);
+  const vault=owner.app.vault,folder='知行/备份';
+  for(const dir of ['知行',folder])if(!vault.getAbstractFileByPath(dir))await vault.createFolder(dir);
   const stamp=chinaStamp(Date.now()).replace(/[-:]/g,'').replace('T','-');
   const path=`${folder}/知行-${stamp}-${crypto.randomUUID().slice(0,8)}.json`;
   zAssert(!vault.getAbstractFileByPath(path),'同名备份已存在，未覆盖，请重试。');
@@ -21,10 +22,11 @@ function zBackupPreview(owner,text){
   zAssert(typeof text==='string'&&new TextEncoder().encode(text).length<=zBackupLimit,'请选择 16 MiB 以内的知行 JSON 备份。');
   let data;
   try{data=JSON.parse(text)}catch{throw Error('无法识别备份，请选择知行导出的 JSON 文件。')}
-  zAssert(data?.format==='zhixing-business'&&data.version===1&&Array.isArray(data.rows),'备份格式或版本不受支持。');
+  zAssert(data?.format==='zhixing-business'&&[1,2].includes(data.version)&&Array.isArray(data.rows),'备份格式或版本不受支持。');
   const ids=new Set(),uids=new Set(),rows=[];
   // Pending deletes and conflicts count as existing; restoring must never resurrect them.
-  for(const item of owner.plan.items()){ids.add(item.id);uids.add(item.uid)}
+  const local=owner.plan.items();
+  for(const item of local){ids.add(item.id);uids.add(item.uid)}
   let duplicate=0,readonly=0;
   for(const raw of data.rows){
     zAssert(raw&&typeof raw.id==='string'&&raw.id.trim()&&typeof raw.uid==='string'&&raw.uid.trim()&&typeof raw.readonly==='boolean','备份中有不完整的记录，已停止。');
@@ -33,39 +35,34 @@ function zBackupPreview(owner,text){
     if(ids.has(item.id)||uids.has(item.uid)){duplicate++;continue}
     ids.add(item.id);uids.add(item.uid);rows.push({...item,linked:false});
   }
-  return {rows,duplicate,readonly};
+  let categories;
+  if(data.version===2){
+    const saved=zCheckCategories(data.categories,rows);
+    const existing=owner.plan.store?.revision===0&&!local.length?[]:zEventCategories(owner.plan.config);
+    const known=new Set(existing.map(c=>c.id));
+    const combined=zCheckCategories([...existing,...saved.filter(c=>!known.has(c.id))],rows);
+    if(!zSame(combined,zEventCategories(owner.plan.config)))categories=combined;
+  }
+  return {rows,duplicate,readonly,categories};
 }
-function zDataCenter(root,owner){
-  const panel=add(root,'section','zd-entry');
-  add(panel,'strong','','数据中心');
-  add(panel,'small','','查看记录、设置 Markdown 文件、备份与恢复。');
-  button(panel,'打开数据中心',()=>zOpenDataCenter(owner),'zd-open');
-}
-function zOpenDataCenter(owner){
+function zOpenBackup(owner){
   if(owner.dataCenter?.open){owner.dataCenter.focus();return owner.dataCenter}
   const doc=owner.app.workspace.containerEl?.ownerDocument||document;
   const box=owner.dataCenter=add(doc.body,'dialog','zd-center zh-theme-'+zThemeKey(owner.options.theme));
-  box.setAttribute('aria-label','知行数据中心');
+  box.setAttribute('aria-label','备份与恢复');
   const records=owner.records,vault=owner.app.vault;
-  const head=add(box,'header');add(head,'strong','','数据中心');
+  const head=add(box,'header');add(head,'strong','','备份与恢复');
   let working=false;
-  button(head,'×',()=>{if(!working)box.close()},'zd-close').setAttribute('aria-label','关闭数据中心');
+  button(head,'×',()=>{if(!working)box.close()},'zd-close').setAttribute('aria-label','关闭备份与恢复');
   box.oncancel=e=>{if(working)e.preventDefault()};
   const main=add(box,'div','zd-main');
   const feedback=add(box,'div','zd-feedback');feedback.setAttribute('role','status');
   const info=(text,error=false)=>{feedback.textContent=text;feedback.classList.toggle('zd-warning',error)};
   const stats=add(main,'div','zd-stats'),message=add(main,'div','zd-message');
-  const files=add(main,'section');add(files,'strong','','Markdown 文件');
-  add(files,'small','','填写相对于当前库的完整 .md 路径。调整路径前请暂停，旧文件不会移动或删除。');
-  const paths={};
-  for(const [kind,name] of [['todo','任务'],['event','日程']]){
-    const label=add(files,'label','zd-path');add(label,'span','',name);
-    const input=paths[kind]=add(label,'input');input.type='text';input.name=kind;input.spellcheck=false;
-    input.autocomplete='off';input.value=records.status().paths[kind];
-  }
+  const files=add(main,'section');
   const tools=add(files,'div','zd-tools');
   const copies=add(main,'section');add(copies,'strong','','备份与恢复');
-  add(copies,'small','','仅备份独立任务与日程，含备注及已同步内容。不含原始笔记、账户、待删除及冲突项。JSON 为明文，可能随库同步。');
+  add(copies,'small','','备份本机待办、日程、类别及重复规则，含备注。不含原始笔记及运行状态。JSON 为明文，可能随库同步。');
   const options=add(copies,'div','zd-tools');
   const chooser=add(copies,'input','zd-picker');chooser.type='file';chooser.accept='.json,application/json';chooser.hidden=true;
   const local=add(copies,'div','zd-picker-row');
@@ -92,22 +89,17 @@ function zOpenDataCenter(owner){
     for(const [name,count] of [['未完成',todos.filter(t=>!t.done).length],['已完成',todos.filter(t=>t.done).length],['日程',items.length-todos.length]]){
       const card=add(stats,'div');add(card,'small','',name);add(card,'strong','',String(count));
     }
-    message.replaceChildren();add(message,'small','',`独立记录 · ${state.enabled?'已启用 Markdown':'未启用 Markdown'} · ${state.message||'本机保存'}`);
+    message.replaceChildren();add(message,'small','',state.message);
     if(state.conflicts||state.details?.length){
       add(message,'small','zd-warning',`请保留副本，恢复原文或手动合并后重新核对。冲突：${state.conflicts||0}。`);
       const list=add(message,'ul');for(const issue of state.details||[])add(list,'li','',issue);
     }
-    for(const [kind,input] of Object.entries(paths)){
-      input.disabled=state.enabled||state.busy;
-      if(state.enabled)input.value=state.paths[kind];
-    }
-    toggle.textContent=state.enabled?'暂停维护':'启用 Markdown';
-    retry.hidden=index.hidden=!state.enabled;toggle.disabled=index.disabled=retry.disabled=!!state.busy;
+    files.hidden=!state.error;index.hidden=!state.indexError;index.disabled=retry.disabled=!!state.busy;
     const selected=select.value;
     select.replaceChildren();
-    const names=(vault.getFiles?.()||[]).map(f=>f.path).filter(p=>/^备份\/知行-[^/]+\.json$/.test(p)).sort().reverse();
+    const names=(vault.getFiles?.()||[]).map(f=>f.path).filter(p=>/^(?:知行\/)?备份\/知行-[^/]+\.json$/.test(p)).sort().reverse();
     local.hidden=!names.length;
-    for(const path of names){const opt=add(select,'option','',path.slice(3));opt.value=path}
+    for(const path of names){const opt=add(select,'option','',path);opt.value=path}
     if(names.includes(selected))select.value=selected;
   }
   async function run(action){
@@ -120,28 +112,25 @@ function zOpenDataCenter(owner){
       if(box.open){draw();prompt.querySelector('.zd-cancel')?.focus()}
     }
   }
-  const toggle=button(tools,'',()=>{
-    if(records.status().enabled)return run(async()=>{await records.pause();return '已暂停，原文件保留。'});
-    const pair={todo:paths.todo.value.trim(),event:paths.event.value.trim()};
-    try{zRecordPaths(pair)}catch(e){return info(e.message,true)}
-    confirm('确认启用 Markdown？',`任务：${pair.todo}\n日程：${pair.event}\n仅在可信知识库启用。记录和备注将以明文保存并可能随库同步。受管旧总表会先备份再升级，既有新版文件可能导入本机未绑定记录。启用后暂停旧总表维护。请勿同时在多台设备编辑。`,'确认启用',async()=>{await records.enable(pair);return '已启用，请核对两份文件。'});
-  },'zd-toggle mod-cta');
   const retry=button(tools,'重新核对',()=>run(async()=>{await records.refresh();return '已重新核对，请查看数据状态。'}),'zd-refresh');
   const index=button(tools,'重建索引',()=>run(async()=>{await records.reindex();return '已重建索引。'}),'zd-reindex');
   button(options,'新建备份',()=>run(()=>{
     const text=zBackupText(owner);
-    confirm(`备份 ${JSON.parse(text).rows.length} 条记录？`,'在知识库「备份」目录生成新的明文 JSON，不覆盖历史备份。请确保备份目录可信。','确认备份',async()=>{
+    confirm(`备份 ${JSON.parse(text).rows.length} 条记录？`,'在知识库「知行/备份」目录生成新的明文 JSON，不覆盖历史备份。请确保备份目录可信。','确认备份',async()=>{
       const path=await zSaveBackup(owner,text);draw();select.value=path;return `已校验：${path}`;
     });
   }),'zd-backup');
   function preview(text){
+    let version;
+    try{version=JSON.parse(text)?.version}catch{/* Legacy preview supplies the parse error. */}
+    if(version===3)return zHealthRestore(owner,text).then(()=> '已打开差异恢复。');
     const result=zBackupPreview(owner,text),{rows,readonly,duplicate}=result;
     const count=rows.filter(r=>r.kind==='todo').length;
     const summary=`可追加任务 ${count} 条、日程 ${rows.length-count} 条。跳过重复 ${duplicate} 条、只读 ${readonly} 条。`;
-    if(!rows.length)return summary;
-    confirm('恢复预览',summary+'\n只追加为本机记录，不绑定或上传到 CalDAV，不删除或覆盖现有记录。','确认追加',async()=>{
-      zAssert(JSON.stringify(zBackupPreview(owner,text).rows)===JSON.stringify(rows),'记录已变化，请重新预览。');
-      await records.restore(rows);return `已追加 ${rows.length} 条本机记录。`;
+     if(!rows.length&&!result.categories)return summary;
+     confirm('恢复预览',summary+'\n只追加为本机记录，不删除或覆盖现有记录。'+(result.categories?'同时补齐缺失类别，同一标识保留本机设置。':''),'确认追加',async()=>{
+      zAssert(zSame(zBackupPreview(owner,text),result),'记录或类别已变化，请重新预览。');
+      await records.restore(rows,result.categories);return `已追加 ${rows.length} 条本机记录。`;
     },rows);
   }
   button(options,'选择 JSON 备份',()=>{chooser.value='';chooser.click()},'zd-upload');

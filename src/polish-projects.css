@@ -1,0 +1,6 @@
+.zxob .zh-project-page .zh-bt-item button[data-mode]{min-width:0}
+.zxob .zh-projects .zf10-folder{container:project-folder / inline-size}
+@container project-folder (max-width:220px){
+  .zxob .zh-projects .zf10 .zf10-branch{margin-inline-start:0;padding-inline-start:0;border-inline-start:0}
+}
+dialog.zh-bt-dialog footer{flex-wrap:wrap}

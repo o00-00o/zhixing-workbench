@@ -8,12 +8,22 @@
 .zai-chat{position:relative}.zai-brand-title{margin-right:auto;font-size:17px;color:var(--zx-control)}
 dialog.zai-sheet.is-compact{border-radius:22px 22px 0 0;padding-top:12px;width:100vw;overflow:hidden}
 .zai-sheet.is-compact:before{content:'';position:absolute;top:6px;left:calc(50% - 18px);height:4px;width:36px;background:currentColor;opacity:.2;border-radius:3px}
-.zai-chat .zai-scopebox{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.zai-scope-head{flex:none}.zai-pathbox{flex:1}.zai-pathbox:has(select[hidden]){display:none}
+.zai-chat .zai-scopebox{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.zai-scope-label{font-size:12px;color:var(--zx-control);background:var(--chat-wash);border-radius:12px;padding:2px 8px}.zai-pathbox{flex:1}.zai-pathbox:has(select[hidden]){display:none}
 .zai-chat .zai-path,.zai-chat [data-zai-action=scope-menu]{background:var(--chat-wash);color:var(--zx-control);border-radius:16px;border:0;font-size:13px;max-width:100%;text-overflow:ellipsis}.zai-path{width:100%}.zai-scope-hint{opacity:.76;font-size:12px}.zai-pathbox:has(select:not([hidden]))+small{display:none}
-.zai-chat footer .zai-tools{flex-wrap:nowrap}.zai-chat [data-zai-action=model]{flex:1;text-align:right;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zai-chat .zai-send-menu{display:flex;flex:none;border-radius:12px;overflow:hidden;background:var(--zx-control)}
-.zai-chat .zai-send-menu button{color:var(--zx-on-control);background:var(--zx-control);border-radius:0;white-space:nowrap}.zai-chat [data-zai-action=send-mode]{width:32px;min-width:32px;padding-inline:0;border-left:1px solid #ffffff50}.zai-chat .zai-send-menu button:hover{filter:brightness(1.1)}
+.zai-chat footer .zai-tools{flex-wrap:nowrap}.zai-chat [data-zai-action=model]{flex:1;text-align:right;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .zai-chat .zai-picker{position:absolute;z-index:4;overflow:auto;padding:6px;width:min(196px,90%);border:1px solid var(--background-modifier-border,#ddd);background:var(--chat-bg);border-radius:15px;box-shadow:0 6px 24px #0002}
 .zai-chat .zai-picker button{display:flex;justify-content:space-between;width:100%;padding:8px 12px;color:inherit}.zai-chat .zai-picker [aria-pressed=true]{background:var(--chat-wash);color:var(--zx-control)}.zai-picker [aria-pressed=true]:after{content:'✓'}
+.zai-chat .zai-picker{overscroll-behavior:contain;scrollbar-width:thin}
+.zai-chat .zai-picker.zai-skills{width:min(326px,calc(100% - 20px))}
+.zai-chat .zai-skills button[data-zai-action=skill-use]{display:grid;gap:3px;text-align:left;justify-content:stretch;line-height:1.45}
+.zai-chat .zai-skills button[data-zai-action=skill-use] span{color:var(--chat-secondary);font-size:12px}
+.zai-chat .zai-skills input{width:100%;height:38px;font-size:16px;background:var(--chat-wash);color:inherit;border-radius:10px;padding:8px}
+.zai-chat .zai-picker small{display:block;font-size:12px;padding:4px 12px;color:var(--chat-secondary)}
+.zai-chat .zai-picker :is(small:not(:first-child),[data-zai-action=settings],[data-zai-action=model-settings]){border-top:1px solid var(--chat-edge);margin-top:4px;border-radius:0}
+.zai-chat .zai-model-picker{display:flex;flex-direction:column;width:min(340px,calc(100% - 20px));gap:4px}
+.zai-chat .zai-model-picker input{width:100%;flex:none;border-radius:10px;background:var(--chat-wash);padding:8px 10px;height:38px;color:inherit}
+.zai-chat .zai-model-list{min-height:42px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px;font-size:13px}
+.zai-chat .zai-model-picker button{text-align:left;flex:none;overflow-wrap:anywhere}
 .is-compact .zai-chat textarea{height:48px;margin:4px 0}.is-compact .zai-chat footer{padding:5px 10px}.is-compact .zai-start{padding:0}.is-compact .zai-start>:is(svg,p){display:none}.is-compact .zai-start h3{margin:0 0 5px;font-size:15px}.is-compact .zai-chat .zai-log{padding:6px 10px}
 
 dialog.zai-sheet.zai-mobile{width:100vw;background:var(--zx-paper,var(--background-primary,#fff));overflow:visible;bottom:auto}
@@ -46,15 +56,13 @@ body:has(.zai-mobile[open]) .zh-scene-message .zh-buddy{animation-play-state:pau
 .zai-mobile:not(.is-compact) .zai-peek{display:block;top:calc(max(var(--safe-area-inset-top,0px),env(safe-area-inset-top),18px) + 6px);left:15px;width:28px;height:28px;transform:none;filter:none}
 .zai-mobile:not(.is-compact) .zai-peek .zh-buddy{width:100%;height:100%}
 
-.zai-quick-ask,.zai-mobile.is-compact :is(.zai-prompts,.zai-commands,[data-zai-action=settings],[data-zai-action=model],.zai-scope-hint){display:none}
+.zai-quick-ask,.zai-mobile.is-compact :is(.zai-prompts,.zai-commands,.zai-scope-hint){display:none}
 .zai-mobile.is-compact .zai-chat[data-scope=vault] .zai-start h3{display:none}
 .zai-mobile.is-compact .zai-chat[data-scope=vault] .zai-quick-ask{display:grid;gap:4px}
 .zai-quick-ask strong{font-size:17px}.zai-quick-ask span{font-size:13px;opacity:.8}
 .zai-mobile.is-compact .zai-chat .zai-start{padding:8px 6px}
-.zai-mobile.is-compact .zai-chat footer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:6px 12px}
-.zai-mobile.is-compact footer :is(.zai-status,textarea){grid-column:1/-1;order:-1}
+.zai-mobile.is-compact .zai-chat footer{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:4px;padding:6px 12px}
 .zai-mobile.is-compact .zai-status:empty{display:none}.zai-mobile.is-compact .zai-chat textarea{margin:0;height:58px}
-.zai-mobile.is-compact .zai-pathbox:has(select:not([hidden])){flex-basis:100%}
 
 @container(max-height:270px){
  .zai-mobile.is-compact .zai-chat footer{padding:4px 10px;gap:3px;max-height:56cqh}
@@ -64,8 +72,8 @@ body:has(.zai-mobile[open]) .zh-scene-message .zh-buddy{animation-play-state:pau
  .zai-mobile.is-compact .zai-quick-ask span{font-size:12px}
 }
 
-.zai-chat footer .zai-send-menu button[data-zai-action=send]{min-width:52px;min-height:36px;padding-inline:9px;font-size:13px}
-.zai-mobile .zai-chat footer .zai-send-menu button[data-zai-action=send]{min-height:40px;font-size:13px}
+.zai-chat footer button[data-zai-action=send]{flex:none;white-space:nowrap;min-width:52px;min-height:36px;padding-inline:9px;font-size:13px}
+.zai-mobile .zai-chat footer button[data-zai-action=send]{min-height:40px;font-size:13px}
 dialog.zai-sheet.zai-mobile.has-keyboard{padding-bottom:4px}
 @container(max-height:225px){.zai-mobile.is-compact .zai-chat footer textarea{height:36px}.zai-mobile.is-compact .zai-chat footer{max-height:60cqh}}
 
@@ -75,17 +83,30 @@ dialog.zai-sheet.zai-mobile.has-keyboard{padding-bottom:4px}
 
 /* Quiet reading column and a single composer. */
 .zai-chat{--chat-edge:color-mix(in srgb,var(--chat-ink) 14%,transparent);--chat-secondary:color-mix(in srgb,var(--chat-ink) 78%,var(--chat-bg));line-height:1.7}
-.zai-chat header{border-color:var(--chat-edge)}.zai-chat header button{color:var(--chat-secondary)}
+.zai-chat header{border-color:var(--chat-edge)}
 .zai-chat .zai-log{padding:14px 16px;scrollbar-width:thin}.zai-chat .zai-start{padding:clamp(8px,5cqw,30px) 0}
 .zai-chat .zai-start h3{font-size:clamp(18px,5cqw,22px);letter-spacing:.02em;line-height:1.4;margin:6px 0}
 .zai-chat .zai-start p,.zai-chat .zai-quick-ask span{color:var(--chat-secondary);font-size:13px;opacity:1}
 .zai-chat summary{cursor:pointer;color:var(--chat-secondary);font-size:13px;padding:7px 2px;user-select:none}
 .zai-chat summary:focus-visible{outline:2px solid var(--zx-control);border-radius:6px}
 .zai-chat .zai-prompts button{border-radius:12px;min-height:42px}
-.zai-chat .zai-user{margin:4px 0 16px auto;max-width:90%;width:fit-content;border-radius:16px 16px 4px 16px}
+.zai-chat .zai-log{overflow-anchor:none;scroll-behavior:auto}
+.zai-chat article.zai-user{margin:4px 0 10px auto;padding:0;max-width:90%;width:fit-content;background:transparent}
+.zai-chat .zai-bubble{margin-inline-start:auto;max-width:100%;width:fit-content;box-sizing:border-box;padding:10px 12px;border-radius:16px 16px 4px 16px;background:var(--chat-wash)}
+.zai-chat .zai-bubble>small{display:block;color:var(--zx-control);font-weight:600;margin-bottom:6px}
 .zai-chat .zai-assistant{padding:2px 0 4px;line-height:1.8}
 .zai-chat .zai-message-options{display:flex;flex-wrap:wrap;gap:2px;align-items:center;margin:3px 0 0 -10px}
-.zai-chat .zai-question-actions{justify-content:flex-end;margin:0 -8px -6px 0}
+.zai-chat .zai-question-actions{justify-content:flex-end;margin:2px 0 0}
+.zai-chat .zai-message-options [data-zai-action=copy]:not(.is-copied) svg+svg,.zai-chat .zai-message-options .is-copied svg:first-child{display:none}
+.zai-chat .zai-message-options .is-copied svg{color:var(--zx-control)}
+.zai-chat .zai-writing-dots{display:inline-flex;vertical-align:middle;gap:4px;margin-inline-start:9px}
+.zai-writing-dots i{width:5px;height:5px;border-radius:50%;background:currentColor}
+@media(prefers-reduced-motion:no-preference){
+  .zai-writing-dots i{animation:zai-writing-pulse 1.2s ease-in-out infinite}
+  .zai-writing-dots i:nth-child(2){animation-delay:.15s}
+  .zai-writing-dots i:nth-child(3){animation-delay:.3s}
+}
+@keyframes zai-writing-pulse{0%,65%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
 .zai-chat .zai-message-options button{display:grid;place-items:center;min-height:40px;width:40px;padding:0;color:var(--chat-secondary)}
 .zai-chat .zai-message-options button:is(:hover,:focus-visible){color:var(--zx-control)}
 .zai-chat .zai-message-options svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
@@ -95,16 +116,14 @@ dialog.zai-sheet.zai-mobile.has-keyboard{padding-bottom:4px}
 .zai-chat footer:focus-within{border-color:var(--zx-control);box-shadow:0 0 0 2px var(--chat-wash)}
 .zai-chat footer textarea{min-height:50px;height:58px;max-height:112px;line-height:1.5;background:transparent;border:0;padding:6px 4px;box-shadow:none;resize:none;margin:3px 0;field-sizing:content}
 .zai-chat footer textarea:focus{outline:0;box-shadow:none}.zai-chat footer .zai-status:not(:empty){padding:3px 4px 6px;font-size:12px}
-.zai-chat .zai-scope-hint{display:none}.zai-chat .zai-memory-tag{font-size:11px;color:var(--chat-secondary)}
-.zai-chat footer [data-zai-action=settings]{display:flex;align-items:center;gap:4px;font-size:13px;flex:none;color:var(--chat-secondary);padding-inline:5px}
-.zai-chat footer [data-zai-action=settings] svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.zai-chat .zai-scope-hint{display:none}
 .zai-chat footer [data-zai-action=model]{color:var(--chat-secondary);font-size:12px;padding:4px 16px 4px 3px;position:relative}
 .zai-chat footer [data-zai-action=model]:after{position:absolute;right:3px;content:'⌄'}
-.zai-chat footer .zai-tools{gap:5px}.zai-chat footer .zai-scopebox{gap:4px}.zai-chat footer [data-zai-action=scope-menu]{min-height:32px;padding:4px 10px;font-size:12px}
-.zai-mobile.is-compact .zai-chat footer{margin:0 8px 4px;padding:5px 8px}.zai-mobile.is-compact .zai-chat footer [data-zai-action=settings]{display:none}
+.zai-chat footer .zai-tools{gap:5px}.zai-chat footer .zai-scopebox{gap:4px}.zai-chat footer [data-zai-action=scope-menu]{flex:none;min-height:38px;width:38px;padding:0;border-radius:50%;font:22px/1 sans-serif}
+.zai-mobile.is-compact .zai-chat footer{margin:0 8px 4px;padding:5px 8px}
 .zai-mobile.is-compact .zai-chat .zai-log{padding:6px 14px}.zai-mobile.is-compact .zai-chat .zai-start{padding:4px 0}
 .zai-mobile.is-compact .zai-chat footer textarea{min-height:36px;height:48px;max-height:80px}
-@container(max-width:350px){.zai-chat footer{margin-inline:6px;padding-inline:7px}.zai-chat .zai-log{padding-inline:11px}.zai-chat footer [data-zai-action=settings]{font-size:0;gap:0;width:36px;justify-content:center}.zai-chat footer [data-zai-action=settings] svg{width:19px;height:19px}}
+@container(max-width:350px){.zai-chat footer{margin-inline:6px;padding-inline:7px}.zai-chat .zai-log{padding-inline:11px}}
 @supports(field-sizing:content){.zai-chat footer textarea,.zai-mobile.is-compact .zai-chat footer textarea{height:auto}}
 
 
@@ -115,11 +134,6 @@ dialog.zai-sheet.zai-mobile.has-keyboard{padding-bottom:4px}
 .zai-chat .zai-commands{margin-top:14px;display:grid;gap:6px;font-size:13px}
 .zai-chat .zai-commands button{text-align:left;background:var(--chat-wash)}
 .zai-chat .zai-no-match{font-weight:400;color:var(--chat-secondary);font-size:12px}
-.zai-mobile .zai-chat .zai-send-menu{background:transparent;overflow:visible;position:relative;isolation:isolate}
-.zai-mobile .zai-send-menu:before{content:'';position:absolute;inset:4px 0;z-index:-1;background:var(--zx-control);border-radius:12px}
-.zai-mobile .zai-chat footer .zai-send-menu button:is([data-zai-action=send],[data-zai-action=send-mode]){background:var(--zx-control);background-clip:padding-box;border:4px solid transparent;border-inline:0;border-radius:12px 0 0 12px;position:relative;padding-block:0}
-.zai-mobile .zai-chat footer .zai-send-menu button[data-zai-action=send-mode]{border-radius:0 12px 12px 0}
-.zai-mobile .zai-send-menu [data-zai-action=send-mode]:before{content:'';position:absolute;top:30%;height:40%;left:0;border-left:1px solid #ffffff70}
 .zai-mobile.is-compact .zai-chat header{border:0}
 /* A single continuous crest under the mascot. The sheet itself stays unclipped. */
 dialog.zai-mobile.is-compact:not(.peek-inside):after{
@@ -127,7 +141,7 @@ dialog.zai-mobile.is-compact:not(.peek-inside):after{
  --zai-crest:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 168 46' preserveAspectRatio='none'%3E%3Cpath d='M0 46V40C0 14 25 4 54 4C96 4 98 22 156 22H168V46Z'/%3E%3C/svg%3E");
  -webkit-mask:var(--zai-crest) center/100% 100% no-repeat;mask:var(--zai-crest) center/100% 100% no-repeat;
 }
-.zai-mobile.is-compact .zai-chat header :is([data-zai-action=new-chat],[data-zai-action=history]),.zai-mobile:has(.is-history) .zai-peek{display:none}
+.zai-mobile.is-compact .zai-chat header [data-zai-action=history],.zai-mobile:has(.is-history) .zai-peek{display:none}
 .zai-mobile.is-compact .zai-chat header{justify-content:flex-end}
 dialog.zai-mobile::backdrop{background:rgba(10,27,32,.32);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 @media(prefers-reduced-motion:no-preference){
@@ -164,7 +178,11 @@ dialog.zai-mobile::backdrop{background:rgba(10,27,32,.32);-webkit-backdrop-filte
 .zai-mobile.is-compact .zai-chat:not([data-scope=vault]) .zai-quick-ask{display:block}
 .zai-mobile.is-compact .zai-chat:not([data-scope=vault]) .zai-quick-ask span{display:none}
 .zai-chat>.zai-topic{display:flex;align-items:center;gap:6px;margin:0 12px 5px;padding:0 0 0 8px;min-width:0;color:var(--chat-secondary);font-size:13px;line-height:1.5}
+.zai-chat>.zai-topic{flex-wrap:wrap;row-gap:0}
 .zai-chat .zai-greeting{flex:1;overflow-wrap:anywhere}
+.zai-chat .zai-topic-choices{display:flex;flex-basis:100%;gap:6px}
+.zai-chat .zai-topic-choices button{border-radius:18px;background:var(--chat-wash);padding:3px 10px;min-height:32px}
+.zai-mobile:is(.is-compact,.has-keyboard) .zai-topic-choices{display:none}
 .zai-chat .zai-topic button{flex:none;padding:4px 6px;min-height:40px;background:transparent;font-size:13px}
 .zai-chat .zai-topic button[data-zai-action=dismiss]{display:grid;place-items:center;width:40px;color:var(--chat-secondary)}
 .zai-chat .zai-topic svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;height:15px;width:15px}
@@ -173,10 +191,28 @@ dialog.zai-mobile::backdrop{background:rgba(10,27,32,.32);-webkit-backdrop-filte
 @container(max-width:350px){.zai-chat>.zai-topic{gap:2px;margin:0 6px 4px}.zai-chat .zai-topic button{padding-inline:3px}}
 .zai-mobile .zai-chat header button[data-zai-action]{width:42px;height:42px;min-width:42px;min-height:42px;padding:0}
 .zai-mobile .zai-chat header button[data-zai-action] svg{width:22px;height:22px;min-width:22px;min-height:22px;stroke-width:1.8}
+.zai-chat>header button[data-zai-action],.zai-chat>header button[data-zai-action] svg{color:var(--zx-control)}
+.zai-chat>header button[data-zai-action]:is(:hover,:focus-visible,:active){background:var(--chat-wash);border-radius:12px}
+.zai-chat:is([data-scope=web],[data-scope=none]) .zai-scope-hint{display:block;font-size:11px;line-height:1.45;color:var(--chat-secondary)}
+.zai-chat:is([data-scope=web],[data-scope=none]) .zai-commands{display:none}
 
 .zai-chat .zai-md-heading{font-size:1.1em;line-height:1.5;margin:.65em 0 .25em;color:var(--chat-ink)}
 .zai-chat .zai-md-quote{border-inline-start:3px solid var(--zx-control);padding:3px 10px;background:var(--chat-wash);color:var(--chat-secondary)}
-.zai-chat .zai-md-bullet{position:relative;padding-inline-start:1.15em}
-.zai-chat .zai-md-bullet:before{content:'•';position:absolute;inset-inline-start:.15em;color:var(--zx-control)}
+.zai-chat .zai-md{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
+.zai-chat .zai-md .zai-md-item{display:flex;align-items:baseline;gap:.45em}
+.zai-chat .zai-md-marker{min-width:1em;flex:none;color:var(--zx-control);text-align:center}
+.zai-chat .zai-md-ref{color:var(--zx-control);font-weight:550}
+.zai-chat .zai-md :is(a.zai-md-ref,.zai-note-link){cursor:pointer;overflow-wrap:anywhere;white-space:normal;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.zai-chat .zai-md :is(a.zai-md-ref,.zai-note-link):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.zai-chat .zai-md-url{color:var(--chat-secondary);font-size:.9em}
+.zai-chat .zai-md .zai-md-heading:first-child{margin-top:0}
+.zai-chat .zai-md .zai-md-heading[aria-level="1"]{font-size:1.25em}
+.zai-chat .zai-md hr{border:0;border-top:1px solid var(--background-modifier-border);margin:.7em 0}
+.zai-chat .zai-md pre,.zai-chat .zai-md-table{max-width:100%;margin:.6em 0;overflow:auto;overscroll-behavior-x:contain;border-radius:10px;border:1px solid var(--background-modifier-border);white-space:normal}
+.zai-chat .zai-md pre code{display:block;white-space:pre;overflow-wrap:normal;word-break:normal;tab-size:2;background:none;color:inherit;padding:0}
+.zai-chat .zai-md table{border-collapse:collapse;min-width:100%;width:max-content;margin:0;font:inherit;color:inherit}
+.zai-chat .zai-md :is(td,th){max-width:21em;padding:6px 10px;border:0;border-bottom:1px solid var(--background-modifier-border);vertical-align:top;overflow-wrap:anywhere}
+.zai-chat .zai-md th{background:var(--chat-wash);color:var(--zx-control);font-weight:600}
+.zai-chat .zai-md tbody tr:last-child td{border-bottom:0}
 .zai-chat .zai-line code{background:var(--chat-wash);border-radius:4px;padding:1px 4px;font-size:.92em}
 .zai-chat .zai-message-options [data-zai-action=remember] svg{stroke-width:1.55}

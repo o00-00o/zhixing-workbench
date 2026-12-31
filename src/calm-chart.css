@@ -1,0 +1,31 @@
+/* 两张趋势图统一：历史为灰蓝，今天为蓝色并加粗日期。 */
+.zxob :is(.zhw-insight,.zpr-report){
+  --zc-history:color-mix(in srgb,var(--zc-muted) 70%,var(--zc-line));
+  color:var(--zc-ink);
+}
+.zxob .zhw-insight :is(.zhw-stats,.zhw-date,.zhw-note){color:var(--zc-sub)}
+.zxob .zhw-insight .zhw-stat strong,.zxob .zpr-report .zpr-stat strong{color:var(--zc-ink)}
+.zxob .zhw-insight .zhw-stat.is-late strong,.zxob .zpr-report .zpr-stat.is-late strong{color:var(--zc-red)}
+.zxob .zhw-insight .zhw-chart{gap:0;margin:12px 0 8px}
+.zxob .zhw-insight .zhw-track{height:58px;width:min(50%,22px);background:transparent;border-radius:4px 4px 0 0;margin-bottom:0}
+.zxob .zhw-insight .zhw-date{display:block;border-top:1px solid var(--zc-line);padding-top:4px}
+.zxob .zhw-insight .zhw-count{color:var(--zc-sub)}
+.zxob .zhw-insight .zhw-day.is-peak .zhw-count{font-weight:700;color:var(--zc-ink)}
+.zxob .zhw-insight .zhw-fill,.zxob .zpr-report .zpr-day i{background:var(--zc-history);opacity:1}
+.zxob .zhw-insight .zhw-day:last-child .zhw-fill,.zxob .zpr-report .zpr-day:last-child i{background:var(--zc-blue)}
+.zxob .zhw-insight .zhw-day:last-child .zhw-date,.zxob .zpr-report .zpr-day:last-child span{
+  color:var(--zc-blue);font-weight:700;border-color:currentColor;
+}
+.zxob .zpr-report{
+  --zpr-color:var(--zc-blue);--zpr-muted:var(--zc-sub);--zpr-bg:var(--zc-soft);
+  --zpr-empty:color-mix(in srgb,var(--zc-muted) 35%,var(--zc-line));
+}
+.zxob .zpr-report .zpr-card{background:var(--zc-paper);border:1px solid var(--zc-line)}
+.zxob .zpr-report .zpr-day{gap:0;font-size:12px}
+.zxob .zpr-report .zpr-day b{color:var(--zc-ink);margin-bottom:4px}
+.zxob .zpr-report .zpr-day span{border-color:var(--zc-line)}
+/* 同一状态的进度条和图例使用同一填充。 */
+.zxob .zpr-report .zpr-active{background:var(--zc-blue)}
+.zxob .zpr-report .zpr-done{background:var(--zc-teal)}
+.zxob .zpr-report .zpr-card:first-child .zpr-head b{color:var(--zc-teal)}
+.zxob .zpr-report .zpr-row i{border-radius:3px}

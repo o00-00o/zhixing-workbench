@@ -4,7 +4,6 @@ import base64, json, zipfile, re
 root=Path(__file__).resolve().parent
 src=root/'src'
 out=root/'web'
-out.mkdir(exist_ok=True)
 manifest=json.loads((src/'manifest.json').read_text())
 (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 artwork={}
@@ -31,16 +30,42 @@ def expand(text):
     assert '__ART' not in text
     return text
 payload={name:(src/name).read_bytes() for name in ['main.js','manifest.json']}
-for name in ['dav.js','ical.js','plan.js','ledger.js','ledger-store.js','records.js','reconcile.js','record-store.js','tables.js','data-center.js','planner.js','organize.js','layout.js','preferences.js','project-panel.js','templates.js','ai-provider.js','ai-index.js','ai-store.js','ai-actions.js','ai-chat.js','ai-settings.js','ai-core.js','scene.js']:
+for name in ['calendar-page.js','todo-page.js','ical.js','plan.js','ledger.js','ledger-store.js','records.js','reconcile.js','record-store.js','tables.js','data-center.js','planner.js','organize.js','layout.js','preferences.js','project-panel.js','templates.js','ai-provider.js','ai-index.js','ai-store.js','ai-actions.js','ai-tools.js','ai-agent.js','ai-chat.js','ai-settings.js','ai-core.js','scene.js']:
+    payload['main.js']+=b'\n'+(src/name).read_bytes()
+for name in ['ai-news.js','ai-exa.js','ai-web.js','ai-skills.js','ai-mcp.js','ai-week.js','ai-diagnose.js','ai-planner.js','ai-batch.js','ai-brief.js','ai-semantic.js','sidebar.js']:
     payload['main.js']+=b'\n'+(src/name).read_bytes()
 payload['styles.css']=expand((src/'styles.css').read_text()).encode()
-for name in ['planner.css','organize.css','projects.css','layout.css','tables.css','data-center.css','templates.css','preferences.css','theme-controls.css','ai-core.css','ai-actions.css','ai-settings.css','ai-chat.css','scene.css']:
+for name in ['planner.css','organize.css','projects.css','layout.css','tables.css','data-center.css','templates.css','preferences.css','theme-controls.css','ai-core.css','ai-actions.css','ai-settings.css','ai-chat.css','scene.css','pages.css','calendar-page.css','todo-page.css']:
     payload['styles.css']+=b'\n'+expand((src/name).read_text()).encode()
+payload['styles.css']+=b'\n'+(src/'ai-brief.css').read_bytes()
+payload['styles.css']+=b'\n'+(src/'minimal.css').read_bytes()
+payload['styles.css']+=b'\n'+(src/'sidebar.css').read_bytes()
+for name in ['home-focus.js','home-recall.js','change-store.js','file-extract.js','health-check.js','health-backup.js','health-guard.js','health-auto.js']:
+    payload['main.js']+=b'\n'+(src/name).read_bytes()
+for module in ['board10','files10','report10','home-layout','home-week','change-panel','file-panel','health-restore','health-ui']:
+    payload['main.js']+=b'\n'+(src/(module+'.js')).read_bytes()
+    payload['styles.css']+=b'\n'+(src/(module+'.css')).read_bytes()
 payload['styles.css']+=('\n'+'\n'.join(night_rules)+'\n').encode()
+for surface in ['base','home','chat','agenda','tasks','projects','recent','dialog','chart']:
+    payload['styles.css']+=b'\n'+(src/('calm-'+surface+'.css')).read_bytes()
+payload['main.js']+=b'\n'+(src/'board-tabs.js').read_bytes()
+payload['styles.css']+=b'\n'+(src/'board-tabs.css').read_bytes()
+payload['main.js']+=b'\n'+(src/'chat-picker.js').read_bytes()
+for name in ['chat-picker.css','chat-refs.css']:
+    payload['styles.css']+=b'\n'+(src/name).read_bytes()
+for surface in ['shell','chat','projects','plan','forms']:
+    payload['styles.css']+=b'\n'+(src/('polish-'+surface+'.css')).read_bytes()
+# Emit each repeated daytime image once; keep night and preview selectors intact.
+for token,name in [('__ART__','forest'),('__ART_AUTUMN__','autumn'),('__ART_MOON__','moon')]:
+    image=('url('+artwork[token]+')').encode()
+    css=payload['styles.css']
+    assert css.count(image)>=2
+    var=('--zh-art-'+name).encode()
+    payload['styles.css']=b'.zxob .zh-hero,.zh-theme-card-art{'+var+b':'+image+b'}\n'+css.replace(image,b'var('+var+b')')
 package=root/('zhixing-workbench-'+manifest['version']+'.zip')
+out.mkdir(exist_ok=True)
 with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED) as z:
-    for name,content in payload.items():
-        (out/name).write_bytes(content)
-        z.writestr(manifest['id']+'/'+name,content)
+    for name,data in payload.items():
+        (out/name).write_bytes(data);z.writestr(manifest['id']+'/'+name,data)
     z.write(root/'LICENSE',manifest['id']+'/LICENSE')
-print(package.name,package.stat().st_size)
+with zipfile.ZipFile(package) as z:assert not z.testzip()

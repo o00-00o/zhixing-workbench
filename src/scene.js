@@ -1,3 +1,55 @@
+// Foreground-only local reminders. Never store task titles or send a prompt.
+function zMountHints(view,entry){
+  const owner=view.owner,doc=entry.ownerDocument,win=doc.defaultView,key='zhixing-hints-v1';
+  const ui=add(view.root,'aside','zh-notice-bubble');ui.hidden=true;ui.setAttribute('aria-live','polite');
+  let timer,active=[],seen=[];
+  try{const ids=owner.app.loadLocalStorage(key);if(Array.isArray(ids))seen=ids.slice(-100)}catch{/* Session only */}
+  const allowed=()=>{const c=owner.ai.config;return c.enabled&&c.allowBusiness&&c.sceneCounts&&!c.briefEnabled&&!owner.options.sceneQuiet&&entry.isConnected&&entry.offsetWidth&&!doc.hidden};
+  const hide=()=>{win.clearTimeout(timer);ui.hidden=true};
+  const dismiss=()=>{hide();active=[];entry.classList.remove('has-hint');entry.setAttribute('aria-label','小知')};
+  const open=button(ui,'',()=>{
+    if(!allowed()||!active.length){dismiss();return}
+    const event=active[0].event;dismiss();if(event)view.showAgenda();else view.openScopedTasks(null);
+  },'zh-hint-open');
+  button(ui,'×',dismiss,'zh-hint-close').setAttribute('aria-label','关闭提醒');
+  const show=()=>{
+    if(!active.length||!allowed())return dismiss();
+    const a=entry.getBoundingClientRect(),r=view.root.getBoundingClientRect();
+    if(a.top<r.top-1||a.bottom>r.bottom)return;
+    const n=active.filter(h=>h.event).length,t=active.length-n;
+    open.textContent=[n&&`${n} 个日程到提醒时间了`,t&&`${t} 项待办到期了`].filter(Boolean).join('，')+' ›';
+    ui.hidden=false;ui.style.top=(a.bottom-r.top+view.root.scrollTop+3)+'px';
+    ui.style.left=Math.max(4,Math.min(a.left-r.left,view.root.clientWidth-ui.offsetWidth-5))+'px';
+    entry.classList.add('has-hint');entry.setAttribute('aria-label','小知，有未读提醒');
+    win.clearTimeout(timer);timer=win.setTimeout(hide,8000);
+    return true;
+  };
+  const check=()=>{
+    if(!allowed())return dismiss();
+    const stamp=chinaStamp(Date.now()).slice(0,16),now=Date.parse(stamp+'+08:00'),due=[];
+    for(const row of owner.plan.items()){
+      if(row.done||row.state==='deleted'||row.state==='conflict'||row.project&&!owner.ai.index.allowed(row.project+'/示例.md'))continue;
+      const event=row.kind==='event';let time;
+      if(event){
+        if(!row.start?.includes('T'))continue;
+        const advance=(row.alarm??0)*60000,day=chinaStamp(now+advance).slice(0,10);
+        const instance=zAgendaEntries(zAgenda([row]),day).find(v=>v.first===day);if(!instance)continue;
+        time=Date.parse(day+'T'+instance.from.slice(0,5)+'+08:00')-advance;
+      }else if(row.due&&row.dueTime)time=Date.parse(row.due+'T'+row.dueTime.slice(0,5)+'+08:00');
+      if(time<=now&&now-time<300000)due.push({event,id:row.id+':'+time});
+    }
+    active=active.filter(h=>due.some(x=>x.id===h.id));
+    const fresh=due.filter(h=>!seen.includes(h.id));
+    if(!fresh.length){if(!active.length)dismiss();return}
+    active=due.filter(h=>active.some(a=>a.id===h.id)||!seen.includes(h.id));
+    if(!show())return;
+    seen=seen.concat(fresh.map(h=>h.id)).slice(-100);
+    try{owner.app.saveLocalStorage(key,seen)}catch{/* Session only */}
+  };
+  const clicked=()=>dismiss();entry.addEventListener('click',clicked,true);
+  const unsubscribe=owner.plan.subscribe(check);doc.addEventListener('visibilitychange',check);view.root.addEventListener('scroll',hide);check();
+  return {check,stop(){dismiss();unsubscribe();doc.removeEventListener('visibilitychange',check);entry.removeEventListener('click',clicked,true);view.root.removeEventListener('scroll',hide);ui.remove()}};
+}
 // Counts require the existing business grants. Local pace alone never exposes counts.
 const zSceneSlots=[
   [5,'sleep','夜深了，还想和我聊聊吗？','把灵感留下，明天再继续。','有想记下来的灵感吗？','今天就到这里，也很好。'],
@@ -24,7 +76,7 @@ function zSceneBase(owner,now,turn){
       if(item.kind==='todo'){
         if(!item.done&&item.due===day)due++;
         if(item.done&&Number.isFinite(item.completedAt)&&item.completedAt>0&&item.completedAt<8640000000000000-28800000&&chinaStamp(item.completedAt).startsWith(day))done++;
-      }else if(item.kind==='event'&&item.start?.slice(0,10)===day&&item.start>stamp)events++;
+      }else if(item.kind==='event'&&item.start&&zEventRange(item,day,day).some(e=>e.start>stamp))events++;
     }
     if(!counts){
       const busy=events+due>=4;
@@ -36,7 +88,7 @@ function zSceneBase(owner,now,turn){
     if(done&&(hour>=17||!due&&!events))return {scope:'business',pace:'收尾',mood:'joy',text:[`完成 ${done} 项啦，碰个杯？`,`今天已完成 ${done} 项待办，辛苦啦。`,`今天的 ${done} 项成果，想记下哪一件？`,`做完 ${done} 项，给自己放首歌吧。`][turn%4],choices:[['回顾今天','请根据今天完成的待办，帮我写一份简短回顾。'],['准备明天','请结合今天未完成的待办和明天的日程，帮我安排明天。']]};
     if(events||due){
       const busy=events+due>=4,info=events?`今天还有 ${events} 个日程`:`今天有 ${due} 项待办到期`;
-      const lines=busy?['事情不少，我帮你挑一件？',info+'，不必一起扛。','我在旁边，小步来就好。','忙里也留一口喝水的时间。']:['要不要先做最顺手的那件？',info+'，一起理理？','留点空白给临时的小惊喜。','我陪你把下一步写下来？'];
+      const lines=[events&&due?'日程和待办，先看看时间冲突？':info+'，先看哪一个？',info+'，一起理理？',busy?'今天事情不少，帮你挑出重点？':'想给今天的安排留点空档吗？',events?'下个日程前，想先准备什么？':'到期的待办，先拆哪一件？'];
       return {scope:'business',pace:busy?'忙碌':'有安排',mood:events?'curious':'focus',text:lines[turn%4],choices:[['安排今天','请结合今天的日程和今天到期的待办，帮我安排剩余时间。'],['找出重点','请按重要性和时间，挑出今天最需要关注的事项。']]};
     }
     base.pace='空闲';
@@ -74,7 +126,7 @@ function zSceneMessage(owner,now=Date.now(),weather=''){
   const sky=weather==='sun'&&night?'':weather;
   const resting=msg.mood==='rest'||msg.pace==='空闲'||(msg.pace!=='忙碌'&&turn%4===3);
   msg.prop=['rain','snow'].includes(sky)?sky:['sleep','drowsy'].includes(msg.mood)?'sleep':!night&&(sky==='sun'||msg.mood==='joy'||msg.mood==='smile')?'sun':resting?'cup':'';
-  if(zPetWeather[sky]&&turn%3===0)msg.text=zPetWeather[sky][Math.floor(turn/3)%3];
+  if(zPetWeather[sky]&&turn%3===0)Object.assign(msg,{text:zPetWeather[sky][Math.floor(turn/3)%3],scope:'none',choices:[['出门准备','针对你提到的天气，出门要注意什么？'],['找点乐趣','这种天气适合做点什么？']]});
   else if(msg.prop==='cup'&&turn%4===3&&msg.scope==='none')msg.text=['你喝什么？我今天选热茶。','偷偷歇两分钟，陪我喝一口？','我捧着杯子，听你慢慢说。'][Math.floor(turn/4)%3];
   return msg;
 }
@@ -153,7 +205,7 @@ class ZPetFeed{
     const timer=setTimeout(()=>op.abort(),20000);
     try{
       const text=await this.ai.provider.chat({...c,stream:false},[
-        {role:'system',content:'你是住在山水画里的小宠物小知。写四句独立的中文短寄语，每行一句，8至20字，纯文字，不编号。温柔、有一点俏皮，像陪伴而非督促。可以写自己的小动作、感受或一个轻松的问题。不要揣测用户心情、编造具体事项、声称看见用户或完成操作。不要链接。'},
+        {role:'system',content:'你是住在山水画里的小知。结合时段写四个不同的轻松开场问题，每行一句，8至20字，纯文字，不编号。围绕新点子、兴趣、休息、当天收获等具体话题，让人能自然接话。不要揣测用户心情、编造具体事项、声称看见用户或完成操作。不要链接。'},
         {role:'user',content:context}
       ],{signal:op.signal});
       if(op.signal.aborted)return;
@@ -169,7 +221,10 @@ class ZPetFeed{
     if(!c.sceneAI||!msg.text)return msg;
     const context=msg.period;
     if(visible&&!this.weatherOp&&!this.modelOp&&now>=this.nextAI)this.generate(c,context);
-    if(this.context===context&&now<this.nextAI&&this.lines.length&&Math.floor(now/900000)%2===0&&!(sky&&Math.floor(now/900000)%3===0))msg.text=this.lines[Math.floor(now/1800000)%this.lines.length];
+    if(this.context===context&&now<this.nextAI&&this.lines.length&&Math.floor(now/900000)%2===0&&!(sky&&Math.floor(now/900000)%3===0)){
+      msg.text=this.lines[Math.floor(now/1800000)%this.lines.length];msg.scope='none';
+      msg.choices=[['你先说说','这个话题挺有意思，你先分享一个想法吧。'],['举个例子','围绕刚才的话题，举个具体的例子吧。']];
+    }
     return msg;
   }
 }
@@ -205,7 +260,7 @@ class ZScene{
     this.face=zBuddyFace(this.messageRow);zTintBuddy(this.face);
     this.line=add(this.messageRow,'h1','zh-scene-line');
     this.invite=add(hero,'div','zh-invite');this.caption=add(this.invite,'span');
-    const open=()=>{if(!this.message)this.paint();
+    const open=()=>{if(this.folded)return;if(!this.message)this.paint();
       if(this.localPlay){
         this.taps=(this.taps||0)+1;
         const reply=['我在呀，再碰一下？','嘿，接住一颗小星星！','你来了，我就醒啦。','要不要一起伸个懒腰？'][(this.taps-1)%4];
@@ -214,20 +269,52 @@ class ZScene{
       }
       const {text,scope,choices,mood}=this.message;view.owner.ai.openChat({fullScreen:true,scene:text?{text,scope,choices,mood}:undefined})};
     this.hit=button(hero,'',open,'zh-scene-hit');hero.onclick=e=>{if(e.target===hero)open()};
+    this.compact=add(hero,'div','zh-mini-date');
+    this.monthDay=add(this.compact,'span');this.weekday=add(this.compact,'span');
+    this.toggle=button(hero,'',()=>this.toggleFold(),'zh-scene-toggle');
+    zActionIcon(this.toggle,'M5 15l7-7 7 7');
+    this.foldKey='zhixing-scene-fold-v1';
+    let folded=false;
+    try{folded=view.app.loadLocalStorage?.(this.foldKey)===true}catch{/* Default to the full banner when local storage is unavailable. */}
+    this.setFold(folded,false);
     view.owner.ai.scenes.add(this);
     this.visibility=()=>this.paint();hero.ownerDocument.addEventListener('visibilitychange',this.visibility);
     const Observer=hero.ownerDocument.defaultView.IntersectionObserver;
     if(Observer){this.observer=new Observer(entries=>{this.visible=entries.at(-1).isIntersecting;this.paint()});this.observer.observe(hero)}
     else this.visible=true;
   }
+  toggleFold(){
+    const folded=!this.folded;
+    try{this.view.app.saveLocalStorage(this.foldKey,folded)}catch{new Notice('知境状态未能保存，本次切换仍然有效。')}
+    for(const scene of this.view.owner.ai.scenes)scene.setFold(folded,true);
+  }
+  setFold(folded,animate){
+    const {hero,toggle}=this,win=hero.ownerDocument.defaultView;
+    const start=hero.getBoundingClientRect().height;
+    this.motion?.cancel();this.folded=folded;
+    hero.classList.toggle('zh-collapsed',folded);this.hit.hidden=folded;
+    toggle.title=folded?'展开知境':'收起知境';toggle.setAttribute('aria-label',toggle.title);
+    toggle.setAttribute('aria-expanded',String(!folded));
+    if(!animate)return;
+    this.paint();
+    if(!start||win.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const end=hero.getBoundingClientRect().height;
+    this.motion=hero.animate([{height:start+'px',minHeight:0},{height:end+'px',minHeight:0}],{duration:260,easing:'cubic-bezier(.22,.75,.25,1)'});
+    for(const node of folded?[this.compact]:[this.view.date,this.messageRow,this.invite])node.animate([{opacity:0},{opacity:1}],{duration:220});
+  }
   paint(){
     const owner=this.view.owner,{ai,options:o}=owner;if(ai.closed||!ai.scenes.has(this))return;
+    if(![...ai.scenes].some(s=>!s.folded&&s.visible&&s.hero.isConnected&&!s.hero.ownerDocument.hidden&&!s.view.owner.options.sceneQuiet&&s.view.owner.options.sceneWords)){
+      ai.pet?.modelOp?.abort();ai.pet?.weatherOp?.abort();
+    }
+    if(this.folded){
+      const now=new Date(),zone={timeZone:'Asia/Shanghai'};
+      this.monthDay.textContent=now.toLocaleDateString('zh-CN',{...zone,month:'long',day:'numeric'});
+      this.weekday.textContent=now.toLocaleDateString('zh-CN',{...zone,weekday:'long'});return;
+    }
     const active=!o.sceneQuiet&&o.sceneWords&&(ai.config.sceneCity||ai.config.sceneAI);
     const visible=this.visible&&!this.hero.ownerDocument.hidden&&this.hero.isConnected;
     const msg=this.message=active?(ai.pet??=new ZPetFeed(ai)).message(owner,visible):zSceneMessage(owner);
-    if(![...ai.scenes].some(s=>s.visible&&s.hero.isConnected&&!s.hero.ownerDocument.hidden&&!s.view.owner.options.sceneQuiet&&s.view.owner.options.sceneWords)){
-      ai.pet?.modelOp?.abort();ai.pet?.weatherOp?.abort();
-    }
     this.hero.dataset.mood=msg.mood;
     this.line.textContent=msg.text;this.line.hidden=!msg.text;
     this.invite.hidden=o.sceneQuiet;this.messageRow.hidden=o.sceneQuiet;this.face.style.display=o.sceneFace?'':'none';
@@ -238,6 +325,7 @@ class ZScene{
     this.hit.setAttribute('aria-label',[msg.text,this.localPlay?'碰碰小知':'打开小知对话'].filter(Boolean).join(' · '));
   }
   dispose(){
+    this.motion?.cancel();
     this.observer?.disconnect();this.hero.ownerDocument.removeEventListener('visibilitychange',this.visibility);
     const ai=this.view.owner.ai;ai.scenes.delete(this);if(!ai.scenes.size){ai.pet?.weatherOp?.abort();ai.pet?.modelOp?.abort()}
   }

@@ -1,10 +1,10 @@
-// Three-way merge of normalized zBusiness rows only. No sync metadata or file I/O.
+// Three-way merge of normalized local business rows only. No file I/O.
 function zReconcile(base,local,disk){
   const rows=[],conflicts=[];
   const reject=(row,reason)=>conflicts.push({id:typeof row?.id==='string'?row.id:'',reason});
-  const identity=['uid','kind','calendar','linked','readonly'];
+  const identity=['uid','kind','readonly'];
   const labels={title:'名称',notes:'备注',tags:'标签',important:'重要',urgent:'紧急',project:'项目',
-    location:'地点',alarm:'提醒',start:'开始时间',end:'结束时间',due:'截止时间',done:'完成状态'};
+    calendar:'类别',repeat:'重复周期',repeatUntil:'重复截止日期',location:'地点',alarm:'提醒',start:'开始时间',end:'结束时间',due:'截止日期',dueTime:'截止时间',done:'完成状态',status:'状态',board:'看板',order:'排序'};
   const fields=Object.keys(labels);
   const same=(a,b,key)=>key==='tags'?a.tags.length===b.tags.length&&a.tags.every((t,i)=>t===b.tags[i]):a[key]===b[key];
   const unchanged=(a,b)=>identity.every(k=>same(a,b,k))&&fields.every(k=>same(a,b,k));
@@ -15,8 +15,7 @@ function zReconcile(base,local,disk){
       updatedAt:Math.max(0,...candidates.map(r=>r.updatedAt||0)),completedAt:row.kind==='todo'&&row.done?Math.max(0,...candidates.map(r=>r.completedAt||0)):0});
   };
 
-  // Match local IDs first. Only linked records may alias another device's ID,
-  // and only within the same calendar. Never pick between two candidate rows.
+  // Match local IDs first, then stable UID and calendar. Never pick between candidates.
   const remoteKey=r=>JSON.stringify([r.calendar,r.uid]);
   function index(records,side){
     const ids=new Map(),uids=new Map(),used=new Set();
@@ -31,7 +30,7 @@ function zReconcile(base,local,disk){
     }
     function take(anchor){
       const exact=ids.get(anchor.id),other=uids.get(remoteKey(anchor));
-      if(other&&other!==exact&&(exact||!other.linked||!anchor.linked||other.kind!==anchor.kind)){
+      if(other&&other!==exact&&(exact||other.kind!==anchor.kind)){
         reject(anchor,side+'标识与日历 UID 不一致');return;
       }
       const match=exact||other;
@@ -53,9 +52,9 @@ function zReconcile(base,local,disk){
     }
     if(!d){reject(l,'文件缺少记录，请恢复原行；删除请在工作台操作');continue}
     if(unchanged(b,d)||unchanged(l,d)){emit(l,d);continue}
-    if(!identity.every(k=>same(b,d,k))){reject(l,'不能从文件更改标识、类型、日历、绑定或只读状态');continue}
+    if(!identity.every(k=>same(b,d,k))||b.kind==='todo'&&b.calendar!==d.calendar){reject(l,'不能从文件更改标识、类型、待办清单或只读状态');continue}
     if(l.readonly||b.readonly){reject(l,'只读记录不能从文件修改');continue}
-    if(!identity.every(k=>same(b,l,k))){reject(l,'本机绑定或记录属性已变化，请先核对文件修改');continue}
+    if(!identity.every(k=>same(b,l,k))){reject(l,'本机记录属性已变化，请先核对文件修改');continue}
     const merged={...l},diverged=[];
     for(const key of fields){
       if(same(b,d,key)||same(l,d,key))continue;
@@ -65,6 +64,8 @@ function zReconcile(base,local,disk){
     if(diverged.length)reject(l,'两边都修改了'+diverged.join('、'));
     else if(merged.kind==='event'&&(merged.start.length!==merged.end.length||merged.start>=merged.end)){
       reject(l,'合并后日程起止时间不匹配，请核对时间');
+    }else if(merged.repeatUntil&&(!merged.repeat||merged.repeatUntil<merged.start.slice(0,10))){
+      reject(l,'合并后重复截止日期与日程不匹配');
     }else emit(merged,l,d);
   }
   for(const l of device.ids.values())if(!device.used.has(l)){
@@ -73,7 +74,7 @@ function zReconcile(base,local,disk){
     else emit(l,d);
   }
   for(const d of file.ids.values())if(!file.used.has(d)){
-    if(d.linked||d.readonly)reject(d,'文件不能新增已绑定或只读记录');
+    if(d.readonly)reject(d,'文件不能新增只读记录');
     else emit(d);
   }
   // A UID alias that reuses another record's ID across devices is ambiguous,

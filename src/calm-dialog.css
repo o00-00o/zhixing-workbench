@@ -1,0 +1,41 @@
+/* Calm palette for settings and dialog actions; all tokens stay inside owned UI. */
+:is(dialog.zh-settings-shell, dialog.zh-health, dialog.zh-health-restore, dialog.zd-center, dialog.zais-dialog, dialog.zx-planner, dialog.zt-defer, dialog.zai-confirm){
+  color:var(--zc-ink);
+}
+:is(dialog.zh-settings-shell, dialog.zh-health, dialog.zh-health-restore, dialog.zd-center, dialog.zais-dialog, dialog.zx-planner, dialog.zt-defer, dialog.zai-confirm) :is(small,.zh-subtitle,.zhh-status,.zais-key-state){color:var(--zc-muted)}
+:is(dialog.zh-settings-shell, dialog.zh-health, dialog.zh-health-restore, dialog.zd-center, dialog.zais-dialog, dialog.zx-planner, dialog.zt-defer, dialog.zai-confirm) :is(input:not([type=checkbox]):not([type=radio]),textarea,select){border-color:var(--zc-line)}
+:is(dialog.zh-settings-shell, dialog.zh-health, dialog.zh-health-restore, dialog.zd-center, dialog.zais-dialog, dialog.zx-planner, dialog.zt-defer, dialog.zai-confirm) :is(button,.mod-cta):focus-visible{outline:2px solid var(--zc-blue);outline-offset:2px}
+
+/* Compact tinted actions replace oversized solid fills without changing action semantics. */
+dialog.zh-settings-shell .zh-settings-bar .zh-save-layout,
+dialog.zai-confirm button.zai-approve,
+.zp-themed .zx-planner .zp-editor .zp-bar button.mod-cta,
+dialog.zais-dialog footer .mod-cta,
+dialog.zd-center button.mod-cta,
+dialog.zh-health button.zhh-main,
+dialog.zh-health-restore .zr-foot button.mod-cta,
+dialog.zx-planner .zp-editor .zp-bar button.mod-cta,
+dialog.zt-defer button.mod-cta,
+dialog.zai-confirm button.mod-cta{
+  min-height:40px;
+  height:auto;
+  padding:6px 12px;
+  border:1px solid color-mix(in srgb,var(--zc-teal) 28%,var(--zc-line));
+  border-radius:9px;
+  background:color-mix(in srgb,var(--zc-teal) 11%,var(--zc-paper));
+  color:var(--zc-teal);
+  box-shadow:none;
+  font-weight:600;
+}
+dialog.zais-dialog footer .mod-cta,
+dialog.zx-planner .zp-editor .zp-bar button.mod-cta{border-color:color-mix(in srgb,var(--zc-blue) 28%,var(--zc-line));background:color-mix(in srgb,var(--zc-blue) 10%,var(--zc-paper));color:var(--zc-blue)}
+:is(dialog.zh-settings-shell,dialog.zh-health,dialog.zh-health-restore,dialog.zd-center,dialog.zais-dialog,dialog.zx-planner,dialog.zt-defer,dialog.zai-confirm) :is(button.mod-warning,.zh-k-danger,.zh-danger,.is-danger,[data-danger=true]){border-color:color-mix(in srgb,var(--zc-red) 28%,var(--zc-line));background:color-mix(in srgb,var(--zc-red) 9%,var(--zc-paper));color:var(--zc-red)}
+:is(dialog.zh-health,dialog.zh-health-restore) :is(.zhh-warn,.zr-risk){color:var(--zc-amber)}
+:is(dialog.zh-health,dialog.zh-health-restore) :is(.zhh-error,.zhh-report strong.zhh-error){color:var(--zc-red)}
+/* Replace the legacy solid CTA rules, including their !important state colors. */
+.zx-prefs button:is(.mod-cta,.zc-save),.ztemplate button.mod-cta,.zd-center button.mod-cta,.zh-folder-picker button.mod-cta,.zt-table button.zt-save:not(:disabled),dialog.zh-settings-shell .zh-settings-bar .zh-save-layout:is(:hover,:focus-visible,:enabled),.zp-themed .zx-planner .zp-editor .zp-bar button.mod-cta,dialog.zai-confirm button.zai-approve,dialog.zh-k-editor footer button.mod-cta:not(.zh-k-danger){
+  color:var(--zc-blue)!important;background:color-mix(in srgb,var(--zc-blue) 10%,var(--zc-paper))!important;
+  border:1px solid color-mix(in srgb,var(--zc-blue) 22%,var(--zc-line));box-shadow:none;font-weight:600;
+}
+:is(dialog.zh-settings-shell,dialog.zh-health,dialog.zh-health-restore,dialog.zd-center,dialog.zais-dialog,dialog.zx-planner,dialog.zt-defer,dialog.zai-confirm) :is(button.mod-cta,.zh-save-layout):disabled{opacity:.52}
+@media(prefers-reduced-motion:reduce){:is(dialog.zh-settings-shell,dialog.zh-health,dialog.zh-health-restore,dialog.zd-center,dialog.zais-dialog,dialog.zx-planner,dialog.zt-defer,dialog.zai-confirm) :is(button,input,select,textarea){transition:none!important}}

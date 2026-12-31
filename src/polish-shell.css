@@ -1,0 +1,15 @@
+/* Keep recent-file line icons hollow when a theme fills button SVGs. */
+.zxob .zh-recent-grid :is(.zr-head,.zr-type) svg {
+  fill:none;
+  stroke:currentColor;
+}
+
+/* A full year and time leave too little room for the title in a narrow pane. */
+@container (max-width: 260px) {
+  .zxob .zr-group button.zr-note {
+    grid-template-columns:34px minmax(0,1fr);
+    row-gap:3px;
+  }
+  .zxob .zr-group .zr-type { grid-row:1 / span 2 }
+  .zxob .zr-group .zh-recent-time { grid-column:2 }
+}

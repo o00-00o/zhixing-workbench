@@ -1,0 +1,87 @@
+.zxob .zh-schedule {
+  --cal-paper: var(--zc-paper);
+  --cal-wash: var(--zc-soft);
+  --cal-edge: var(--zc-line);
+  --cal-ink: var(--zc-ink);
+  --cal-muted: var(--zc-sub);
+  color: var(--zc-ink);
+}
+.zxob .zh-schedule .zh-head button.zh-create.zh-add-event {
+  background: var(--zc-soft) !important;
+  color: var(--zc-sub) !important;
+  box-shadow: inset 0 0 0 1px var(--zc-line);
+}
+.zxob .zh-schedule .zh-head button.zh-create.zh-add-event:hover {
+  background: var(--zc-paper) !important;
+  color: var(--zc-blue) !important;
+}
+.zxob .zh-schedule .zh-plan-status { color: var(--zc-red); }
+.zxob .zh-schedule .zh-agenda-compact .zh-month {
+  border-radius: 16px;
+  background: var(--zc-paper);
+  box-shadow: inset 0 0 0 1px var(--zc-line);
+}
+.zxob .zh-schedule .zh-agenda-compact .zh-month-bar { flex-wrap: wrap; }
+.zxob .zh-schedule .zh-month-bar button {
+  color: var(--zc-sub);
+  min-height: 38px;
+  touch-action: manipulation;
+}
+.zxob .zh-schedule .zh-month-bar .zh-month-choice { color: var(--zc-ink); white-space: nowrap; }
+.zxob .zh-schedule .zh-month-bar button:is(:hover,.zh-today) {
+  background: var(--zc-soft);
+  box-shadow: none;
+}
+.zxob .zh-schedule .zh-calendar-controls .zh-modes { background: var(--zc-soft); }
+.zxob .zh-schedule .zh-calendar-controls .zh-modes button[aria-pressed=true] {
+  color: var(--zc-ink);
+  background: var(--zc-paper);
+  box-shadow: inset 0 0 0 1px var(--zc-line);
+}
+.zxob .zh-schedule .zh-date-strip .zh-weekday {
+  padding-block: 8px 4px;
+  font-size: 12px;
+  color: var(--zc-sub);
+}
+.zxob .zh-schedule .zh-date-strip .zh-day {
+  color: var(--zc-ink);
+  opacity: 1;
+  touch-action: manipulation;
+}
+.zxob .zh-schedule .zh-day[data-period=past] .zh-date-num { color: var(--zc-sub); }
+.zxob .zh-schedule .zh-month-grid .zh-outside:not([aria-pressed=true],[aria-current=date]) .zh-date-num { color: var(--zc-muted); }
+.zxob .zh-schedule .zh-day:hover .zh-date-num { background: var(--zc-soft); }
+.zxob .zh-schedule .zh-day[aria-pressed=true] .zh-date-num {
+  color: var(--zc-ink);
+  background: color-mix(in srgb, var(--zc-ink) 11%, var(--zc-paper));
+  box-shadow: inset 0 0 0 1px var(--zc-line);
+}
+.zxob .zh-schedule .zh-day[aria-current=date] .zh-date-num {
+  color: var(--zc-blue);
+  box-shadow: inset 0 0 0 1.5px var(--zc-blue);
+}
+.zxob .zh-schedule .zh-week-list .zh-agenda-day[data-period=today] .zh-agenda-date { color: var(--zc-blue); }
+.zxob .zh-schedule .zh-week-list button.zh-agenda-date { min-height: 40px; }
+.zxob .zh-schedule .zh-week-list .zh-events .zh-event {
+  background: var(--zc-soft);
+  box-shadow: inset 0 0 0 1px var(--zc-line);
+}
+.zxob .zh-schedule .zh-week-list .zh-events .zh-event.is-important {
+  background: color-mix(in srgb, var(--zc-amber) 9%, var(--zc-paper));
+}
+.zxob .zh-schedule .zh-event-body .zh-event-title { color: var(--zc-ink); font-weight: 550; line-height: 1.5; }
+.zxob .zh-schedule .zh-event-body :is(.zh-event-description,.zh-repeat-label,.zh-event-time) { color: var(--zc-sub); font-size: 12px; }
+.zxob .zh-schedule .zh-event-time span:first-child { color: var(--zc-ink); font-weight: 600; }
+.zxob .zh-schedule .zh-event-body .zh-star { color: var(--zc-amber); }
+.zxob .zh-schedule .zh-week-list .zh-agenda-empty { text-align: center; justify-content: center; padding-block: 24px; }
+.zh-month-picker[open] { background: var(--zc-paper); color: var(--zc-ink); border-color: var(--zc-line); }
+.zh-month-picker[open] button { background: var(--zc-soft); color: var(--zc-sub); }
+.zh-month-picker[open] button[aria-pressed=true] {
+  background: var(--zc-paper);
+  color: var(--zc-blue);
+  box-shadow: inset 0 0 0 1px var(--zc-blue);
+}
+.zxob .zh-schedule button:focus-visible, .zh-month-picker[open] button:focus-visible {
+  outline: 2px solid var(--zc-blue);
+  outline-offset: -2px;
+}

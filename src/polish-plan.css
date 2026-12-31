@@ -1,0 +1,26 @@
+/* The date strip and event cards share the same outer edges. */
+.zxob .zh-schedule .zh-week-list {
+  padding-inline: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.zxob .zh-schedule .zh-week-list .zh-event-copy {
+  grid-template-columns: minmax(0, 1fr);
+}
+.zxob:not(.zh-side) .zh-schedule .zh-event-body .zh-event-title { font-size: 15px; }
+.zxob .zh-schedule .zh-event-body .zh-event-description { line-height: 1.5; }
+.zxob .zh-schedule .zh-event-body .zh-event-time { align-self: center; }
+.zxob .zh-todos:not(.zh-kanban) .zh-task-row .zh-task .zt-meta .zt-due {
+  font-variant-numeric: tabular-nums;
+}
+/* Keep five custom metrics legible just above the two-row breakpoint. */
+@container (min-width: 276px) and (max-width: 330px) {
+  .zxob .zh-todos .zt-summary-grid[data-count="5"] .zt-jump strong { font-size: 18px; }
+}
+@container (max-width: 360px) {
+  .zxob:not(.zh-side) .zh-schedule .zh-week-list .zh-events .zh-event .zh-event-body {
+    padding-inline: 10px;
+    column-gap: 8px;
+  }
+  .zxob .zh-todos:not(.zh-kanban) .zh-task-row button.zh-task { gap: 5px; }
+  .zxob .zh-todos:not(.zh-kanban) .zt-meta > span + span::before { margin-inline: 4px; }
+}

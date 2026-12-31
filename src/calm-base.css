@@ -1,0 +1,48 @@
+/* Shared neutral ink, surfaces and functional accents. Only private names inherit through the host. */
+:root,.theme-light{
+  --zc-ink:#1a1a1a;--zc-sub:#383838;--zc-muted:#555;
+  --zc-paper:#fff;--zc-soft:#f5f9fc;--zc-line:#e2eaf0;
+  --zc-blue:#406594;--zc-teal:#25746e;--zc-amber:#935c22;--zc-red:#ad454c;
+  --zc-shadow:0 3px 12px #3140590d;
+}
+.theme-dark{
+  --zc-ink:#ededed;--zc-sub:#d1d1d1;--zc-muted:#b5b5b5;
+  --zc-paper:#191f28;--zc-soft:#222c39;--zc-line:#364352;
+  --zc-blue:#9ebfe9;--zc-teal:#83c9bd;--zc-amber:#e4b77f;--zc-red:#efa0a4;
+  --zc-shadow:0 3px 12px #0c101626;
+}
+:is(.zxob.zh-pages,.zai-chat.zai-chat,.zd-center,.zx-prefs,.zt-table,.zh-health,.zais-dialog,.zh-settings-shell,.zai-confirm,.zx-planner,.zh-home-layout-dialog,.zh-k-editor,.ztemplate,.zh-folder-picker){
+  --text-normal:var(--zc-ink);--text-muted:var(--zc-muted);--text-error:var(--zc-red);
+  --background-primary:var(--zc-paper);--background-secondary:var(--zc-soft);--background-modifier-border:var(--zc-line);
+  --zx-text:var(--zc-ink);--zx-muted:var(--zc-muted);--zx-edge:var(--zc-line);--zx-wash:var(--zc-soft);--zx-paper:var(--zc-paper);
+  --zc-action:color-mix(in srgb,var(--zx-control,var(--zc-blue)) 46%,var(--zc-ink));
+  --zc-tint:color-mix(in srgb,var(--zc-action) 8%,var(--zc-paper));
+}
+.zxob.zh-pages{
+  --zc-action:color-mix(in srgb,var(--zx-control,var(--zc-blue)) 82%,var(--zc-ink));
+  --zc-tint:color-mix(in srgb,var(--zx-control,var(--zc-blue)) 10%,var(--zc-paper));
+  --zc-soft:color-mix(in srgb,var(--zx-control,var(--zc-blue)) 4%,var(--zc-paper));
+  --zc-line:color-mix(in srgb,var(--zc-action) 14%,var(--zc-paper));
+  --cal-ink:var(--zc-ink);--cal-muted:var(--zc-muted);--cal-paper:var(--zc-paper);--cal-edge:var(--zc-line);--cal-wash:var(--zc-soft);
+  color:var(--zc-ink);background:var(--zc-paper);font-weight:400;line-height:1.56;
+}
+/* Let minimalist paper themes retain a subtle warm/cool cast without recoloring all content. */
+.zxob.zh-pages.zh-minimal{--zc-paper:color-mix(in srgb,var(--zm-bg) 65%,white);--zc-soft:color-mix(in srgb,var(--zm-panel) 70%,var(--zc-paper))}
+.theme-dark .zxob.zh-pages{--zc-soft:color-mix(in srgb,var(--zx-control,var(--zc-blue)) 8%,var(--zc-paper));--zc-line:color-mix(in srgb,var(--zc-action) 19%,var(--zc-paper));--zc-tint:color-mix(in srgb,var(--zx-control,var(--zc-blue)) 14%,var(--zc-paper))}
+.theme-dark .zxob.zh-pages.zh-minimal{--zc-paper:var(--zm-bg);--zc-soft:var(--zm-panel)}
+.zxob.zh-pages nav.zh-actions{background:var(--zc-paper);border-block-end:1px solid var(--zc-line);gap:clamp(2px,1cqw,8px)}
+.zxob.zh-pages nav.zh-actions button{font-weight:500;color:color-mix(in srgb,var(--zx-control) 55%,var(--zc-sub));border:0;border-radius:11px;box-shadow:none;background:none}
+.zxob.zh-pages nav.zh-actions button svg:not(.zh-buddy){stroke:currentColor;stroke-width:1.7}
+.zxob.zh-pages nav.zh-actions button[aria-pressed=true]{background:var(--zc-tint);color:var(--zc-action);font-weight:600;box-shadow:none}
+.zxob.zh-pages nav.zh-actions button[aria-pressed=true] svg:not(.zh-buddy){stroke:var(--zx-control);stroke-width:2}
+.zxob.zh-pages .zh-page-tools strong{color:var(--zc-ink);font-weight:600}
+.zxob.zh-pages .zh-page-tools button.zh-create{color:var(--zc-action);background:none;border-radius:12px;box-shadow:none;border:0}
+.zxob.zh-pages .zh-page-tools button.zh-create:last-child,.zxob.zh-pages.zh-minimal .zh-page-tools button.zh-create:last-child{background:var(--zc-tint);color:var(--zc-action);box-shadow:none;border:0}
+.zxob.zh-pages .zh-page-tools button.zh-create:last-child svg{stroke-width:2}
+.zxob.zh-pages .zb-dock button.zb-fab{background:var(--zc-paper);border:1px solid var(--zc-line);box-shadow:0 3px 14px #2633491f}
+.zxob.zh-pages :is(button,input,select,summary,[role=button]):focus-visible{outline:2px solid var(--zc-blue);outline-offset:-2px}
+@media(hover:hover){
+  .zxob.zh-pages nav.zh-actions button:not([aria-pressed=true]):hover,.zxob.zh-pages .zh-page-tools button.zh-create:hover{background:var(--zc-soft);color:var(--zc-action);filter:none}
+  .zxob.zh-pages .zh-page-tools button.zh-create:last-child:hover{background:color-mix(in srgb,var(--zc-action) 14%,var(--zc-paper))}
+}
+@media(prefers-reduced-motion:reduce){.zxob.zh-pages :is(.zh-actions,.zh-page-tools) button{transition:none;transform:none}}

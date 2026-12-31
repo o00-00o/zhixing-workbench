@@ -1,0 +1,12 @@
+/* An 80-character category name can be a single unbroken word. */
+.zx-planner .zp-editor .zp-category-card > span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.zx-categories .zx-category-row :is(input[type=text],button){min-height:40px}
+
+/* Match the centered checkbox column; keep priority badge padding off editor labels. */
+.zt-table table thead th button[data-sort=done]{text-align:center}
+.zt-table .zt-cell-editor .zt-fields label > span{padding:0;margin:0;font-size:13px;text-align:left}
+.zt-table .zt-cell-editor .zt-fields label:has(input[type=checkbox]){justify-content:space-between}
+.zt-table .zt-cell-editor .zt-fields select{padding-inline-end:24px}
+
+/* The close glyph needs the whole square, not the regular button inset. */
+.zh-health header button.zhh-close{display:grid;place-items:center;padding:0}

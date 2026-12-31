@@ -1,0 +1,28 @@
+.zxob .zh-schedule .zh-agenda-layout{display:block;margin-top:16px}
+.zxob .zh-schedule .zh-agenda-compact .zh-month{padding-bottom:14px}
+.zxob .zh-schedule .zh-days .zh-day{position:relative;min-height:44px;gap:2px;box-sizing:border-box}
+.zxob .zh-schedule .zh-days .zh-day:is([aria-current=date],[aria-pressed=true],:hover){background:transparent;box-shadow:none;color:var(--cal-ink);opacity:1}
+.zxob .zh-schedule .zh-days .zh-date-num{display:grid;place-items:center;width:min(32px,100%);aspect-ratio:1;border-radius:50%;line-height:1}
+.zxob .zh-schedule .zh-day[aria-current=date] .zh-date-num{color:var(--zx-control);font-weight:750;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--zx-control) 40%,transparent)}
+.zxob .zh-schedule .zh-day:hover .zh-date-num{background:color-mix(in srgb,var(--zx-control) 8%,transparent)}
+.zxob .zh-schedule .zh-day[aria-pressed=true] .zh-date-num{background:color-mix(in srgb,var(--zx-control) 16%,var(--cal-paper));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--zx-control) 27%,transparent);color:var(--zx-control);font-weight:700}
+.zxob .zh-schedule .zh-plan-status:empty{display:none}
+.zxob .zh-week-list{padding:0 3px;min-width:0;overflow:visible}
+.zxob .zh-week-list .zh-agenda-day{padding:7px 0}
+.zxob .zh-week-list .zh-agenda-day+.zh-agenda-day{margin-top:8px}
+.zxob .zh-schedule .zh-week-list .zh-events{max-height:none;overflow:visible}
+.zxob .zh-week-list .zh-date-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.zxob .zh-schedule .zh-week-list .zh-agenda-date{color:var(--cal-ink);font-size:14px;padding:7px 5px;margin-block:5px}
+.zxob .zh-schedule .zh-week-list .zh-events{gap:8px}
+.zxob .zh-schedule .zh-week-list .zh-events .zh-event{overflow:hidden;border:0;border-radius:13px;background:var(--cal-wash);box-shadow:none}
+.zxob .zh-schedule .zh-week-list .zh-events .zh-event.is-important{background:color-mix(in srgb,#e9a32a 12%,var(--cal-paper))}
+.zxob .zh-event-body>.zh-star{grid-column:4;grid-row:1;justify-self:end}
+.zxob .zh-event-body>.zh-event-copy{grid-column:3;grid-row:1;min-width:0}
+.zxob .zh-schedule .zh-week-list .zh-events .zh-event .zh-event-body{padding:12px 14px;grid-template-columns:40px 3px minmax(0,1fr);column-gap:11px;border-radius:13px;background:transparent}
+.zxob .zh-schedule .zh-week-list .zh-events .zh-event button.zh-event-body:hover{background:color-mix(in srgb,var(--cal-ink) 4%,transparent)}
+.zxob .zh-schedule .zh-agenda-compact .zh-event-stripe{height:30px}
+.zxob .zh-schedule .zh-agenda-compact .zh-event-time{font-size:12px;line-height:1.45}
+.zxob .zh-schedule .zh-agenda-compact .zh-event-important-label{background:transparent;color:#b82932;padding:0;font-size:11px}
+.theme-dark .zxob .zh-schedule .zh-agenda-compact .zh-event-important-label{color:#ffaba5}
+.zxob .zh-schedule .zh-agenda-compact .zh-repeat-label{margin-inline-start:7px;font-size:11px;white-space:nowrap}
+.zxob .zh-schedule .zh-week-list .zh-agenda-empty{padding:11px 12px;color:var(--cal-muted)}
