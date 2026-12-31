@@ -14,52 +14,62 @@ function zEditHomeLayout(view,onSave){
   view.homeLayoutDialog?.close();
   const dialog=doc.createElement('dialog');dialog.className='zh-home-layout-dialog zh-theme-'+zThemeKey(owner.options?.theme);dialog.setAttribute('aria-label','工作台卡片管理');
   const title=doc.createElement('h2');title.textContent='工作台卡片';dialog.append(title);
-  const hint=doc.createElement('p');hint.className='zh-home-layout-hint';hint.textContent='拖动手柄或用 ↑ ↓ 排序，勾选要显示的卡片。卡片显隐不是授权。除知识回顾外，其他卡片均需简报权限。知识回顾需笔记权限，按需刷新。';dialog.append(hint);
+  const hint=doc.createElement('p');hint.className='zh-home-layout-hint';hint.textContent='勾选要显示的卡片，长按卡片拖动或用 ↑ ↓ 排序。显示卡片不会授予数据权限。';dialog.append(hint);
   const list=doc.createElement('div');list.className='zh-home-layout-list';list.setAttribute('role','list');dialog.append(list);
   const actions=doc.createElement('footer');actions.className='zh-home-layout-actions';dialog.append(actions);
   const action=(text,fn,cls)=>{const button=doc.createElement('button');button.type='button';button.textContent=text;button.className=cls;button.addEventListener('click',fn);actions.append(button)};
   const clearDrag=()=>{
     if(!drag)return;
-    const {row,grip,pointerId}=drag;drag=null;
+    const {row,pointerId,timer}=drag;drag=null;clearTimeout(timer);
     row.classList.remove('is-moving');
     for(const child of list.children)child.classList.remove('is-target');
-    if(grip.hasPointerCapture(pointerId))grip.releasePointerCapture(pointerId);
+    if(row.hasPointerCapture(pointerId))row.releasePointerCapture(pointerId);
   };
   const render=()=>{
     clearDrag();list.replaceChildren();
     for(const [index,id] of order.entries()){
       const [,name,permission]=zHomeCards.find(card=>card[0]===id),row=doc.createElement('div');row.className='zh-home-layout-row';row.dataset.key=id;row.dataset.index=String(index);row.setAttribute('role','listitem');
-      const grip=doc.createElement('button');grip.type='button';grip.className='zh-home-layout-grip';grip.textContent='⠿';grip.setAttribute('aria-label',`${name}排序，第 ${index+1} 项，共 ${order.length} 项`);grip.title='拖动排序';
+      row.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
       const move=to=>{
         if(!order[to]||index===to)return;
-        order.splice(index,1);order.splice(to,0,id);render();list.children[to].querySelector('button').focus();
+        order.splice(index,1);order.splice(to,0,id);render();list.children[to].querySelector('input').focus({preventScroll:true});
       };
       const target=y=>Array.from(list.children).reduce((best,item)=>{
         const rect=item.getBoundingClientRect(),distance=Math.abs(y-rect.top-rect.height/2);
         return distance<best.distance?{item,distance}:best;
       },{distance:Infinity}).item;
-      for(const type of ['touchstart','touchmove','touchend','touchcancel'])grip.addEventListener(type,e=>e.stopPropagation(),{passive:true});
-      grip.onpointerdown=e=>{
+      let suppress=false;
+      row.addEventListener('click',e=>{if(suppress&&e.detail){e.preventDefault();e.stopPropagation()}},true);
+      row.addEventListener('touchmove',e=>{if(drag?.row===row&&drag.active&&e.cancelable)e.preventDefault()},{passive:false});
+      row.oncontextmenu=e=>{if(drag?.row===row)e.preventDefault()};
+      row.onpointerdown=e=>{
         if(drag||!e.isPrimary||e.button!==0)return;
-        e.preventDefault();e.stopPropagation();
-        if(e.isTrusted)grip.setPointerCapture(e.pointerId);
-        drag={row,grip,pointerId:e.pointerId};row.classList.add('is-moving');
+        suppress=false;if(e.target===check)return;
+        const hold=drag={row,pointerId:e.pointerId,x:e.clientX,y:e.clientY,active:false};
+        hold.timer=setTimeout(()=>{
+          if(drag!==hold||!row.isConnected)return;
+          if(e.isTrusted)try{row.setPointerCapture(e.pointerId)}catch{clearDrag();return}
+          hold.active=suppress=true;row.classList.add('is-moving');
+        },380);
       };
-      grip.onpointermove=e=>{
-        if(drag?.grip!==grip||drag.pointerId!==e.pointerId)return;
+      row.onpointermove=e=>{
+        if(drag?.row!==row||drag.pointerId!==e.pointerId)return;
+        if(!drag.active){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8)clearDrag();return}
         const dest=target(e.clientY);
         for(const item of list.children)item.classList.toggle('is-target',item===dest);
       };
-      grip.onpointerup=e=>{
-        if(drag?.grip!==grip||drag.pointerId!==e.pointerId)return;
+      row.onpointerup=e=>{
+        if(drag?.row!==row||drag.pointerId!==e.pointerId)return;
+        if(!drag.active)return clearDrag();
         const to=Number(target(e.clientY).dataset.index);clearDrag();move(to);
       };
-      grip.onlostpointercapture=grip.onpointercancel=e=>{if(drag?.grip===grip&&drag.pointerId===e.pointerId)clearDrag()};
-      grip.onkeydown=e=>{
+      row.onpointerleave=()=>{if(drag?.row===row&&!drag.active)clearDrag()};
+      row.onlostpointercapture=row.onpointercancel=e=>{if(drag?.row===row&&drag.pointerId===e.pointerId)clearDrag()};
+      row.onkeydown=e=>{
         if(drag||!['ArrowUp','ArrowDown'].includes(e.key))return;
         e.preventDefault();e.stopPropagation();move(index+(e.key==='ArrowUp'?-1:1));
       };
-      row.append(grip);const label=doc.createElement('label'),check=doc.createElement('input');check.type='checkbox';check.checked=!hidden.has(id);check.addEventListener('change',()=>{if(check.checked)hidden.delete(id);else hidden.add(id)});label.append(check,doc.createTextNode(' '+name));row.append(label);
+      const label=doc.createElement('label'),check=doc.createElement('input');check.type='checkbox';check.checked=!hidden.has(id);check.addEventListener('change',()=>{if(check.checked)hidden.delete(id);else hidden.add(id)});label.append(check,doc.createTextNode(' '+name));row.append(label);
       const note=doc.createElement('small');note.textContent=permission;row.append(note);list.append(row);
     }
   };

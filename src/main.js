@@ -242,7 +242,7 @@ class Workbench extends ItemView {
     const actions=add(root,'nav','zh-actions');actions.setAttribute('aria-label','工作台导航');
     const entry=(label,short,path,fn,cls)=>{
       const b=button(actions,'',fn,cls);b.title=label;b.setAttribute('aria-label',label);
-      if(path===zBuddyPath)zBrand(b,true);else zActionIcon(b,path);
+      if(path===zBoardPath)zBrand(b);else zActionIcon(b,path);
       add(b,'span','zh-full',label);add(b,'span','zh-short',short);return b;
     };
     this.schedule=new Schedule(this,root);
@@ -260,7 +260,7 @@ class Workbench extends ItemView {
     const recentBtn=entry('最近','最近','M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0ZM12 7v5l4 2',()=>this.showRecent(),'zh-recent');
     this.nav={agenda:agendaBtn,tasks,projects:projectsBtn,recent:recentBtn};
     this.browser=browser;
-    const assistant=this.nav.assistant=entry('小知','小知',zBuddyPath,()=>this.showAssistant(),'zai-entry');
+    const assistant=this.nav.assistant=entry(zModules.assistant,zModules.assistant,zBoardPath,()=>this.showAssistant(),'zai-entry');
     const home=this.assistantPanel=add(root,'section','zb-home');home.hidden=true;
     const menu={record,...this.nav},panels={agenda:this.schedule.panel,tasks:this.board.panel,projects:this.projects.panel,recent:browser,assistant:home};
     const dock=add(root,'div','zb-dock');root.prepend(dock);

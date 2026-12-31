@@ -18,14 +18,14 @@ dialog.zai-confirm.zai-memory{max-height:85dvh;overflow:auto;width:min(430px,92v
 .zai-memory section select{min-width:0;width:100%;height:36px;color:inherit;background:var(--background-secondary,transparent);border-radius:8px}
 .zai-memory section button{margin:0;min-height:34px}.zai-memory section button:disabled{opacity:.4}
 svg.zh-buddy,svg.zh-silk{display:block;flex:none;width:24px;height:24px;pointer-events:none}
-.zxob .zh-actions button.zai-entry svg.zh-buddy{color:var(--tone);width:19px;height:19px}
+.zxob .zh-actions button.zai-entry svg.zh-silk{color:inherit;width:19px;height:19px}
 .zai-chat .zai-brand strong{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .zai-chat .zai-start>.zh-buddy{width:52px;height:52px;color:var(--zx-control)}
 svg.zh-buddy rect{transform-box:fill-box;transform-origin:center;transform:scaleY(0)}
 .zh-settings-mark svg.zh-silk{width:29px;height:29px;stroke:none}
 .zh-silk .zh-glow{opacity:0;stroke-dasharray:14 110}
 @media(prefers-reduced-motion:no-preference){
-  .zai-start>.zh-buddy rect,.zh-actions .zai-entry:hover .zh-buddy rect{animation:zh-blink .72s ease-in-out 1}
+  .zai-start>.zh-buddy rect{animation:zh-blink .72s ease-in-out 1}
   .zai-thinking header .zh-buddy rect{animation:zh-blink 1.65s ease-in-out infinite}
   .zh-settings-shell[open] .zh-silk{animation:zh-breathe 1.9s ease-in-out 1}
   .zh-settings-shell[open] .zh-silk .zh-glow{stroke:var(--st-accent);animation:zh-pass 1.9s ease-in-out 1}

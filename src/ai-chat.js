@@ -334,7 +334,7 @@ class ZAIChat{
     this.localRef=this.btn(scopeBox,'退出本地查找','clear-local',()=>this.chooseRef(this.context.scope,this.context.path,this.context.currentFile,false));
     this.removeRef.textContent='×';this.removeRef.title='移除引用，恢复自动范围';this.removeRef.setAttribute('aria-label','移除引用');
     this.localRef.textContent='仅本地 · 不发模型 ×';this.localRef.setAttribute('aria-label','退出本地查找');
-    const input=this.input=add(foot,'textarea');input.dataset.zaiRole='input';input.rows=2;input.maxLength=6000;input.placeholder='向小知提问，@ 引用 · / 工具';input.setAttribute('aria-label','消息');
+    const input=this.input=add(foot,'textarea');input.dataset.zaiRole='input';input.rows=2;input.maxLength=6000;input.placeholder='问问小知…  @ 引用 · / 工具';input.setAttribute('aria-label','消息');
     input.oncompositionend=e=>{if(/^[＠@／/]$/.test(e.data))input.oninput({data:e.data})};
     this.placeholder=input.placeholder;this.topic=null;
     input.oninput=e=>{
@@ -368,7 +368,7 @@ class ZAIChat{
     this.scopeBox.hidden=!this.manualScope&&!context.localLookup;
     this.localRef.hidden=!context.localLookup;this.removeRef.hidden=this.scopeLabel.hidden=!this.manualScope;
     this.sendButton.textContent=context.localLookup?'查找':'发送';this.sendButton.setAttribute('aria-label',context.localLookup?'本地查找，不发模型':'发送');
-    const hint=this.log.querySelector('.zai-quick-ask strong');if(hint)hint.textContent=v==='vault'?'想查点什么？':'直接输入你的问题';
+    const hint=this.log.querySelector('.zai-quick-ask strong');if(hint)hint.textContent=v==='vault'?'想找哪篇笔记？':'想聊点什么？';
     this.scopeLabel.title='';this.scopeLabel.textContent=scope.selectedOptions[0]?.textContent||'资料范围';
     this.scopeHint.textContent=({none:'只带本模式对话，不查资料、不用记忆、不联网',note:'只使用你指定的单篇笔记',selection:'只使用从编辑器选取的文字',folder:c.allowVault?'仅在本机检索此文件夹':'需要开启笔记授权',vault:c.allowVault?'授权范围内的笔记段落':'需要开启笔记授权',project:'按业务和笔记授权读取此项目',business:c.allowBusiness?'按本机业务授权筛选相关信息':'需要开启业务资料授权'})[v]||'';
     if(v==='agent')this.scopeHint.textContent='按需查阅已授权资料，联网前请你核对公开关键词';
@@ -660,10 +660,10 @@ class ZAIChat{
         add(box,'h3','','连接小知');add(box,'p','','小知默认关闭。连接自己的模型，选择允许使用的资料。授权资料可能发给模型服务。');
         this.btn(box,'配置模型与授权','setup',()=>ai.openSettings());return;
       }
-      const ideas=add(box,'section','zai-ideas');add(ideas,'h3','','你可以这样问');
-      add(ideas,'p','','点一下填入输入框，修改后再发送。');
+      const ideas=add(box,'section','zai-ideas');add(ideas,'h3','','从哪儿开始？');
+      add(ideas,'p','','选一句试试，发送前还可以改。');
       const quick=add(box,'div','zai-quick-ask');
-      add(quick,'strong','', this.scope.value==='vault'?'想查点什么？':'直接输入你的问题');add(quick,'span','', this.scopeHint.textContent);
+      add(quick,'strong','', this.scope.value==='vault'?'想找哪篇笔记？':'想聊点什么？');add(quick,'span','', this.scopeHint.textContent);
       add(ideas,'div','zai-prompts');this.refreshPrompts();
       if(ai.config.useMemory)ai.commands().then(items=>{
         if(!box.isConnected||!items.length)return;

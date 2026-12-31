@@ -49,10 +49,9 @@
   --row-fill: color-mix(in srgb, var(--zc-soft) 70%, var(--zc-paper));
   background: var(--row-fill);
 }
-.zxob .zh-todos:not(.zh-kanban) .zh-task-row.is-important { --row-tone: var(--zc-amber); }
-.zxob .zh-todos:not(.zh-kanban) .zh-task-row.is-urgent { --row-tone: var(--zc-red); }
+.zxob .zh-todos:not(.zh-kanban) .zh-task-row.is-important { --row-tone: var(--zc-amber); --row-fill:var(--zc-important-card); }
+.zxob .zh-todos:not(.zh-kanban) .zh-task-row.is-urgent { --row-tone: var(--zc-red); --row-fill:var(--zc-urgent-card); }
 .zxob .zh-todos:not(.zh-kanban) .zh-task-row:is(.is-urgent,.is-important) {
-  --row-fill: color-mix(in srgb, var(--row-tone) 7%, var(--zc-paper));
   background: var(--row-fill);
 }
 .zxob .zh-todos:not(.zh-kanban) .zh-task .zh-star { color: var(--zc-amber); }

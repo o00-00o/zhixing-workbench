@@ -8,7 +8,7 @@ main>.zxob.zh-pages{height:calc(100dvh - 40px)}
 .zxob.zh-pages .zh-page-tools strong{font-size:16px;font-weight:650;margin-inline-end:auto;color:var(--cal-ink)}
 .zxob.zh-pages>.zh-schedule .zh-agenda-layout{margin-top:0}
 .zxob.zh-pages>.zh-todos{padding-top:0}
-.zxob.zh-pages>.zh-projects .zh-portfolio .zh-search{margin-top:0}
+.zxob.zh-pages>.zh-projects .zh-portfolio,.zxob.zh-pages>.zh-projects .zh-portfolio .zh-search{margin-top:0}
 .zxob.zh-pages[data-page=agenda] .zh-tools-agenda,.zxob.zh-pages[data-page=tasks] .zh-tools-tasks,.zxob.zh-pages[data-page=projects] .zh-tools-projects:not([hidden]){display:flex}
 .zxob.zh-pages .zh-page-tools button[hidden]{display:none!important}
 .zxob.zh-pages .zh-page-tools button.zh-create{flex:none;width:40px;height:40px;border-radius:11px;box-shadow:none;display:grid;place-items:center;padding:0;background:transparent;color:var(--cal-ink);border:0;margin:0}

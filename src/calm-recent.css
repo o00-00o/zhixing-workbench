@@ -1,6 +1,5 @@
 /* Recent files share the same hierarchy in the workbench and the sidebar. */
 .zxob .zh-recent-grid .zr-head { color:var(--zc-sub) }
-.zxob .zh-recent-grid .zr-head strong { font-weight:550 }
 .zxob .zh-recent-grid :is(.zr-head small,.zr-type) {
   background:var(--zc-soft);
   color:var(--zc-sub);

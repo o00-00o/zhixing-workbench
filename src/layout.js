@@ -1,4 +1,4 @@
-const zModules={assistant:'小知',agenda:'日程',tasks:'待办',projects:'项目',recent:'最近',record:'速记'};
+const zModules={assistant:'知行',agenda:'日程',tasks:'待办',projects:'项目',recent:'最近',record:'速记'};
 const zThemes={
   native:{name:'墨青',tag:'雾白与深青',minimal:true},
   panda:{name:'熊猫',tag:'黑白分明',minimal:true},
@@ -124,7 +124,7 @@ class ZLayoutEditor{
     }
 
     const list=add(panes.layout,'div','zh-order-list');
-    add(panes.layout,'small','zh-layout-hint','按住右侧六点手柄拖动排序；勾选要显示的入口。默认打开小知，隐藏小知后打开第一个可见的内容页。');
+    add(panes.layout,'small','zh-layout-hint','按住右侧六点手柄拖动排序；勾选要显示的入口。默认打开「知行」，隐藏后打开第一个可见的内容页。');
     let drag;
     const cancel=()=>{
       if(!drag)return;

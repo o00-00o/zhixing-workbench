@@ -15,7 +15,7 @@
 .zxob .zb-brief .zb-tools{display:flex;flex-wrap:wrap;gap:6px;color:var(--zx-control)}
 .zxob .zb-brief .zb-note{color:var(--text-muted);font-size:11px}
 .zxob.zh-pages .zb-home{margin:12px auto 0;max-width:960px;padding:0;background:none;border:0;box-shadow:none;color:var(--text-normal)}
-.zxob .zb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:17px}
+.zxob .zb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:16px}
 .zxob .zb-home :is(.zb-settings,.zb-talk){border:none;background:var(--cal-wash);color:var(--zx-control);box-shadow:none;font-size:13px;padding:8px 12px;height:auto;border-radius:12px}
 .zxob .zb-welcome{padding:24px;border:1px solid var(--background-modifier-border);border-radius:16px;line-height:1.7}
 .zxob .zb-welcome p{color:var(--text-muted);font-size:14px;max-width:38em}

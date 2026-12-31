@@ -5,6 +5,7 @@ function zEventList(parent,rows,day,view,items){
     const removable=plan.canRemove(item);
     const row=add(list,'div','zh-event'),body=writable||removable?button(row,'',null,'zh-event-body'):add(row,'div','zh-event-body');
     row.classList.toggle('is-important',!!item?.important);
+    row.classList.toggle('is-urgent',!!item?.urgent);
     const time=add(body,'span','zh-event-time');
     if(e.full)add(time,'span','','全天');
     else{add(time,'span','',e.first<day?'00:00':e.from);add(time,'span','',e.last>day?'24:00':e.to)}

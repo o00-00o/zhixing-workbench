@@ -1,12 +1,14 @@
 /* Shared neutral ink, surfaces and functional accents. Only private names inherit through the host. */
 :root,.theme-light{
   --zc-ink:#1a1a1a;--zc-sub:#383838;--zc-muted:#555;
+  --zc-important-card:#fff5d9;--zc-urgent-card:#ffe9e7;
   --zc-paper:#fff;--zc-soft:#f5f9fc;--zc-line:#e2eaf0;
   --zc-blue:#406594;--zc-teal:#25746e;--zc-amber:#935c22;--zc-red:#ad454c;
   --zc-shadow:0 3px 12px #3140590d;
 }
 .theme-dark{
   --zc-ink:#ededed;--zc-sub:#d1d1d1;--zc-muted:#b5b5b5;
+  --zc-important-card:#443821;--zc-urgent-card:#492c32;
   --zc-paper:#191f28;--zc-soft:#222c39;--zc-line:#364352;
   --zc-blue:#9ebfe9;--zc-teal:#83c9bd;--zc-amber:#e4b77f;--zc-red:#efa0a4;
   --zc-shadow:0 3px 12px #0c101626;
@@ -35,7 +37,7 @@
 .zxob.zh-pages nav.zh-actions button svg:not(.zh-buddy){stroke:currentColor;stroke-width:1.7}
 .zxob.zh-pages nav.zh-actions button[aria-pressed=true]{background:var(--zc-tint);color:var(--zc-action);font-weight:600;box-shadow:none}
 .zxob.zh-pages nav.zh-actions button[aria-pressed=true] svg:not(.zh-buddy){stroke:var(--zx-control);stroke-width:2}
-.zxob.zh-pages .zh-page-tools strong{color:var(--zc-ink);font-weight:600}
+.zxob.zh-pages :is(.zh-page-tools,.zb-head,.zr-head) strong{color:var(--zc-ink);font-size:16px;line-height:1.5;font-weight:600}
 .zxob.zh-pages .zh-page-tools button.zh-create{color:var(--zc-action);background:none;border-radius:12px;box-shadow:none;border:0}
 .zxob.zh-pages .zh-page-tools button.zh-create:last-child,.zxob.zh-pages.zh-minimal .zh-page-tools button.zh-create:last-child{background:transparent;color:var(--zc-action);box-shadow:none;border:0;order:1}
 .zxob.zh-pages .zh-page-tools button.zh-create:last-child svg{stroke-width:2.4}

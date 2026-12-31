@@ -71,7 +71,10 @@
   background: var(--zc-soft);
 }
 .zxob .zh-schedule .zh-week-list .zh-events .zh-event.is-important {
-  background: color-mix(in srgb, var(--zc-amber) 9%, var(--zc-paper));
+  background: var(--zc-important-card);
+}
+.zxob .zh-schedule .zh-week-list .zh-events .zh-event.is-urgent {
+  background: var(--zc-urgent-card);
 }
 .zxob .zh-schedule .zh-event-body .zh-event-title { color: var(--zc-ink); font-weight: 550; line-height: 1.5; }
 .zxob .zh-schedule .zh-event-body :is(.zh-event-description,.zh-repeat-label,.zh-event-time) { color: var(--zc-sub); font-size: 12px; }
