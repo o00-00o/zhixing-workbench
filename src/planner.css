@@ -108,10 +108,11 @@
 .zp-event-editor .zp-repeat-fields{display:grid;gap:8px;min-width:0}
 .zp-event-editor .zp-repeat-hint{margin:0}
 .modal.zp-editor-modal.zp-fit-mobile,.zp-fit-mobile:has(>.zx-planner){position:fixed!important;inset:var(--zp-top) 0 auto!important;transform:none!important;box-sizing:border-box;margin:0 auto!important;width:min(100%,620px)!important;height:var(--zp-visible)!important;max-height:var(--zp-visible)!important;min-height:0!important;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top,0px)) 12px max(10px,env(safe-area-inset-bottom,0px))!important;overflow:hidden;border-radius:14px}
-.zp-editor .zp-editor-close,.modal.zp-editor-modal.zp-fit-mobile .modal-close-button{display:none!important}
+.zp-editor .zp-editor-close{display:none!important}
 .modal.zp-editor-modal.zp-fit-mobile,.zp-fit-mobile:has(>.zx-planner){padding-top:max(12px,env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px),var(--safe-area-inset-top-override,0px))!important;padding-bottom:max(10px,env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px),var(--safe-area-inset-bottom-override,0px))!important}
 .zp-fit-mobile .zx-planner .zp-editor h2{padding-right:0;flex-wrap:nowrap;min-height:44px;margin-bottom:4px}
-.zp-fit-mobile .zx-planner .zp-editor h2 .zp-editor-close{display:grid!important;place-items:center;flex:none;margin-inline-start:auto;padding:0;width:44px;height:44px;border:0;box-shadow:none;background:transparent;border-radius:14px;color:var(--zp-ink)}
+.zp-fit-mobile .zx-planner .zp-editor h2 .zp-editor-close:not([hidden]){display:grid!important;place-items:center;flex:none;margin-inline-start:auto;padding:0;width:44px;height:44px;border:0;box-shadow:none;background:transparent;border-radius:14px;color:var(--zp-ink)}
+.zp-fit-mobile .zx-planner .zp-editor h2:has(.zp-editor-close[hidden]){padding-right:42px}
 .zp-fit-mobile .zx-planner .zp-editor h2 .zp-editor-close svg{width:20px;height:20px}
 .zp-fit-mobile .zx-planner:has(.zp-editor){max-height:none;flex:1 1 0}
 .zp-fit-mobile .zx-planner .zp-editor{padding:4px 0 0}

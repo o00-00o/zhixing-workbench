@@ -53,7 +53,7 @@ dialog.zh-k-editor::backdrop{background:#10191f52;backdrop-filter:blur(4px)}
 .zxob .zh-kanban.is-bounded :is(.zh-k-heading,.zh-k-new){flex:none}
 .zxob .zh-kanban.is-bounded .zh-k-lane{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;overscroll-behavior-y:contain;scrollbar-color:color-mix(in srgb,var(--cal-muted) 40%,transparent) transparent;padding:2px 3px 6px;margin:0 -3px}
 .zxob .zh-kanban.is-bounded .zh-k-heading strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-@media(max-height:720px){.zxob.zh-pages[data-page=projects]:has(.zh-project-detail:not([hidden]) .zh-kanban.is-bounded) .zh-hero{display:none}}
+@media(max-height:720px){.zxob.zh-pages:not(.zh-mobile)[data-page=projects]:has(.zh-project-detail:not([hidden]) .zh-kanban.is-bounded) .zh-hero{display:none}}
 .zxob .zh-kanban .zh-k-card .zh-task{user-select:none;-webkit-touch-callout:none;-webkit-user-select:none}
 .zxob .zh-k-pager:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%}
 .zxob .zh-k-pager button{display:grid;place-items:center;flex:none;width:42px;min-height:42px;border:none;box-shadow:none;padding:0;color:var(--zx-control);background:transparent}

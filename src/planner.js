@@ -143,6 +143,12 @@ class ZPlanner extends Modal {
       host.classList.toggle('zp-fit-mobile',mobile);host.classList.toggle('zp-fit-short',h<480);
       host.style.setProperty('--zp-visible',h+'px');host.style.setProperty('--zp-top',top+'px');
       win.cancelAnimationFrame(frame);frame=win.requestAnimationFrame(()=>{
+        const fallback=this.body.querySelector('.zp-editor-close');
+        if(fallback){
+          const shell=host.closest('.modal-container')||host;
+          const buttons=shell.querySelectorAll('.modal-close-button,.modal-nav-action.mod-close,.modal-header :is([aria-label="关闭"],[aria-label="Close"],.lucide-x),.modal-nav-action .lucide-x');
+          fallback.hidden=mobile&&Array.from(buttons).some(el=>!this.body.contains(el)&&el.getClientRects().length&&win.getComputedStyle(el).visibility==='visible');
+        }
         const active=doc.activeElement,fields=this.body.querySelector('.zp-fields');
         if(!fields?.contains(active))return;
         const r=active.getBoundingClientRect(),bounds=fields.getBoundingClientRect();
@@ -279,7 +285,7 @@ class ZPlanner extends Modal {
     if(!marksOnly){
       zActionIcon(heading,event?'M3 6h18v15H3ZM7 3v5m10-5v5M3 11h18M8 15h3':'M4 4h16v16H4ZM8 12l3 3 5-6');
     }
-    const close=button(heading,'',()=>this.finish(),'zp-editor-close');
+    const close=button(heading,'',()=>this.finish(),'zp-editor-close');close.hidden=true;
     close.setAttribute('aria-label','关闭');zActionIcon(close,'M6 6l12 12M18 6 6 18');
   }
   edit(item,marksOnly=false){

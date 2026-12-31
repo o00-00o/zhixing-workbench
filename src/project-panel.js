@@ -86,7 +86,8 @@ class Projects {
     const focus=opening?this.detail.querySelector('.zh-project-back'):previous||this.filters.querySelector('[aria-pressed=true]');
     if(opening){
       const r=focus.getBoundingClientRect();
-      if(r.top<bounds.top+60||r.top>bounds.top+root.clientHeight*.45)this.panel.scrollIntoView({block:'start',behavior:'instant'});
+      if(Platform.isMobile){if(this.listScroll>0)root.scrollTop=0}
+      else if(r.top<bounds.top+60||r.top>bounds.top+root.clientHeight*.45)this.panel.scrollIntoView({block:'start',behavior:'instant'});
     }else root.scrollTop=this.listScroll||0;
     focus.focus({preventScroll:true});
     if(!animate)return;

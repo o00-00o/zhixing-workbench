@@ -382,7 +382,7 @@ function zProjectBoard(panel,page,p){
     const bottom=Math.min(root.bottom,win.innerHeight,win.visualViewport?win.visualViewport.height+win.visualViewport.offsetTop:Infinity);
     const inset=parseFloat(win.getComputedStyle(panel.view.root).getPropertyValue('--zh-ob-inset'))||0;
     let available=Math.floor(bottom-Math.max(top,root.top,0)-(nav.hidden?0:Math.max(42,nav.offsetHeight))-24-inset);
-    if((adjust||priorHeight!==root.height)&&available<364){
+    if(!Platform.isMobile&&(adjust||priorHeight!==root.height)&&available<364){
       const host=panel.view.root,prev=host.scrollTop;
       const bar=panel.detail.querySelector('.zp-tabs').getBoundingClientRect();
       board.style.setProperty('--lane-height','364px');
