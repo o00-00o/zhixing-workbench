@@ -27,11 +27,13 @@ function zCategorySettings(root,owner){
   const dirty=()=>{save.disabled=false;report('类别修改尚未保存。')};
   function append(item){
     const row=add(list,'div','zx-category-row');row.dataset.id=item.id;
-    const color=add(row,'input');color.type='color';color.setAttribute('aria-label',(item.name||'新类别')+'颜色');
+    const swatch=add(row,'div','zx-category-swatch');
+    const color=add(swatch,'input');color.type='color';color.setAttribute('aria-label',(item.name||'新类别')+'颜色');
     const hex=item.color.slice(1);color.value='#'+(hex.length<=4?hex.slice(0,3).replace(/./g,'$&$&'):hex.slice(0,6));
     const name=add(row,'input');name.type='text';name.placeholder='类别名称';name.maxLength=80;name.value=item.name;
     name.setAttribute('aria-label',(item.name||'新类别')+'名称');
-    color.oninput=color.onchange=()=>{item.color=color.value;dirty()};
+    swatch.style.color=color.value;
+    color.oninput=color.onchange=()=>{swatch.style.color=item.color=color.value;dirty()};
     name.oninput=()=>{item.name=name.value;dirty()};
     button(row,'删除',()=>{
       locks();if(row.querySelector('button').disabled)return;

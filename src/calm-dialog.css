@@ -38,4 +38,5 @@ dialog.zx-planner .zp-editor .zp-bar button.mod-cta{border-color:color-mix(in sr
   border:1px solid color-mix(in srgb,var(--zc-blue) 22%,var(--zc-line));box-shadow:none;font-weight:600;
 }
 :is(dialog.zh-settings-shell,dialog.zh-health,dialog.zh-health-restore,dialog.zd-center,dialog.zais-dialog,dialog.zx-planner,dialog.zt-defer,dialog.zai-confirm) :is(button.mod-cta,.zh-save-layout):disabled{opacity:.52}
+:is(dialog.zh-settings-shell,dialog.zais-dialog,.zx-prefs) :is(.zh-settings-bar,footer,.zx-category-actions) button.mod-cta:not(:disabled){background:var(--zx-control,var(--st-accent,#14675e))!important;color:var(--zx-on-control,white)!important;border:0;box-shadow:none}
 @media(prefers-reduced-motion:reduce){:is(dialog.zh-settings-shell,dialog.zh-health,dialog.zh-health-restore,dialog.zd-center,dialog.zais-dialog,dialog.zx-planner,dialog.zt-defer,dialog.zai-confirm) :is(button,input,select,textarea){transition:none!important}}

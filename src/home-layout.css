@@ -4,10 +4,10 @@
 .zh-home-layout-hint{color:var(--text-muted);line-height:1.55}
 .zh-home-layout-list{display:grid;gap:.5rem}
 .zh-home-layout-row{display:flex;align-items:center;gap:.65rem;padding:.6rem;border:1px solid var(--background-modifier-border);border-radius:.65rem;touch-action:pan-y}
-.zh-home-layout-row.is-moving{opacity:.55}
+.zh-home-layout-row.is-moving{position:relative;z-index:1;background:var(--background-primary,#fff);box-shadow:0 3px 10px #0002;outline:1px solid var(--zx-control)}
 .zh-home-layout-row.is-target{outline:2px solid var(--zx-control)}
 .zh-home-layout-dialog{box-sizing:border-box;overflow:auto;overscroll-behavior:contain;background:var(--background-primary,#fff);color:var(--text-normal,#222)}
-.zh-home-layout-dialog .zh-home-layout-row{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+:is(.zh-home-layout-dialog,.zh-settings-shell) :is(.zh-home-layout-row,.zh-order-row){user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;touch-action:none}
 .zh-home-layout-dialog .zh-home-layout-row input[type=checkbox]{accent-color:var(--zx-control);--checkbox-color:var(--zx-control);--checkbox-color-hover:var(--zx-control);--interactive-accent:var(--zx-control)}
 .zh-home-layout-dialog .zh-home-layout-row input[type=checkbox]:checked{background-color:var(--zx-control);border-color:var(--zx-control)}
 .zh-home-layout-dialog .zh-home-layout-row input:focus-visible{outline:2px solid var(--zx-control);outline-offset:2px}
@@ -15,4 +15,11 @@
 .zh-home-layout-row small{color:var(--text-muted)}
 .zh-home-layout-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}
 .zh-home-layout-reset{margin-right:auto}
+:is(.zh-settings-shell,.zais-dialog,.zx-prefs,.zh-home-layout-dialog){--interactive-accent:var(--zx-control);--interactive-accent-hover:var(--zx-control);--checkbox-color:var(--zx-control);--checkbox-color-hover:var(--zx-control)}
+:is(.zh-settings-shell,.zais-dialog,.zx-prefs) button.mod-cta:not(:disabled):is(.mod-cta,:hover,:active){background:var(--zx-control,var(--st-accent));color:var(--zx-on-control,var(--text-on-accent));box-shadow:none}
+:is(.zh-settings-shell .zh-order-row,.zais-dialog,.zx-prefs) input[type=checkbox]:not([role=switch]):checked{accent-color:var(--zx-control);background-color:var(--zx-control);border-color:var(--zx-control)}
+.zh-home-layout-dialog .zh-home-layout-actions button.zh-home-layout-save.mod-cta{--interactive-accent:var(--zx-control);--interactive-accent-hover:var(--zx-control);background:var(--zx-control);color:var(--zx-on-control,var(--text-on-accent));border:0;box-shadow:none;font-weight:600}
+.zh-home-layout-dialog .zh-home-layout-actions button.zh-home-layout-save:hover{filter:brightness(1.05)}
+.zh-home-layout-dialog .zh-home-layout-actions button.zh-home-layout-save:active{filter:brightness(.95)}
+.zh-home-layout-dialog .zh-home-layout-actions button.zh-home-layout-save:focus-visible{outline:2px solid var(--zx-control);outline-offset:2px}
 @media(max-width:480px){.zh-home-layout-dialog{padding:1rem}.zh-home-layout-row{padding:.25rem;gap:.3rem}.zh-home-layout-row small{font-size:11px}.zh-home-layout-actions{flex-wrap:wrap}}

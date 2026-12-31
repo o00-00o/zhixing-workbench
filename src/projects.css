@@ -135,6 +135,9 @@
 .zxob .zh-project-layouts button[aria-pressed=true]{color:var(--zx-control);background:var(--cal-paper);box-shadow:0 1px 4px #10251f1a}
 .zxob .zh-project-layouts svg{width:17px;height:17px}
 .zxob .zh-portfolio,.zxob .zh-project-workspace{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start;margin-top:14px}
+.zxob .zh-portfolio{row-gap:4px}
+.zxob .zh-portfolio .zh-project-results>.zh-foot{margin-block:0 4px}
+.zxob .zh-portfolio .zh-project-results>.zh-project-grid{margin-top:0}
 .zxob .zh-projects :is(.zh-project-results,.zh-project-content,.zh-project-summary,.zh-project-filters,.zh-project-page,.zh-note-tiles,.zh-project-home,.zh-project-options){min-width:0}
 .zxob .zh-projects .zh-project-filters{padding:4px;margin:0;border-radius:12px;background:var(--cal-wash)}
 .zxob .zh-projects .zh-project-filters button{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;border-radius:9px;min-height:44px}

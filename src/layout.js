@@ -124,16 +124,9 @@ class ZLayoutEditor{
     }
 
     const list=add(panes.layout,'div','zh-order-list');
-    add(panes.layout,'small','zh-layout-hint','按住右侧六点手柄拖动排序；勾选要显示的入口。默认打开「知行」，隐藏后打开第一个可见的内容页。');
-    let drag;
-    const cancel=()=>{
-      if(!drag)return;
-      const {grip,id,row}=drag;drag=null;
-      row.classList.remove('is-moving');
-      for(const child of list.children)child.style.transform='';
-      if(grip.hasPointerCapture(id))grip.releasePointerCapture(id);
-    };
-    box.onkeydown=e=>{if(drag&&e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel()}};
+    add(panes.layout,'small','zh-layout-hint','长按入口拖动排序；勾选要显示的入口。默认打开「知行」，隐藏后打开第一个可见的内容页。');
+    const sort=zHoldSort(list),cancel=sort.clearDrag;
+    box.onkeydown=e=>{if(sort.active&&e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel()}};
     const draw=()=>{
       cancel();
       list.replaceChildren();
@@ -142,43 +135,11 @@ class ZLayoutEditor{
         const label=add(row,'label'),check=add(label,'input');check.type='checkbox';check.checked=!hidden.has(key);
         check.onchange=()=>{if(check.checked)hidden.delete(key);else hidden.add(key)};
         add(label,'span','',zModules[key]);
-        const grip=add(row,'span','zh-order-grip');grip.title='拖动排序';grip.tabIndex=0;
-        grip.setAttribute('role','slider');grip.setAttribute('aria-orientation','vertical');
-        grip.setAttribute('aria-label',zModules[key]+'排序');grip.setAttribute('aria-valuemin','1');
-        grip.setAttribute('aria-valuemax',String(order.length));grip.setAttribute('aria-valuenow',String(index+1));
-        grip.onkeydown=e=>{
-          if(drag||!['ArrowUp','ArrowDown'].includes(e.key))return;
-          e.preventDefault();e.stopPropagation();const target=index+(e.key==='ArrowUp'?-1:1);
-          if(!order[target])return;
-          order.splice(index,1);order.splice(target,0,key);draw();list.children[target].querySelector('.zh-order-grip').focus();
-        };
-        for(const type of ['touchstart','touchmove','touchend','touchcancel'])grip.addEventListener(type,e=>e.stopPropagation(),{passive:true});
-        grip.onpointerdown=e=>{
-          if(drag||!e.isPrimary||e.button!==0)return;
-          e.preventDefault();e.stopPropagation();grip.setPointerCapture(e.pointerId);
-          check.focus({preventScroll:true});
-          drag={row,grip,id:e.pointerId,y:e.clientY,height:row.getBoundingClientRect().height};
-          row.classList.add('is-moving');
-        };
-        const move=e=>{
-          if(drag?.grip!==grip||drag.id!==e.pointerId)return;
-          e.stopPropagation();
-          const {height,y}=drag,delta=Math.max(-index*height,Math.min(e.clientY-y,(order.length-index-1)*height));
-          const target=index+Math.round(delta/height);
-          for(const [i,child] of Array.from(list.children).entries()){
-            const offset=i===index?delta:i>index&&i<=target?-height:i<index&&i>=target?height:0;
-            child.style.transform=`translateY(${offset}px)`;
-          }
-          return target;
-        };
-        grip.onpointermove=move;
-        grip.onpointerup=e=>{
-          const target=move(e);if(target===undefined)return;
-          cancel();if(target===index)return;
+        sort.bind(row,index,target=>{
+          if(!order[target]||target===index)return;
           order.splice(index,1);order.splice(target,0,key);draw();
           list.children[target].querySelector('input').focus({preventScroll:true});
-        };
-        grip.onpointercancel=grip.onlostpointercapture=e=>{if(drag?.grip===grip&&drag.id===e.pointerId)cancel()};
+        });
       });
     };
     draw();

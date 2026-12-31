@@ -112,11 +112,7 @@ dialog.zh-settings-shell[open]{position:fixed;inset:0;margin:auto;width:min(720p
 .zh-order-row label{flex:1;min-height:42px;cursor:pointer;color:var(--st-ink);font-size:14px}
 .zh-order-row input{accent-color:var(--st-accent)}
 .zh-layout-hint{display:block;margin-top:10px}
-.zh-order-grip:focus-visible{outline:2px solid var(--st-accent);outline-offset:-3px;border-radius:10px}
-.zh-order-grip{display:grid;place-items:center;width:42px;height:44px;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none}
-.zh-order-grip::after{content:'';width:16px;height:24px;background:radial-gradient(circle,var(--st-accent) 1.8px,transparent 2px) 0 0/8px 8px}
 .zh-order-row.is-moving{position:relative;z-index:1;border-radius:10px;background:var(--st-card);box-shadow:0 4px 16px #145d5533,inset 0 0 0 1px var(--st-accent)}
-.zh-order-row.is-moving .zh-order-grip{cursor:grabbing}
 @media(prefers-reduced-motion:no-preference){.zh-order-row:not(.is-moving){transition:transform .14s ease}}
 .zh-pref-cards{display:grid;gap:12px}
 .zh-pref-card{border:1px solid var(--st-line);border-radius:16px;background:var(--st-card);padding:14px;display:grid;gap:4px;box-shadow:0 2px 6px #173b3208}
@@ -249,3 +245,5 @@ dialog.zh-settings-shell[open]{position:fixed;inset:0;margin:auto;width:min(720p
 .zxob .zh-agenda-compact .zh-event-actions{overflow:hidden}
 
 .zxob .zh-date-strip .zh-day{touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.zh-settings-shell .zh-settings-pane>.zh-pref-link{margin-top:16px}
+.zh-settings-shell .zh-order-row input:focus-visible{outline:2px solid var(--zx-control);outline-offset:2px}
