@@ -17,7 +17,20 @@ function zInsightRows(ai){
   const list=ai.app.loadLocalStorage(zInsightKey)??[];
   if(!Array.isArray(list)||list.length>50||!list.every(r=>r&&['key','path','stamp','digest','text'].every(k=>typeof r[k]==='string')&&r.key.length>=2&&r.key.length<=24&&r.text.length<=120&&Number.isInteger(r.line)))throw Error('本机笔记偏好格式异常');
   if(!list.every(r=>Object.keys(zInsightKinds).includes(zInsightKind(r))))throw Error('笔记记忆类型异常');
+  if(!list.every(({support:s,path})=>s===undefined||(s&&typeof s.path==='string'&&s.path!==path&&typeof s.stamp==='string'&&typeof s.digest==='string'&&Number.isInteger(s.line)&&s.line>0)))throw Error('关联来源格式异常');
   return list;
+}
+function zInsightSources(ai,r){
+  const sources=(r.support?[r,r.support]:[r]).map(ref=>({ref,file:zInsightFile(ai,ref.path)}));
+  const valid=()=>sources.every(({ref,file})=>file&&file===zInsightFile(ai,ref.path)&&zInsightStamp(file)===ref.stamp);
+  async function verify(current,checked=new Map()){
+    for(const {ref,file} of sources){
+      if(!current()||!valid())throw Error('记忆或授权已变化，请重新提问。');
+      if(!checked.has(file))checked.set(file,await zInsightDigest(await ai.app.vault.read(file)));
+      if(checked.get(file)!==ref.digest||!current()||!valid())throw Error('笔记来源已变化，请在「记忆与偏好」核对。');
+    }
+  }
+  return {sources,valid,verify};
 }
 function zInsightRecall(ai,query){
   const empty={text:'',valid:()=>true};
@@ -27,24 +40,20 @@ function zInsightRecall(ai,query){
   const matches=[];
   for(const r of rows){
     if(r.paused||!question.includes(r.key.toLowerCase()))continue;
-    const file=zInsightFile(ai,r.path);
-    if(file&&zInsightStamp(file)===r.stamp)matches.push({r,file});
+    const proof=zInsightSources(ai,r);
+    if(proof.valid())matches.push({r,proof});
     if(matches.length===4)break;
   }
   if(!matches.length)return empty;
   const valid=()=>{
     try{
       const current=zInsightRows(ai).map(r=>JSON.stringify(r));
-      return config===ai.config&&matches.every(({r,file})=>current.includes(JSON.stringify(r))&&zInsightFile(ai,r.path)===file&&zInsightStamp(file)===r.stamp);
+      return config===ai.config&&matches.every(({r,proof})=>current.includes(JSON.stringify(r))&&proof.valid());
     }catch{return false}
   };
   async function verify(){
     const checked=new Map();
-    for(const {r,file} of matches){
-      if(!valid())throw Error('记忆或授权已变化，请重新提问。');
-      if(!checked.has(file))checked.set(file,await zInsightDigest(await ai.app.vault.read(file)));
-      if(checked.get(file)!==r.digest||!valid())throw Error('笔记来源已变化，请在「记忆与偏好」核对。');
-    }
+    for(const {proof} of matches)await proof.verify(valid,checked);
   }
   return {text:matches.map(({r})=>`【${zInsightKinds[zInsightKind(r)]}】${r.text}`).join('\n'),valid,verify};
 }
@@ -76,19 +85,21 @@ function zInsightPanel(ai,box,close){
     saved.replaceChildren();let rows;
     try{rows=zInsightRows(ai)}catch{status.textContent='无法读取本机记忆。';return}
     const entries=rows.map(r=>{
-      const file=zInsightFile(ai,r.path),active=file&&zInsightStamp(file)===r.stamp;
-      return {r,file,active,state:!active?'待核对':r.paused?'已暂停':'可用'};
+      const proof=zInsightSources(ai,r),active=proof.valid();
+      const file=proof.sources.every(s=>s.file)?proof.sources[0].file:null;
+      return {r,file,proof,active,state:!active?'待核对':r.paused?'已暂停':'可用'};
     });
     const count=label=>entries.filter(e=>e.state===label).length;
     summary.textContent=`本机 ${rows.length} 条 · 可用 ${count('可用')} · 已暂停 ${count('已暂停')} · 待核对 ${count('待核对')}`;
     for(const el of choices)el.setAttribute('aria-pressed',String(el.textContent===filter));
     for(const tab of tabs)tab.setAttribute('aria-pressed',String(category===tab.dataset.kind));
     centerHint.textContent='仅限你从笔记确认的记忆，发送前还会核对原文。';
-    for(const {r,file,active,state} of entries){
+    for(const {r,file,proof,active,state} of entries){
       if(filter!=='全部'&&filter!==state)continue;
       if(category&&(!file||zInsightKind(r)!==category))continue;
       const card=add(saved,'div','zi-card');
       add(card,'small','',file?`${zInsightKinds[zInsightKind(r)]} · ${state} · ${r.path} · 第 ${r.line} 行 · 关键词：${r.key}`:'待核对 · 笔记不可用或未授权，已隐藏内容');
+      if(file&&r.support)add(card,'small','',`共同来源 · ${r.support.path} · 第 ${r.support.line} 行`);
       if(file&&!active)button(card,'重新检查这篇笔记',()=>{
         if(!live()||file!==zInsightFile(ai,r.path))return;
         center.open=false;search.value=r.path;fill();select.value=r.path;select.onchange();return scanNote();
@@ -98,18 +109,17 @@ function zInsightPanel(ai,box,close){
         const toggle=button(card,r.paused?'恢复使用':'暂停使用',async()=>{
           if(toggle.disabled||!live())return;toggle.disabled=true;
           try{
-            const sourceValid=()=>live()&&card.isConnected&&file===zInsightFile(ai,r.path)&&zInsightStamp(file)===r.stamp;
-            if(r.paused&&(!sourceValid()||await zInsightDigest(await vault.read(file))!==r.digest||!sourceValid()))throw Error();
+            if(r.paused)await proof.verify(()=>live()&&card.isConnected);
             const list=zInsightRows(ai),i=list.findIndex(x=>JSON.stringify(x)===JSON.stringify(r));
             if(i<0)throw Error();
             list[i]={...r,paused:!r.paused};persist(list);
             centerHint.textContent=r.paused?'已恢复，匹配关键词时可再次使用。':'已暂停，后续不再附带这条记忆。';
           }catch{centerHint.textContent='来源或记录有变化，无法确认操作，请重新核对。'}finally{toggle.disabled=false}
         },'zi-toggle');
-        button(card,'查看原句',async()=>{
+        for(const {ref,file:target} of proof.sources)button(card,ref===r?'查看原句':'查看共同来源',async()=>{
           try{
-            if(!live()||file!==zInsightFile(ai,r.path)||await zInsightDigest(await vault.read(file))!==r.digest||!live()||file!==zInsightFile(ai,r.path))throw Error();
-            close();ai.sheet?.close();await workspace.getLeaf('tab').openFile(file,{active:true,eState:{line:r.line-1}});
+            await proof.verify(()=>live()&&card.isConnected);
+            close();ai.sheet?.close();await workspace.getLeaf('tab').openFile(target,{active:true,eState:{line:ref.line-1}});
           }catch{new Notice('来源不可用或已变化，请重新核对。')}
         });
       }
@@ -274,12 +284,55 @@ function zInsightPanel(ai,box,close){
       if(!fresh())throw Error();
       const clues=zNoteClues(text);
       status.textContent=clues.length?'请核对是否为本人陈述，并确认分类。同类同关键词只保留一条。':'未找到明确的偏好、兴趣、经历或目标。';
-      showClues(candidates,{path,file,digest,stamp},clues,fresh,()=>{});
+      const source={path,file,digest,stamp};
+      const linkBox=add(candidates,'div','zi-list');
+      button(linkBox,'查看关联笔记',()=>{
+        if(!fresh()){linkBox.replaceChildren();status.textContent='请重新检查当前笔记。';return}
+        compareLinks(linkBox,source,clues,fresh);
+      },'zi-links');
+      showClues(candidates,source,clues,fresh,clue=>{clue.dismissed=true});
     }catch{if(id===generation)status.textContent='无法核对来源，请重新选取笔记。'}finally{if(id===generation)scan.disabled=false}
   }
-  function showClues(parent,{path,file,digest,stamp},clues,fresh,remove){
+  function compareLinks(host,source,original,fresh){
+    host.replaceChildren();const links=zInsightLinks(ai,source.path);
+    if(!links.length){add(host,'small','','暂无可用的直接关联。可在 Obsidian 索引完成后重新查找。');return}
+    add(host,'small','','只列出直接关联，最多 12 篇。选择后点击「对照原句」才读取该篇。链接和重复文字不代表本人认同。');
+    const pick=add(host,'select','zi-related');pick.setAttribute('aria-label','关联笔记');
+    for(const entry of links)add(pick,'option','',`${entry.reason} · ${entry.path}`).value=entry.path;
+    let revision=0;
+    const compare=button(host,'对照原句',async()=>{
+      const id=++revision,entry=links.find(e=>e.path===pick.value);
+      const {file,path,reason}=entry,stamp=zInsightStamp(file);
+      const current=()=>fresh()&&host.isConnected&&revision===id&&pick.value===path&&file===zInsightFile(ai,path)&&zInsightStamp(file)===stamp&&zInsightLinked(ai,source.path,path)===reason;
+      output.replaceChildren();compare.disabled=true;
+      try{
+        if(!current())throw Error();
+        const body=await vault.read(file),digest=await zInsightDigest(body);
+        if(!current())throw Error();
+        const clues=zNoteClues(body),right={path,file,stamp,digest};
+        const pairs=new Map();
+        for(const clue of clues){
+          const other=original.find(c=>!c.dismissed&&c.text===clue.text&&zInsightKind(c)===zInsightKind(clue));
+          if(other)pairs.set(clue,{path:source.path,digest:source.digest,stamp:source.stamp,line:other.line});
+        }
+        add(output,'small','',`${reason} · ${path} · ${clues.length} 条线索，${pairs.size} 条原句相同。`);
+        if(!clues.length)return;
+        showClues(output,right,clues,current,()=>{},pairs);
+      }catch{if(revision===id){output.replaceChildren();add(output,'small','','关联、来源或授权已变化，请重新查找。')}}
+      finally{if(revision===id)compare.disabled=false}
+    },'zi-compare');
+    const output=add(host,'div','zi-list zi-comparison');
+    pick.onchange=()=>{revision++;output.replaceChildren();compare.disabled=false};
+    button(host,'收起对照',()=>{pick.onchange();pick.hidden=compare.hidden=true;host.replaceChildren();button(host,'查看关联笔记',()=>{if(fresh())compareLinks(host,source,original,fresh)},'zi-links')});
+  }
+  function showClues(parent,{path,file,digest,stamp},clues,fresh,remove,pairs=new Map()){
       for(const clue of clues){
         const card=add(parent,'div','zi-card');add(card,'small','',`${path} · 第 ${clue.line} 行：${clue.text}`);
+        const support=pairs.get(clue);let joint;
+        if(support){
+          const label=add(card,'label','zi-opt');joint=add(label,'input','zi-joint');joint.type='checkbox';
+          add(label,'span','',`同时绑定相同原句：${support.path} 第 ${support.line} 行。任一来源变化后停用。`);
+        }
         const type=add(add(card,'label','','记忆类型'),'select','zi-kind');
         for(const [id,label] of Object.entries(zInsightKinds))add(type,'option','',label).value=id;
         type.value=clue.selected??zInsightKind(clue);type.onchange=()=>{clue.selected=type.value};
@@ -290,15 +343,16 @@ function zInsightPanel(ai,box,close){
         const save=button(card,'确认记住',async()=>{
           if(save.disabled)return;save.disabled=true;
           try{
-            const value=input.value.trim(),term=key.value.trim().toLowerCase(),kind=type.value;
+            const value=input.value.trim(),term=key.value.trim().toLowerCase(),kind=type.value,bind=joint?.checked;
             if(!Object.keys(zInsightKinds).includes(kind)||!value||value.length>120||/[\x00-\x1f]/.test(value)||term.length<2||term.length>24){hint.textContent='请核对类型、内容及 2–24 字的关键词。';return}
-            if(!card.isConnected||!fresh()||await zInsightDigest(await vault.read(file))!==digest||!fresh()||!card.isConnected)throw Error();
-            if(value!==input.value.trim()||term!==key.value.trim().toLowerCase()||kind!==type.value)throw Error();
-            const rows=zInsightRows(ai),old=rows.find(r=>r.key===term&&zInsightKind(r)===kind),next={kind,key:term,text:value,path,stamp,line:clue.line,digest};
+            const next={kind,key:term,text:value,path,stamp,line:clue.line,digest,...(bind?{support}:{})};
+            await zInsightSources(ai,next).verify(()=>card.isConnected&&fresh());
+            if(!card.isConnected||!fresh()||value!==input.value.trim()||term!==key.value.trim().toLowerCase()||kind!==type.value||bind!==joint?.checked)throw Error();
+            const rows=zInsightRows(ai),old=rows.find(r=>r.key===term&&zInsightKind(r)===kind);
             const token=JSON.stringify([old,next]);
             if(old&&replace!==token){
-              replace=token;const source=zInsightFile(ai,old.path);
-              const previous=source&&zInsightStamp(source)===old.stamp?`原记录：${old.text}`:'原记录来源不可用或已变化。';
+              replace=token;
+              const previous=zInsightSources(ai,old).valid()?`原记录：${old.text}${old.support?'（含两个来源）':''}`:'原记录来源不可用或已变化。';
               hint.textContent=`「${term}」已有${zInsightKinds[kind]}。${previous} 确认后将替换并启用新记录。`;save.textContent='确认替换';return;
             }
             if(!old&&rows.length>=50){hint.textContent='已达 50 条，请先整理。';return}

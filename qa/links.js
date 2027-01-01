@@ -1,0 +1,30 @@
+(async()=>{
+  const ai=plugin.ai,v=ai.app.vault,ok=(x,msg)=>{if(!x)throw Error(msg)};
+  const files=['我对摄影感兴趣。\n[[乙]]','[[甲]]\n我对摄影感兴趣。\n我的目标是拍摄短片。','我喜欢晚上阅读。','我喜欢唱歌。'].map((body,i)=>Object.assign(Object.create(TFile.prototype),{path:'笔记/'+['甲','乙','丙','丁'][i]+'.md',extension:'md',body,stat:{ctime:1,mtime:1,size:60}}));
+  const [a,b,c,d]=files,reads=[];
+  v.getMarkdownFiles=()=>files;v.getAbstractFileByPath=p=>files.find(x=>x.path===p);
+  v.read=async f=>{reads.push(f.path);return f.body};
+  await ai.configure({...ai.config,enabled:true,allowVault:true,useMemory:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'});
+  const graph={[a.path]:{[b.path]:1,[d.path]:1},[b.path]:{[a.path]:1},[c.path]:{[a.path]:1}};
+  ai.app.metadataCache.resolvedLinks=graph;
+  ai.app.metadataCache.getFileCache=f=>({links:Object.keys(graph[f.path]||{}).map(link=>({link}))});
+  ai.app.metadataCache.getFirstLinkpathDest=p=>v.getAbstractFileByPath(p);
+  const allowed=ai.index.allowed.bind(ai.index);ai.index.allowed=p=>p!==d.path&&allowed(p);
+  await ai.editMemory();const panel=document.querySelector('.zai-insights'),q=s=>panel.querySelector(s);
+  const pick=q('select');pick.value=a.path;pick.onchange();await q('.zi-scan').onclick();q('.zi-links').click();
+  const nearby=q('.zi-related');ok(nearby.options.length===2&&nearby.textContent.includes('互链')&&nearby.textContent.includes('反链'),'direction or exclusions');
+  ok(reads.length===1&&reads[0]===a.path,'automatic neighbor read');
+  nearby.value=b.path;nearby.onchange();await q('.zi-compare').onclick();
+  ok(reads.length===2&&reads[1]===b.path&&!q('.zi-joint').checked&&!zInsightRows(ai).length,'implicit persistence');
+  const box=document.querySelector('.zai-memory');ok(box.scrollWidth<=box.clientWidth+2,'dialog overflow');
+  const card=q('.zi-joint').closest('.zi-card');q('.zi-joint').click();card.querySelector('.zi-key').value='摄影';
+  delete graph[b.path][a.path];await card.querySelector('.zi-save').onclick();ok(!zInsightRows(ai).length,'stale link saved');
+  graph[b.path][a.path]=1;await card.querySelector('.zi-save').onclick();
+  const row=zInsightRows(ai)[0],recall=()=>zInsightRecall(ai,'摄影');ok(row.path===b.path&&row.support.path===a.path&&row.support.line===1,'wrong evidence');
+  const r=recall();ok(r.text==='【兴趣】我对摄影感兴趣。','payload leak');await r.verify();
+  const original=a.body;a.body='我对音乐感兴趣。\n[[乙]]';let rejected=false;try{await r.verify()}catch{rejected=true}ok(rejected,'secondary digest mismatch');a.body=original;
+  a.stat.mtime++;ok(!r.valid()&&!recall().text,'secondary changed');a.stat.mtime--;
+  ai.index.allowed=p=>p!==a.path&&p!==d.path&&allowed(p);ok(!r.valid()&&!recall().text,'permission revoked');
+  ok(!reads.includes(c.path)&&!reads.includes(d.path),'unselected note read');
+  return {directions:true,explicitRead:true,staleLink:true,twoSources:true,digest:true,revocation:true};
+})()

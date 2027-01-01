@@ -34,6 +34,8 @@ dialog.zai-confirm.zai-memory{max-height:85dvh;overflow:auto;width:min(430px,92v
 .zai-memory .zi-center .zi-list{margin-top:6px}
 .zai-memory .zai-insights .zi-opt{grid-column:1/-1;display:flex;align-items:center;gap:8px}
 .zai-memory .zai-insights .zi-opt input{width:18px;height:18px;flex:none}
+.zai-memory .zai-insights .zi-list>*{min-width:0;overflow-wrap:anywhere}
+.zai-memory .zai-insights .zi-comparison:not(:empty){border-inline-start:3px solid var(--zx-control,var(--interactive-accent));padding-inline-start:8px}
 svg.zh-buddy,svg.zh-silk{display:block;flex:none;width:24px;height:24px;pointer-events:none}
 .zxob .zh-actions button.zai-entry svg.zh-silk{color:inherit;width:19px;height:19px}
 .zai-chat .zai-brand strong{display:flex;align-items:center;gap:4px;white-space:nowrap}
