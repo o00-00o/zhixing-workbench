@@ -10,11 +10,11 @@ function zBriefSnapshot(owner,now,cards){
   let events=0,tasks=0,late=0,warnings=0,near=0;
   for(const item of plan.items()){
     if(cards?.events&&item.kind==='event'&&!item.done&&item.state!=='deleted')cards.events.push(item);
-    if(cards?.byId&&item.kind==='todo'&&typeof item.id==='string')cards.byId.set(item.id,item);
     const p=projects.get(item.project);
     if(item.project&&!p||item.state==='deleted'||item.state==='conflict')continue;
     const key=JSON.stringify([item.kind,item.project,item.uid||item.id]);
     if(seen.has(key))continue;seen.add(key);
+    if(cards?.byId&&item.kind==='todo'&&typeof item.id==='string')cards.byId.set(item.id,item);
     const event=item.kind==='event';
     if(item.done){
       if(item.kind==='todo')cards?.completed?.push(item.completedAt);
@@ -25,6 +25,7 @@ function zBriefSnapshot(owner,now,cards){
       const soon=time.length===16&&stamp<=time&&time<=limit;
       if(soon){near++;alerts.push(item.id+':'+time)}
       const day=time.slice(0,10);
+      if(event&&cards?.guide&&day===today&&time.length===16&&time>=stamp&&(!cards.guide.next||time<cards.guide.next.time))cards.guide.next={time,title:item.title};
       rows.push({id:item.id,day,time,rank:soon?0:overdue?2:3,label:(soon?'临近 · ':'')+label,title:item.title});
     };
     if(event){
@@ -110,13 +111,18 @@ function zMountBrief(view){
     resetRecall();units.recall.hidden=false;
     const off=zHomeRecall(contents.recall,view);if(typeof off==='function')releaseRecall=off;recallConfig=c;
   }
-  let releaseFocus;
+  let releaseFocus,guideChoice;
   function businessCards(s,now,cards){
     releaseFocus?.();releaseFocus=null;
+    if(!cards?.guide)guideChoice=null;
     for(const id of ['focus','week']){
       const target=contents[id];units[id].hidden=true;target.replaceChildren();
       if(!s||!page||page.hidden||layout.hidden.has(id))continue;
       units[id].hidden=(id==='focus'?zHomeFocus(target,view,s,now,check,cards.byId,cards.events,off=>{releaseFocus=off}):zHomeWeek(target,view,s,now,cards.completed))===false;
+      if(id==='focus'&&cards.guide){
+        guideChoice=zDayGuide(target,s,now,cards,guideChoice,choice=>{guideChoice=choice;check()});
+        units.focus.hidden=false;
+      }
     }
   }
   box.hidden=true;box.setAttribute('aria-label','本机每日简报');
@@ -174,7 +180,8 @@ function zMountBrief(view){
     const cards={};
     if(page&&!page.hidden){
       if(!layout.hidden.has('focus')){cards.byId=new Map();cards.events=[]}
-      if(!layout.hidden.has('week'))cards.completed=[];
+      if(cards.byId&&owner.ai.config.dayGuide===true&&!owner.ai.closed&&!owner.ai.index.paused)cards.guide={};
+      if(cards.guide||!layout.hidden.has('week'))cards.completed=[];
     }
     const now=Date.now(),s=zBriefSnapshot(owner,now,cards);
     if(day!==s.today){clear();day=s.today}

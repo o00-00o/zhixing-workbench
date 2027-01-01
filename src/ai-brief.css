@@ -62,4 +62,9 @@
 .zxob .zhc-time-suggestion{display:grid;min-width:0;gap:5px;padding:10px;margin:0 0 8px;border-radius:10px;background:var(--cal-wash);overflow-wrap:anywhere}
 .zxob .zhc-time-suggestion strong{color:var(--zx-control);font-size:14px}
 .zxob .zhc-slot-actions{display:flex;flex-wrap:wrap;gap:6px}
+.zxob .zhc-guide{display:grid;gap:6px;margin-bottom:8px;line-height:1.6}
+.zxob .zhc-guide-nav{display:flex;flex-wrap:wrap;gap:4px}
+.zxob .zb-home .zhc-guide-nav button.zhc-action{padding:5px 7px;background:none;color:var(--text-muted)}
+.zxob .zb-home .zhc-guide-nav button[aria-pressed=true]{background:var(--cal-wash);color:var(--zx-control);font-weight:600}
+.zxob .zhc-guide-nav button:focus-visible{outline:2px solid var(--zx-control);outline-offset:-2px}
 @container(min-width:760px){.zxob .zhc-deck{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.zxob .zhc-deck>:is(.zb-brief,:last-child:nth-child(odd)){grid-column:1/-1}.zxob .zhc-unit:has(+.zb-brief:not([hidden])):first-child{grid-column:1/-1}}

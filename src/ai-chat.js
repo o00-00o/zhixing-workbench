@@ -490,6 +490,11 @@ class ZAIChat{
         group('常用工具');
         this.btn(menu,'读附件','attachment',()=>{this.closeMenu();zFilePanel(this.ai)}).title='PDF / 图片 / 文本';
         this.btn(menu,'修改与延期','change',()=>{this.closeMenu();zChangePanel(this.ai)});
+        this.btn(menu,'帮我安排','intent-review',()=>{
+          this.closeMenu();const value='/帮我安排 '+this.input.value.replace(/^\/帮我安排\s*/,'');
+          if(value.length>this.input.maxLength){this.status.textContent='请先缩短输入内容。';return}
+          this.input.value=value;this.input.focus();this.status.textContent='用一段话描述安排，模型整理成草稿，确认后再写入。';
+        }).title='仅本次描述，确认后写入';
         this.btn(menu,'智能规划','planner',()=>{
           this.closeMenu();const value='/智能规划 '+this.input.value.replace(/^\/智能规划\s*/,'');
           if(value.length>this.input.maxLength){this.status.textContent='请先缩短输入内容。';return}
@@ -720,6 +725,7 @@ class ZAIChat{
     if(this.context.scope==='note'&&this.context.path){const file=this.ai.app.vault.getAbstractFileByPath(this.context.path);if(file?.extension!=='md'||!this.ai.index.allowed(file.path)){this.status.textContent='文件已变化或不可访问，请重新引用。';return}}
     if(retry&&this.messages.at(-1)?.scope==='project'&&(this.context.scope!=='project'||this.context.path!==this.messages.at(-1).path)){this.status.textContent='请先选回原项目，再重新生成。';return}
     const typed=(retry?this.messages.at(-2)?.content:this.input.value)?.trim();if(!typed){this.status.textContent='请输入问题。';return}
+    if(typed.startsWith('/帮我安排')&&(retry||this.topic?.selected)){this.status.textContent='请直接输入安排，不附带引用或重新生成。';return}
     if(!retry&&this.topic?.selected&&/^\/智能规划/.test(typed)){this.status.textContent='请先取消引用，再开始智能规划。';return}
     if(!retry&&this.topic?.selected&&/^\/本地查找/.test(typed)){this.status.textContent='本地查找不附带引用，请先取消引用。';return}
     if(!retry&&this.topic?.selected&&!this.topic.allowed()){this.clearTopic();this.status.textContent='授权已变化，请核对草稿后再发送。';return}
@@ -733,9 +739,11 @@ class ZAIChat{
     this.busy(true);this.syncFace(zChatMood(text)==='concerned'?'concerned':'thinking');this.status.textContent='正在本机准备…';
     try{
       const quoted=retry?text.startsWith('小知刚才说：「'):!!this.topic?.selected;
-      if(!retry&&!quoted&&!signal.aborted&&zTryLocalEvent(this,text)){
-        answered=true;input.value='';this.status.textContent='';this.draw();return;
+      if(!retry&&!quoted&&!signal.aborted&&await zAssistantTurn(this,text,signal)){
+        if(signal.aborted||this.closed)return;
+        answered=true;if(!compact)input.value='';this.status.textContent='';this.draw();return;
       }
+      if(signal.aborted||this.closed)return;
       const draft=await this.ai.prepare(text,{...this.context,history:past.filter(m=>!zLocalEvents.has(m)).slice(-12),manualScope:!!this.manualScope,quoted},signal);
       const {skill,recall,lookup}=this.ai.drafts?.get(draft)||{};
       if(this.context.localLookup&&!lookup)throw Error('本地查找未就绪，未发送。');

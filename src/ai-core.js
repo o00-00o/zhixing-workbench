@@ -124,8 +124,11 @@ function zAIConfig(input={}){
   c.webProvider=['brave','tavily','exa','domestic','auto'].includes(input.webProvider)||input.webProvider==='wiki'&&input.webModeVersion===2?input.webProvider:'auto';
   if(!c.enabled||!c.allowBusiness)c.sceneCounts=false;
   c.autoEvent=c.enabled&&c.allowBusiness&&input.autoEvent===true;
+  c.autoTodo=c.enabled&&c.allowBusiness&&input.autoTodo===true;
+  c.autoQuick=c.enabled&&c.allowVault&&c.allowWrites&&input.autoQuick===true;
   const pref=(key,min,max,fallback)=>Number.isInteger(input[key])&&input[key]>=min&&input[key]<=max?input[key]:fallback;
   c.briefEnabled=c.enabled&&c.allowBusiness&&input.briefEnabled===true;
+  c.dayGuide=c.briefEnabled&&input.dayGuide===true;
   c.briefHour=pref('briefHour',0,23,8);c.reminderMinutes=pref('reminderMinutes',5,120,15);c.staleDays=pref('staleDays',1,90,14);
   c.linkEnabled=c.enabled&&c.allowWeb&&input.linkEnabled===true;
   c.semanticEnabled=c.enabled&&c.allowVault&&input.semanticEnabled===true;

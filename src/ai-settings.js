@@ -77,8 +77,8 @@ function zAIOpenSettings(ai){
   const business=toggle(permissions,'允许读取并发送任务、日程和项目等业务资料',c.allowBusiness);
   const autoEvent=toggle(permissions,'智能助理 · 明确的单次日程直接创建',c.autoEvent);
   add(permissions,'small','','默认关闭。开启后，在智能模式直接说「明天上午10点到11点参加周会」，将按北京时间写入默认日程分类，可随库同步。命中时仅在本机处理，不发给模型。撞期不写入，撤销需确认。其他表达沿用普通对话。');
-  const syncAuto=()=>{autoEvent.disabled=!enabled.checked||!business.checked;if(autoEvent.disabled)autoEvent.checked=false};
-  for(const el of [enabled,business])el.addEventListener('change',syncAuto);syncAuto();
+  const autoTodo=toggle(permissions,'智能助理 · 明确的待办直接创建',c.autoTodo);
+  add(permissions,'small','','例如「添加待办：明天买牛奶」。完成已有待办仍需确认。同时允许自动日程后，可把会议和会前待办合并预览。');
   const writes=toggle(permissions,'允许小知提出笔记与项目资料写入建议',c.allowWrites);
   add(permissions,'small','','仅智能模式使用。项目目录、项目资料、规划或笔记都须你核对并点确认才写入。项目创建只写入你指定的已有且未排除目录，不覆盖已有文件。此项与自动创建日程分别控制。');
   const storage=group('对话与记忆'),scene=group('知境 · 仅本机');
@@ -87,6 +87,14 @@ function zAIOpenSettings(ai){
   enabled.onchange=business.onchange=syncCounts;syncCounts();
   const syncWrites=()=>{writes.disabled=!enabled.checked||!vault.checked;if(writes.disabled)writes.checked=false};
   for(const el of [enabled,vault])el.addEventListener('change',syncWrites);syncWrites();
+  const autoQuick=toggle(permissions,'智能助理 · 明确的速记直接新建',c.autoQuick);
+  add(permissions,'small','','需开启笔记检索和写入建议。用「速记：」开头，在本库新建笔记，不覆盖已有文件。可能随库同步。');
+  const syncAuto=()=>{
+    for(const [key,el,allowed] of [['autoEvent',autoEvent,business.checked],['autoTodo',autoTodo,business.checked],['autoQuick',autoQuick,vault.checked&&writes.checked]]){
+      el.name=key;el.disabled=!enabled.checked||!allowed;if(el.disabled)el.checked=false;
+    }
+  };
+  for(const el of [enabled,business,vault,writes])el.addEventListener('change',syncAuto);syncAuto();
   add(scene,'small','','需授权任务与日程。仅工作台可见时按提醒、开始或截止时间提示，不显示标题，不联网。共享屏幕可见数量，静默模式不弹气泡。');
   const memory=toggle(permissions,'按范围向模型发送个人偏好与记忆',c.useMemory);
   add(permissions,'small','','普通问答附偏好与助手记忆；复盘和周报沿用偏好。指定项目时仅附偏好与该项目记忆。仅聊天、直接联网与自定义技能不读取记忆文件。可在「＋ → 记忆与偏好」管理。');
@@ -116,6 +124,7 @@ function zAIOpenSettings(ai){
   const brief=group('每日简报与项目预警'),semantic=group('语义检索 · 可选'),link=group('智能联动 · 技能 + MCP');
   const named=(el,key)=>{el.name=key;return el};
   const briefOn=named(toggle(brief,'在小知页显示简报，临近时亮点提示',c.briefEnabled),'briefEnabled');
+  const guide=named(toggle(brief,'今日建议 · 晨间规划、白天跟进和晚间复盘',c.dayGuide),'dayGuide');
   add(brief,'small','','需要「内容授权」中的业务资料权限。简报只在本机计算，工作台可见时提醒，替代原到时气泡。22:00–07:00 及静默模式下不主动打扰。');
   const timing=add(brief,'div','zais-timing');
   function number(key,title,min,max){const el=named(field(timing,title,c[key]),key);el.type='number';el.min=min;el.max=max;el.step=1;return el}
@@ -128,7 +137,7 @@ function zAIOpenSettings(ai){
   const linkOn=named(toggle(link,'允许在「＋」中启动智能联动',c.linkEnabled),'linkEnabled');
   add(link,'small','','需在「内容授权」允许联网搜索，并在「＋ → 外部工具 · MCP」启用可信工具。当前模型根据问题规划最多 3 次查询，逐项确认后才发送参数。结果经你确认后再交给模型按技能整理。');
   function syncExtras(){
-    for(const [el,permitted] of [[briefOn,business.checked],[semOn,vault.checked],[linkOn,web.checked]]){
+    for(const [el,permitted] of [[briefOn,business.checked],[guide,business.checked&&briefOn.checked],[semOn,vault.checked],[linkOn,web.checked]]){
       el.disabled=!enabled.checked||!permitted;if(el.disabled)el.checked=false;
     }
     timing.hidden=!briefOn.checked;local.hidden=!semOn.checked;semanticState.hidden=!semOn.checked;
@@ -159,7 +168,8 @@ function zAIOpenSettings(ai){
     return {enabled:enabled.checked,provider:provider.value,baseUrl:url.value.trim(),model:model.value.trim(),stream:stream.checked,
       scenePet:c.scenePet,scenePace:c.scenePace,sceneCity:c.sceneCity,sceneAI:c.sceneAI&&enabled.checked&&provider.value===c.provider&&url.value.trim()===c.baseUrl&&model.value.trim()===c.model,
       allowVault:vault.checked,allowBusiness:business.checked,allowWrites:writes.checked,allowWeb:web.checked,webModeVersion:2,webProvider:service.value,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
-      autoEvent:autoEvent.checked,briefEnabled:briefOn.checked,briefHour:hour.valueAsNumber,reminderMinutes:lead.valueAsNumber,staleDays:stale.valueAsNumber,
+      autoEvent:autoEvent.checked,autoTodo:autoTodo.checked,autoQuick:autoQuick.checked,dayGuide:guide.checked,
+      briefEnabled:briefOn.checked,briefHour:hour.valueAsNumber,reminderMinutes:lead.valueAsNumber,staleDays:stale.valueAsNumber,
       semanticEnabled:semOn.checked,embeddingBase:base.value.trim(),embeddingModel:embed.value.trim(),linkEnabled:linkOn.checked,
       exclude:exclude.value.split('\n').map(s=>s.trim()).filter(Boolean)};
   }
@@ -182,9 +192,8 @@ function zAIOpenSettings(ai){
     if(draft.enabled&&(state==='missing'||state==='error'))modelFold.open=true;
   }
   function resetEndpoint(){
-    autoEvent.checked=false;autoEvent.disabled=true;
     key.value=webKey.value='';persist.checked=false;fillModels();manual.open=false;
-    enabled.checked=vault.checked=business.checked=writes.checked=memory.checked=history.checked=web.checked=false;syncCounts();syncWrites();syncExtras();web.onchange();
+    enabled.checked=vault.checked=business.checked=writes.checked=memory.checked=history.checked=web.checked=false;syncCounts();syncWrites();syncAuto();syncExtras();web.onchange();
     modelFold.open=true;report('端点已更改，请重新启用并检查内容授权。');showEndpoint();
   }
   provider.onchange=()=>{
