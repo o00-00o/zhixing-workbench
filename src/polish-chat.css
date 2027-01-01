@@ -22,7 +22,7 @@
 .zai-chat footer .zai-tools{justify-content:flex-start;gap:4px}
 .zai-chat footer .zai-tools button:is([data-zai-action=access],[data-zai-action=scope-menu]){width:36px;height:38px;display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:12px;background:transparent;color:var(--zx-control);box-shadow:none}
 .zai-chat footer .zai-tools button:is([data-zai-action=access],[data-zai-action=scope-menu]):is(:hover,:focus-visible,[aria-expanded=true]){background:color-mix(in srgb,var(--zx-control) 10%,transparent)}
-.zai-chat footer .zai-tools [data-zai-action=access] svg,.zai-chat .zai-plus-groups button svg{grid-area:1/1;display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.zai-chat footer .zai-tools [data-zai-action=access] svg{grid-area:1/1;display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .zai-chat footer .zai-tools button[data-zai-action=access]:not([data-mode=full]) svg+svg{display:none}
 .zai-chat footer .zai-tools button[data-zai-action=access][data-mode=full] svg:first-child{fill:color-mix(in srgb,currentColor 16%,transparent)}
 .zai-chat footer .zai-tools button[data-zai-action=access][data-mode=read]{color:var(--zc-muted)}
@@ -32,6 +32,5 @@
 .zai-chat footer .zai-tools [data-zai-action=model]{margin-right:5px}
 .zai-chat .zai-picker.zai-plus-groups{width:min(338px,calc(100% - 20px));grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;padding:12px;border-radius:16px;box-shadow:0 10px 32px #0002}
 .zai-chat .zai-picker.zai-plus-groups>button[data-zai-action]{display:flex;gap:8px;min-height:40px;padding:7px;line-height:1.35}
-.zai-chat .zai-picker.zai-plus-groups button svg{width:17px;height:17px;flex:none;color:var(--zx-control)}
 .zai-chat .zai-picker.zai-plus-groups>small:not(:first-child){border-top:1px solid var(--chat-edge);margin-top:5px;padding-top:10px}
 .zai-chat .zai-picker.zai-plus-groups>button[data-zai-action]:is(:hover,:focus-visible,[aria-pressed=true]){color:var(--zx-control);background:color-mix(in srgb,var(--zx-control) 9%,transparent)}

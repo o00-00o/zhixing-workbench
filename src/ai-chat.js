@@ -507,23 +507,15 @@ class ZAIChat{
     const draw=()=>{
         menu.replaceChildren();menu.classList.remove('zai-skills');menu.classList.add('zai-plus-groups');
         const group=title=>add(menu,'small','zai-group-title',title);
-        const tool=(label,id,path,run)=>{
-          const b=this.btn(menu,label,id,run);b.replaceChildren();zActionIcon(b,path);add(b,'span','',label);return b;
-        };
         group('引用资料');
-        tool('上传附件','attachment','M21 11 12 20a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.9-2.8L15 5.7',()=>{
+        this.btn(menu,'上传附件','attachment',()=>{
           this.closeMenu();const doc=this.root.ownerDocument,panel=zFilePanel(this.ai,doc);
           if(doc.defaultView?.navigator.userActivation?.isActive)panel?.querySelector('input[type=file]')?.click();
         }).title='选择设备文件或库内附件';
-        for(const [id,title,path] of [
-          ['current','当前文件','M5 3h10l4 4v14H5zM14 3v5h5M8 12h8m-8 4h6'],
-          ['note','指定笔记','M14 4H4v16h16V11M9 15l1-4 9-9 3 3-9 9z'],
-          ['folder','指定目录','M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10H3zM3 10h18'],
-          ['project','指定项目','M3 7h18v13H3zM8 7V4h8v3M3 12h18M11 12v2h2v-2'],
-          ['business','日程和待办','M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M9 15l2 2 4-4'],
-          ['page','当前页面','M3 4h18v16H3zM3 9h18M9 9v11'],
-          ['vault','整个知识库','M3 4h4v16H3zM8 4h4v16H8zM14 5l4-1 4 15-4 1z']
-        ])tool(title,'ref-'+id,path,()=>this.showReferences('@',id));
+        for(const [id,title] of [
+          ['current','当前文件'],['note','指定笔记'],['folder','指定目录'],['project','指定项目'],
+          ['business','日程和待办'],['page','当前页面'],['vault','整个知识库']
+        ])this.btn(menu,title,'ref-'+id,()=>this.showReferences('@',id));
         group('常用工具');
         this.btn(menu,'本地查找','lookup',()=>this.startLookup()).title='只在本机查找，不发给模型';
         this.btn(menu,'技能 ›','skills',()=>{menu.classList.remove('zai-plus-groups');zSkillMenu(this,menu,draw)});

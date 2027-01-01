@@ -15,7 +15,7 @@
   const send=async t=>{a.input.value=t;await a.send();return a.messages.at(-1)?.content};
   try{
     Date.now=()=>now;
-    a.showScopes();ok(!a.menu.querySelector('[data-zai-action=change],[data-zai-action=references],[data-zai-action=planner],[data-zai-action=intent-review]')&&a.menu.querySelector('[data-zai-action=attachment] svg'),'simplified menu');a.closeMenu();
+    a.showScopes();ok(!a.menu.querySelector('[data-zai-action=change],[data-zai-action=references],[data-zai-action=planner],[data-zai-action=intent-review]')&&a.menu.querySelector('[data-zai-action=attachment]')&&!a.menu.querySelector('svg'),'text only menu');a.closeMenu();
     const goal='结合我的 AI 学习笔记和未来两周的空闲时间，排个实践计划';
     ok(zPlannerIntent(goal,'agent',false)&&!zPlannerIntent(goal,'agent',true)&&!zNaturalSchedule(goal)&&!zNaturalSchedule('如果明天开会，之后还要加班吗？'),'planning route');
     await send('批量延期');ok(doc.querySelector('dialog.zchange[open]')&&!net,'change command');ai.cancelDialog();
