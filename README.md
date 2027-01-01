@@ -40,7 +40,9 @@
 
 日程、待办和项目管理可以在本地使用，无需注册或购买 AI 服务。小知 AI 默认关闭。启用后，提问和授权使用的资料可能发送到你配置的服务，服务商可能留存数据或收费。可选的天气、联网搜索和外部工具会连接相应服务，例如天气查询会将所选城市的坐标发送给 Open-Meteo。
 
-AI 写入建议默认关闭；打开后，小知仍只生成可编辑的预览，只有你确认后才会在授权目录中创建文件或写入计划。创建新项目要求选择已有且未排除的父目录，不覆盖现有笔记；规划、日程、待办和项目资料会先展示给你检查。新增日程和待办会关联该项目，之后可在项目看板和小知简报中继续跟进。
+点击聊天框的盾牌可选择只读、标准或完全权限，选择在本机当前库持续生效，直到你更改。标准模式下写入前会请求确认。完全权限需单独确认，允许直接执行明确的单条日常指令，不代表授权向模型发送资料。
+
+例如，在智能模式下输入「我计划做新媒体，帮我安排近一个月的项目和日程」。检查项目资料、规划、可选笔记以及最多 60 项日程和待办，确认后再创建。父目录留空表示知识库根目录，缺失的普通目录可以一并创建，不覆盖已有文件。新增日程和待办会关联该项目。
 
 ## English
 
@@ -53,7 +55,7 @@ For a Friday design review, choose your design folder as a project, schedule the
 - **Calendar and tasks:** Switch between day, week and month views. Mark tasks as important or urgent, or edit several entries directly in a table.
 - **Projects and notes:** Open notes and attachments from existing folders. Organize work by status or create your own board columns.
 - **Daily review:** Check the daily brief, overdue tasks and seven-day trends. Optionally connect your own AI provider to discuss selected material.
-- **Project setup:** Opt in to AI write proposals. Review and confirm a new project folder, project brief, plan, up to 60 calendar events and tasks, and optional notes; existing files are never overwritten.
+- **Project setup:** Review and confirm a new project folder, project brief, plan, up to 60 calendar events and tasks, and optional notes. Existing files are never overwritten.
 - **Appearance:** Choose a landscape or minimalist theme and arrange navigation to suit your routine.
 
 ### Install and open
@@ -68,7 +70,7 @@ To update manually, back up your vault, disable the plugin, replace only the thr
 
 Local planning requires no account or AI subscription. The AI assistant is off by default. When enabled, it may send prompts and authorized content to your configured provider, which may retain data or charge fees. Optional weather, web search and external tools contact their respective services. For example, forecasts send the selected city's coordinates to Open-Meteo.
 
-AI write proposals are off by default. When enabled, the assistant shows an editable preview and creates files or schedule items only after you confirm. New projects require an existing, authorized parent folder, and existing notes are never overwritten. Created tasks and events are linked to the project for later tracking in the project board and assistant brief.
+The shield in chat selects read-only, standard or full access for this vault on this device until changed. Standard mode asks before writing. Full access requires separate confirmation and can execute explicit individual commands directly. It does not grant permission to send material to a model. New project proposals still require review and confirmation. Missing ordinary parent folders can be created with the project. Its events and tasks are linked to it.
 
 ### Build from source
 
