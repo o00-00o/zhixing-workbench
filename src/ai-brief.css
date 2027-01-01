@@ -59,4 +59,7 @@
 .zxob .zhc-deck .zb-brief{margin:0}
 .zxob .zhc-focus-line{display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
 .zxob .zhc-focus-line+.zhc-focus-line{border-top:1px solid var(--background-modifier-border)}
+.zxob .zhc-time-suggestion{display:grid;min-width:0;gap:5px;padding:10px;margin:0 0 8px;border-radius:10px;background:var(--cal-wash);overflow-wrap:anywhere}
+.zxob .zhc-time-suggestion strong{color:var(--zx-control);font-size:14px}
+.zxob .zhc-slot-actions{display:flex;flex-wrap:wrap;gap:6px}
 @container(min-width:760px){.zxob .zhc-deck{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.zxob .zhc-deck>:is(.zb-brief,:last-child:nth-child(odd)){grid-column:1/-1}.zxob .zhc-unit:has(+.zb-brief:not([hidden])):first-child{grid-column:1/-1}}

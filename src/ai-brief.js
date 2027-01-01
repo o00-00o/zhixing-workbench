@@ -9,6 +9,7 @@ function zBriefSnapshot(owner,now,cards){
   const seen=new Set(),rows=[],alerts=[];
   let events=0,tasks=0,late=0,warnings=0,near=0;
   for(const item of plan.items()){
+    if(cards?.events&&item.kind==='event'&&!item.done&&item.state!=='deleted')cards.events.push(item);
     if(cards?.byId&&item.kind==='todo'&&typeof item.id==='string')cards.byId.set(item.id,item);
     const p=projects.get(item.project);
     if(item.project&&!p||item.state==='deleted'||item.state==='conflict')continue;
@@ -109,11 +110,13 @@ function zMountBrief(view){
     resetRecall();units.recall.hidden=false;
     const off=zHomeRecall(contents.recall,view);if(typeof off==='function')releaseRecall=off;recallConfig=c;
   }
+  let releaseFocus;
   function businessCards(s,now,cards){
+    releaseFocus?.();releaseFocus=null;
     for(const id of ['focus','week']){
       const target=contents[id];units[id].hidden=true;target.replaceChildren();
       if(!s||!page||page.hidden||layout.hidden.has(id))continue;
-      units[id].hidden=(id==='focus'?zHomeFocus(target,view,s,now,check,cards.byId):zHomeWeek(target,view,s,now,cards.completed))===false;
+      units[id].hidden=(id==='focus'?zHomeFocus(target,view,s,now,check,cards.byId,cards.events,off=>{releaseFocus=off}):zHomeWeek(target,view,s,now,cards.completed))===false;
     }
   }
   box.hidden=true;box.setAttribute('aria-label','本机每日简报');
@@ -170,7 +173,7 @@ function zMountBrief(view){
     // Share one plan read only within this synchronous refresh. Clicks revalidate independently.
     const cards={};
     if(page&&!page.hidden){
-      if(!layout.hidden.has('focus'))cards.byId=new Map();
+      if(!layout.hidden.has('focus')){cards.byId=new Map();cards.events=[]}
       if(!layout.hidden.has('week'))cards.completed=[];
     }
     const now=Date.now(),s=zBriefSnapshot(owner,now,cards);

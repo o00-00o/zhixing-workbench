@@ -81,7 +81,7 @@ function zInsightPanel(ai,box,close){
   function persist(rows){
     ai.app.saveLocalStorage(zInsightKey,rows);
     if(JSON.stringify(zInsightRows(ai))!==JSON.stringify(rows))throw Error('保存未确认');
-    paint();
+    paint();ai.index.syncHome?.();
   }
   function paint(){
     saved.replaceChildren();let rows;
@@ -108,6 +108,25 @@ function zInsightPanel(ai,box,close){
       },'zi-recheck');
       if(active){
         add(card,'div','',r.text);
+        if(zInsightKind(r)==='preference'&&!r.paused){
+          const options=add(card,'details','zi-schedule');
+          add(options,'summary','',`今日建议 · ${zFocusWindows[r.focusWindow]?.label||'不使用'}`);
+          add(options,'small','','选择时段即允许首页在本机核对来源，并为标题含此关键词的待办找 30 分钟。不会修改日历或调用模型。');
+          const buttons=add(options,'div','zi-controls');
+          for(const [id,label] of [['','不使用'],...Object.entries(zFocusWindows).map(([id,w])=>[id,w.label])]){
+            const choice=button(buttons,label,async()=>{
+              if(!live()||!card.isConnected)return;
+              try{
+                if(id)await proof.verify(()=>live()&&card.isConnected);
+                const list=zInsightRows(ai),index=list.findIndex(x=>JSON.stringify(x)===JSON.stringify(r));
+                if(index<0||!live()||!card.isConnected)throw Error();
+                const next={...r};if(id)next.focusWindow=id;else delete next.focusWindow;
+                list[index]=next;persist(list);centerHint.textContent=id?'已允许今日建议使用该时段，需开启每日简报和业务资料。':'不再将这条偏好用于今日建议。';
+              }catch{centerHint.textContent='无法核对偏好或来源，请重新打开。'}
+            },'zi-window');
+            choice.dataset.window=id;choice.setAttribute('aria-pressed',String((r.focusWindow||'')===id));
+          }
+        }
         const toggle=button(card,r.paused?'恢复使用':'暂停使用',async()=>{
           if(toggle.disabled||!live())return;toggle.disabled=true;
           try{
