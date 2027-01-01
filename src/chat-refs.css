@@ -14,4 +14,9 @@
 .zai-chat .zai-picker.zai-plus-groups>button[data-zai-action]{border:0;border-radius:9px;min-height:40px;justify-content:flex-start;align-items:center;margin:0;padding:6px 8px;gap:3px;text-align:start;color:var(--zc-ink);font-size:13px;line-height:1.4}
 .zai-chat .zai-picker.zai-plus-groups>button:is(:hover,:focus-visible,[aria-pressed=true]){color:var(--zc-blue);background:var(--zc-soft)}
 .zai-chat .zai-picker.zai-plus-groups>button[data-zai-action=lookup]{color:var(--zc-teal)}
-.zai-mobile.is-compact .zai-chat .zai-picker.zai-plus-groups{bottom:6px!important;max-height:calc(100% - 12px)!important}
+/* Use the transcript grid track, not the height of the entire chat sheet. */
+.zai-chat>.zai-picker:is(.zai-plus-groups,.zai-skills){
+  grid-row:2 / 3;box-sizing:border-box;min-height:0;
+  bottom:6px!important;max-height:calc(100% - 12px)!important;
+  overflow-y:auto;overscroll-behavior:contain;
+}
