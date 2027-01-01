@@ -114,6 +114,9 @@ async function zChatWeather(question,setting,signal){
     return `${name}天气预报（当地时间）\n${lines.join('\n')}\n来源：Open-Meteo · https://open-meteo.com/`;
   }catch{return '暂时无法获取 Open-Meteo 天气预报，请稍后重试。'}finally{signal?.removeEventListener('abort',cancel)}
 }
+const zPetStyles={smart:'智能切换',pro:'专业简明',warm:'温暖鼓励',play:'活泼俏皮',quiet:'安静克制'};
+const zPetLevels={important:'仅重要提醒',normal:'适度提醒',active:'更主动',silent:'不主动提醒'};
+const zPetKinds={schedule:'日程',task:'待办',project:'项目',knowledge:'知识线索',growth:'成长',daily:'日常',weather:'天气',care:'关怀'};
 function zAIConfig(input={}){
   const p=zAIPresets.find(p=>p.id===input.provider)||zAIPresets[0];
   const c={provider:p.id,baseUrl:typeof input.baseUrl==='string'?input.baseUrl:p.baseUrl,
@@ -137,6 +140,10 @@ function zAIConfig(input={}){
   if(c.semanticEnabled&&(!base||!embedding))throw Error('请检查语义检索的本机地址与向量模型 ID。');
   c.embeddingBase=base||'http://127.0.0.1:11434/v1';c.embeddingModel=embedding||'bge-m3';
   c.scenePet=input.scenePet===true;
+  c.sceneVoice=c.scenePet&&input.sceneVoice===true;
+  c.sceneStyle=Object.keys(zPetStyles).includes(input.sceneStyle)?input.sceneStyle:'smart';
+  c.sceneLevel=Object.keys(zPetLevels).includes(input.sceneLevel)?input.sceneLevel:'normal';
+  c.sceneKinds=Object.freeze(Object.keys(zPetKinds).filter(k=>input.sceneKinds===undefined||Array.isArray(input.sceneKinds)&&input.sceneKinds.includes(k)));
   c.scenePace=c.scenePet&&input.scenePace===true;
   c.sceneAI=c.scenePet&&c.enabled&&input.sceneAI===true;
   c.sceneCity=c.scenePet?zPetCity(input.sceneCity):null;

@@ -248,7 +248,7 @@ class ZAIChat{
   offer(scene){
     if(this.op)return;
     this.clearTopic();this.syncFace(scene.mood||'listen');
-    const allowed=()=>this.ai.config.enabled&&(scene.scope!=='business'||this.ai.config.allowBusiness&&this.ai.config.sceneCounts);
+    const allowed=()=>this.ai.config.enabled&&(scene.scope!=='business'||this.ai.config.allowBusiness&&this.ai.config.sceneCounts)&&(!scene.valid||scene.valid());
     if(!allowed()||!scene.text)return;
     const card=add(this.root,'section','zai-topic');this.log.after(card);
     const badge=add(card,'small','zai-quote-label','回复小知');
@@ -266,8 +266,13 @@ class ZAIChat{
     });
     close.replaceChildren();zActionIcon(close,'M6 6l12 12M18 6L6 18');
     const choices=add(card,'div','zai-topic-choices');
-    for(const [label,prompt] of (scene.choices||[]).slice(0,2))this.btn(choices,label,'scene-choice',()=>select(prompt));
-    this.topic={card,pick,close,badge,choices,selected:false,text:scene.text,allowed};this.syncTopic();
+    if(scene.visit)this.btn(choices,scene.action,'scene-visit',()=>{
+      if(this.op||this.topic?.card!==card)return;
+      if(!allowed()){this.status.textContent='话题已变化，请回到知境查看。';this.clearTopic();return}
+      this.clearTopic();scene.visit();
+    });
+    for(const [label,prompt] of (scene.choices||[]).slice(0,scene.visit?1:2))this.btn(choices,label,'scene-choice',()=>select(prompt));
+    this.topic={card,pick,close,badge,choices,selected:false,text:scene.text,allowed,voice:scene.valid&&!this.input.value.trim()&&!this.manualScope&&!this.context.localLookup,handled:scene.handled};this.syncTopic();
   }
   open(context={}){
     if(context.freshDay&&this.ai.config.enabled&&!this.op&&!this.input.value.trim()&&(!this.messages.length||this.id&&this.ai.config.history)){
@@ -338,7 +343,9 @@ class ZAIChat{
     input.oncompositionend=e=>{if(/^[＠@／/]$/.test(e.data))input.oninput({data:e.data})};
     this.placeholder=input.placeholder;this.topic=null;
     input.oninput=e=>{
-      if(this.op)return;this.syncFace(input.value.trim()?zChatMood(input.value):'listen');this.syncTopic();
+      if(this.op)return;
+      if(this.topic?.voice&&!this.topic.selected&&input.value.trim()&&!/^[＠@／/]/.test(input.value.trim()))this.topic.selected=true;
+      this.syncFace(input.value.trim()?zChatMood(input.value):'listen');this.syncTopic();
       if(e?.isComposing||e?.inputType&& !['insertText','insertCompositionText'].includes(e.inputType))return;
       const pos=input.selectionStart,head=input.value.slice(0,pos),char=head.slice(-1);
       if(!/[@＠/／]/.test(char)||pos!==input.selectionEnd||e?.data&&e.data!==char)return;
@@ -739,6 +746,7 @@ class ZAIChat{
     this.busy(true);this.syncFace(zChatMood(text)==='concerned'?'concerned':'thinking');this.status.textContent='正在本机准备…';
     try{
       const quoted=retry?text.startsWith('小知刚才说：「'):!!this.topic?.selected;
+      const voice=!retry&&quoted&&this.topic?.handled?this.topic:null;
       if(!retry&&!quoted&&!signal.aborted&&await zAssistantTurn(this,text,signal)){
         if(signal.aborted||this.closed)return;
         answered=true;if(!compact)input.value='';this.status.textContent='';this.draw();return;
@@ -750,6 +758,7 @@ class ZAIChat{
       if(signal.aborted)return;
       if(!await this.ai.approveDirect(draft,signal)){if(!signal.aborted)this.status.textContent='已取消，未发送';return}
       if(signal.aborted)return;
+      if(voice&&(voice!==this.topic||!voice.allowed()))throw Error('话题已变化，未发送。请核对后重试。');
       // Render outside messages: neither the question nor the report belongs in later context.
       if(lookup){
         const result=await this.ai.send(draft,{signal});if(signal.aborted)return;
@@ -796,6 +805,7 @@ class ZAIChat{
       if(skill){route.skill=skill.name;result.steps=[...skill.steps,...(result.steps||[])]}
       if(recall?.labels.length)result.memoryLabels=recall.labels;
       const readingOffset=stream.position();
+      voice?.handled();
       this.messages=[...past,{role:'user',content:text,...route},{role:'assistant',...result,...route}].slice(-40);answered=true;this.clearTopic();if(!compact&&!retry)input.value='';this.status.textContent='';this.draw(false,readingOffset);
       if(this.ai.config.history){this.id=this.ai.store.save(this.id,this.messages.filter(m=>!zLocalEvents.has(m)));this.ai.selectChat(this.id)}
     }catch(e){if(!signal.aborted){this.status.textContent=e.message||'请求失败，请检查配置。';this.draw();this.syncFace('concerned')}}

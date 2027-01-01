@@ -1,6 +1,8 @@
 // Watch only future events in the selected folder. Never retain note text or clues.
 function zInsightWatch(ai,dir,changed){
   const {vault}=ai.app,config=ai.config;
+  const notify=changed;
+  changed=()=>{notify();if(ai.config.sceneVoice)zQueueScenePaint(ai)};
   if(typeof dir!=='string'||dir.split('/').some(s=>!s||s==='.'||s==='..'))throw Error('请选择非根目录。');
   const root=vault.getAbstractFileByPath(dir),refs=[],pending=new Map(),items=new Map();
   let active=false,busy=false;

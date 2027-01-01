@@ -31,7 +31,8 @@ def expand(text):
     return text
 payload={name:(src/name).read_bytes() for name in ['main.js','manifest.json']}
 for module in ['ai-clues','ai-checkpoints','ai-linked','ai-evidence','ai-synthesis','ai-watch','ai-insights','ai-event-intent','ai-auto-event',
-               'ai-life','ai-adjust','ai-combo','ai-reslot','ai-intent-review','ai-day-guide']:
+               'ai-life','ai-adjust','ai-combo','ai-reslot','ai-intent-review','ai-day-guide',
+               'scene-candidates','scene-policy','scene-feedback']:
     payload['main.js']+=b'\n'+(src/(module+'.js')).read_bytes()
 for name in ['calendar-page.js','todo-page.js','ical.js','plan.js','ledger.js','ledger-store.js','records.js','reconcile.js','record-store.js','tables.js','data-center.js','planner.js','organize.js','layout.js','preferences.js','project-panel.js','templates.js','ai-provider.js','ai-index.js','ai-store.js','ai-actions.js','ai-tools.js','ai-agent.js','ai-chat.js','ai-settings.js','ai-core.js','scene.js']:
     payload['main.js']+=b'\n'+(src/name).read_bytes()
@@ -41,6 +42,7 @@ payload['styles.css']=expand((src/'styles.css').read_text()).encode()
 for name in ['planner.css','organize.css','projects.css','layout.css','tables.css','data-center.css','templates.css','preferences.css','theme-controls.css','ai-core.css','ai-actions.css','ai-settings.css','ai-chat.css','scene.css','pages.css','calendar-page.css','todo-page.css']:
     payload['styles.css']+=b'\n'+expand((src/name).read_text()).encode()
 payload['styles.css']+=b'\n'+(src/'ai-brief.css').read_bytes()
+payload['styles.css']+=b'\n'+(src/'scene-feedback.css').read_bytes()
 payload['styles.css']+=b'\n'+(src/'minimal.css').read_bytes()
 payload['styles.css']+=b'\n'+(src/'sidebar.css').read_bytes()
 for name in ['home-focus.js','home-recall.js','change-store.js','file-extract.js','health-check.js','health-backup.js','health-guard.js','health-auto.js']:

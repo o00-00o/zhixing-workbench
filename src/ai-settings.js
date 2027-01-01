@@ -167,6 +167,7 @@ function zAIOpenSettings(ai){
   function config(){
     return {enabled:enabled.checked,provider:provider.value,baseUrl:url.value.trim(),model:model.value.trim(),stream:stream.checked,
       scenePet:c.scenePet,scenePace:c.scenePace,sceneCity:c.sceneCity,sceneAI:c.sceneAI&&enabled.checked&&provider.value===c.provider&&url.value.trim()===c.baseUrl&&model.value.trim()===c.model,
+      sceneVoice:c.sceneVoice,sceneStyle:c.sceneStyle,sceneLevel:c.sceneLevel,sceneKinds:c.sceneKinds,
       allowVault:vault.checked,allowBusiness:business.checked,allowWrites:writes.checked,allowWeb:web.checked,webModeVersion:2,webProvider:service.value,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
       autoEvent:autoEvent.checked,autoTodo:autoTodo.checked,autoQuick:autoQuick.checked,dayGuide:guide.checked,
       briefEnabled:briefOn.checked,briefHour:hour.valueAsNumber,reminderMinutes:lead.valueAsNumber,staleDays:stale.valueAsNumber,
@@ -320,6 +321,24 @@ function zOpenPetSettings(ai,doc){
   const local=toggle(card,'开启本地陪伴',c.scenePet);
   add(card,'small','','约每 15 分钟换一句，配合时段切换表情和小道具。不用模型，不访问笔记。关闭陪伴会清除城市和下面的授权。');
   const pet=add(body,'section','zx-pref-card');
+  const voice=toggle(pet,'开启小知主动表达',c.sceneVoice);
+  const options=add(pet,'div','zais-scene-options');
+  voice.onchange=()=>{options.hidden=!voice.checked};voice.onchange();
+  function choice(label,values,current){
+    const select=field(options,label,'','select');
+    for(const [key,text] of Object.entries(values))add(select,'option','',text).value=key;
+    select.value=current;return select;
+  }
+  const style=choice('表达风格',zPetStyles,c.sceneStyle),level=choice('主动程度',zPetLevels,c.sceneLevel);
+  add(options,'small','','知境每次只说一句，22:00–07:00（北京时间）安静陪伴。长按或右键可稍后再看、今天跳过或暂停同类话题三天。独立日程闹钟不受影响。');
+  add(options,'h3','zx-pref-heading','提醒内容');
+  add(options,'small','','勾选只决定显示范围，不会新增授权。业务提醒需在小知设置中启用小知、允许读取业务数据，并开启首页事项数量和到时气泡。知识提醒仅使用已授权的观察线索。');
+  const kinds=Object.entries(zPetKinds).map(([key,text])=>[key,toggle(options,text,c.sceneKinds.includes(key))]);
+  button(options,'重置提醒反馈',()=>{
+    zSceneReset(ai);
+    for(const scene of ai.scenes)scene.paint();
+    report('已重置提醒反馈，立即生效。');
+  });
   const pace=toggle(pet,'仅在本机感知忙闲',c.scenePace);
   add(pet,'small','','根据已加载的独立待办和日程调整语气，不读笔记正文，不显示具体事项，也不发给模型。');
   const foot=add(box,'footer'),notice=add(foot,'div');notice.setAttribute('role','status');
@@ -354,7 +373,8 @@ function zOpenPetSettings(ai,doc){
     if(c!==ai.config)return report('配置已更新，请关闭后重新打开。',true);
     save.disabled=true;
     try{
-      await ai.configure({...c,scenePet:local.checked,scenePace:pace.checked,sceneCity:weather.checked?results[+city.value]:null,sceneAI:words.checked});
+      await ai.configure({...c,scenePet:local.checked,scenePace:pace.checked,sceneCity:weather.checked?results[+city.value]:null,sceneAI:words.checked,
+        sceneVoice:voice.checked,sceneStyle:style.value,sceneLevel:level.value,sceneKinds:kinds.filter(([,el])=>el.checked).map(([key])=>key)});
       box.close();new Notice('已保存本机陪伴设置。');
     }catch{save.disabled=false;report('保存失败，请检查本机存储。',true)}
   },'mod-cta');

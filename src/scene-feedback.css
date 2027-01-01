@@ -1,0 +1,30 @@
+.zxob .zh-hero .zh-scene-hit{-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
+.zxob .zh-hero dialog.zh-scene-feedback{
+  --feedback-accent:var(--pet-day,#148c79);
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(330px,92vw);height:fit-content;
+  max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;padding:16px;
+  background:var(--background-primary,#fff);color:var(--text-normal,#242829);font:normal 15px/1.5 var(--font-interface,system-ui);
+  text-align:left;text-shadow:none;letter-spacing:normal;border:1px solid var(--background-modifier-border,#8884);
+  border-radius:18px;box-shadow:0 15px 55px #0003
+}
+.theme-dark .zxob .zh-hero dialog.zh-scene-feedback{--feedback-accent:var(--pet-night,#70e3c2);background:var(--background-primary,#212326);color:var(--text-normal,#eee)}
+.zxob .zh-hero dialog.zh-scene-feedback[open]{display:grid;gap:6px}
+.zh-scene-feedback::backdrop{background:#10172266}
+.zh-scene-feedback .zh-feedback-topic{margin:4px 4px 10px;padding-inline-start:10px;border-inline-start:3px solid var(--feedback-accent);overflow-wrap:anywhere;white-space:normal;font-weight:600}
+.zxob .zh-hero dialog.zh-scene-feedback button.zh-feedback-choice{
+  display:flex;align-items:center;justify-content:center;position:static;width:100%;height:auto;min-height:44px;padding:9px;
+  font:inherit;color:inherit;border:0;border-radius:10px;box-shadow:none;cursor:pointer;white-space:normal;
+  background:color-mix(in srgb,var(--feedback-accent) 9%,transparent)
+}
+.zxob .zh-hero dialog.zh-scene-feedback button.zh-feedback-choice[data-action=cancel]{background:transparent;color:var(--text-muted,inherit)}
+.zxob .zh-hero dialog.zh-scene-feedback button.zh-feedback-choice:is(:hover,:focus-visible){background:color-mix(in srgb,var(--feedback-accent) 17%,transparent)}
+.zxob .zh-hero dialog.zh-scene-feedback button.zh-feedback-choice:focus-visible{outline:2px solid var(--feedback-accent);outline-offset:-2px}
+.zh-pet-dialog .zais-scene-options:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.zh-pet-dialog .zais-scene-options>:not(.zais-toggle){grid-column:1/-1;min-width:0}
+.zh-pet-dialog .zais-scene-options .zais-toggle{margin:0;min-height:36px}
+@media(prefers-reduced-motion:no-preference){
+  .zxob .zh-scene-message .zh-buddy[data-mood=curious]{animation:zh-look-over 7s ease-in-out infinite}
+  .zxob .zh-scene-message .zh-buddy[data-mood=concerned]{animation:zh-soft-peek 9s ease-in-out infinite}
+  @keyframes zh-look-over{0%,55%,100%{transform:none}72%{transform:rotate(-7deg) translateY(-2px)}}
+  @keyframes zh-soft-peek{0%,72%,100%{transform:none}82%{transform:translate(2px,-3px)}}
+}

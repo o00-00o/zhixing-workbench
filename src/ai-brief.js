@@ -209,6 +209,7 @@ function zMountBrief(view){
     if(JSON.stringify(next)!==JSON.stringify(memory)){
       memory=next;
       if(!temporary)try{owner.app.saveLocalStorage(key,next)}catch{temporary=true}
+      if(owner.ai.config.sceneVoice)zQueueScenePaint(owner.ai);
     }
     empty.hidden=true;box.hidden=false;body.hidden=!expanded;toggle.setAttribute('aria-expanded',String(expanded));
     const status=ignored?'今日已忽略':until>now?chinaStamp(until).slice(11)+' 再提醒':s.quiet?'安静时段':s.near?`${s.near} 项临近`:'';

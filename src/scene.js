@@ -61,7 +61,7 @@ const zSceneSlots=[
   [23,'listen','晚上好，今天过得怎么样？','有想留给明天的事吗？','想聊点工作以外的事吗？','今晚，想记住哪个瞬间？'],
   [24,'drowsy','夜深了，明天再忙也不迟。','今晚就先到这里吧。','还有什么放不下的事吗？','我在呢，慢慢说。']
 ];
-function zSceneBase(owner,now,turn){
+function zSceneBase(owner,now,turn,casual=false){
   const o=owner.options,stamp=chinaStamp(now),day=stamp.slice(0,10),hour=Number(stamp.slice(11,13));
   const index=zSceneSlots.findIndex(slot=>hour<slot[0]),slot=zSceneSlots[index];
   const date=new Date(day),weekday=date.getUTCDay(),seed=Math.floor(date.getTime()/86400000);
@@ -69,7 +69,7 @@ function zSceneBase(owner,now,turn){
   if(o.sceneQuiet||!o.sceneWords)return {...base,mood:o.sceneQuiet?'still':slot[1]};
   const cfg=owner.ai.config;
   const counts=cfg.enabled&&cfg.allowBusiness&&cfg.sceneCounts;
-  if((counts||cfg.scenePace)&&hour>=6&&hour<23){
+  if(!casual&&(counts||cfg.scenePace)&&hour>=6&&hour<23){
     let events=0,due=0,done=0;
     for(const item of owner.plan.items()){
       if(['deleted','conflict'].includes(item.state)||item.project&&!owner.ai.index.allowed(item.project+'/示例.md'))continue;
@@ -252,6 +252,96 @@ function zTintBuddy(svg,peek=false){
   }else body.setAttribute('fill',`url(#${id}) currentColor`);
   for(const cx of [27,73])make(svg,'ellipse',{class:'zh-pet-blush',cx,cy:34,rx:5.4,ry:3.3});
 }
+// Reconcile changes after the current plan notification, including changes in other panes.
+function zQueueScenePaint(ai){
+  if(ai.scenePaintQueued||ai.closed)return;
+  ai.scenePaintQueued=true;
+  queueMicrotask(()=>{
+    ai.scenePaintQueued=false;if(ai.closed)return;
+    for(const scene of ai.scenes)scene.paint();
+    for(const chat of ai.panels)if(chat.topic?.voice&&!chat.topic.selected&&!chat.topic.allowed())chat.clearTopic();
+  });
+}
+function zVoiceAwake(owner,now){
+  const {config:c}=owner.ai,hour=Number(chinaStamp(now).slice(11,13));
+  return c.sceneVoice&&c.scenePet&&c.sceneLevel!=='silent'&&hour>=7&&hour<22&&!owner.options.sceneQuiet&&owner.options.sceneWords;
+}
+function zVoicePool(owner,now){
+  const {ai}=owner,c=ai.config;
+  if(!zVoiceAwake(owner,now))return [];
+  const items=zSceneCandidates(owner,now);
+  let brief;
+  if(c.briefEnabled)try{brief=owner.app.loadLocalStorage('zhixing-brief-v1')}catch{/* No shared brief state. */}
+  const today=chinaStamp(now).slice(0,10);
+  return items.filter(item=>{
+    if(!c.sceneKinds.includes(item.kind))return false;
+    if(item.scope!=='business'||brief?.day!==today)return true;
+    if(brief.ignored||brief.until>now)return false;
+    if(item.target&&!item.id.startsWith('conflict:')&&Array.isArray(brief.seen)&&brief.seen.includes(item.target.id+':'+item.target.time))return false;
+    return true;
+  });
+}
+function zVoiceMessage(owner,visible){
+  const {ai}=owner,c=ai.config,now=Date.now(),stamp=chinaStamp(now);
+  const idle={text:'',mood:'still',scope:'none',choices:[],quiet:true};
+  if(!visible||!zVoiceAwake(owner,now))return idle;
+  const items=zVoicePool(owner,now);
+  const primary=zScenePick(ai,items,now);
+  if(primary)return primary;
+  items.length=0;
+  const casual=c.sceneLevel!=='important'&&c.sceneStyle!=='quiet';
+  if(casual){
+    const available=kind=>c.sceneKinds.includes(kind)&&!zSceneSuppressed(ai,{id:'category',kind},now);
+    const care=available('care'),weather=available('weather')&&c.sceneCity;
+    const turn=Math.floor(now/900000),hour=Number(stamp.slice(11,13));
+    if(care||weather){
+      const feed=ai.pet??=new ZPetFeed(ai);
+      if(weather&&!feed.weatherOp&&now>=feed.nextSky){feed.sky='';feed.weather(c.sceneCity)}
+      const sky=weather&&now<feed.nextSky&&feed.sky;
+      if(sky&&zPetWeather[sky]&&!(sky==='sun'&&(hour<6||hour>=19))){
+        items.push({id:`sky:${stamp.slice(0,10)}:${sky}`,priority:5,kind:'weather',scope:'none',mood:'smile',prop:sky==='cloud'?'cup':sky==='fog'?'':sky,text:zPetWeather[sky][Math.floor(turn/3)%3],choices:[['出门准备','这种天气出门要注意什么？']]});
+      }
+      if(care){
+        const period=['深夜','清晨','上午','午间','下午','傍晚','晚上','深夜'][zSceneSlots.findIndex(slot=>hour<slot[0])];
+        const msg=zSceneBase(owner,now,turn,true);
+        if(c.sceneAI&&!feed.weatherOp&&!feed.modelOp&&now>=feed.nextAI)feed.generate(c,period);
+        if(c.sceneAI&&feed.context===period&&now<feed.nextAI&&feed.lines.length){
+          msg.text=feed.lines[Math.floor(turn/2)%feed.lines.length];msg.choices=[['接着说','围绕这个话题，举个例子吧。']];
+        }else if(c.sceneStyle==='pro')msg.text='要一起理理接下来的安排吗？';
+        else if(c.sceneStyle==='play')msg.text=['我在山里等你，聊两句？','伸个懒腰，再出发？','来，跟小绸眨眨眼。'][turn%3];
+        else if(c.sceneStyle==='warm')msg.text=['慢慢来，先做一件就好。','想歇会儿，还是一起想想？','我在这儿，想聊就来。'][turn%3];
+        items.push({...msg,kind:'care',priority:5,id:`care:${stamp.slice(0,10)}:${period}`,prop:msg.mood==='rest'?'cup':''});
+      }
+    }
+  }
+  return zScenePick(ai,items,now)||idle;
+}
+function zVoiceOffer(scene,item){
+  const {owner}=scene.view,{ai}=owner,c=ai.config,until=Date.now()+10*60000;
+  const valid=()=>{
+    const now=Date.now();
+    if(ai.closed||c!==ai.config||!ai.scenes.has(scene)||!zVoiceAwake(owner,now)||now>=until||!c.sceneKinds.includes(item.kind))return false;
+    if(zSceneSuppressed(ai,item,now))return false;
+    if(item.priority===5)return true;
+    return zVoicePool(owner,now).some(row=>row.kind===item.kind&&row.id===item.id&&row.target?.id===item.target?.id);
+  };
+  const handled=()=>{if(ai.config===c){zSceneReact(ai,item,'handled',Date.now());zQueueScenePaint(ai)}};
+  const offer={text:item.text,scope:item.scope,mood:item.mood,choices:item.choices,valid,handled};
+  if(item.target||item.kind==='knowledge'||(item.kind==='daily'||item.kind==='project')&&c.briefEnabled){
+    offer.action=item.kind==='knowledge'?'核对线索':item.target?.name==='event'?'查看日程':item.target?'查看待办':'今日建议';
+    offer.visit=()=>{
+      if(!valid())return;
+      if(item.kind==='knowledge')ai.editMemory();
+      else if(item.target){
+        const row=owner.plan.items().find(r=>r.id===item.target.id&&r.kind===item.target.name&&!r.done&&!['deleted','conflict'].includes(r.state));
+        if(!row)return;
+        ai.sheet?.close();owner.manage(item.target.time.slice(0,10),'','',row.id);
+      }else{ai.sheet?.close();scene.view.showAssistant()}
+      handled();
+    };
+  }
+  return offer;
+}
 class ZScene{
   constructor(view,hero){
     this.view=view;this.hero=hero;
@@ -267,8 +357,15 @@ class ZScene{
         this.line.textContent=reply;zBuddyMood(this.face,this.taps%2?'joy':'curious');
         this.hit.setAttribute('aria-label',reply+' · 碰碰小知');return;
       }
-      const {text,scope,choices,mood}=this.message;view.owner.ai.openChat({fullScreen:true,scene:text?{text,scope,choices,mood}:undefined})};
+      const {text,scope,choices,mood,id}=this.message;
+      const offer=id?zVoiceOffer(this,this.message):text?{text,scope,choices,mood}:undefined;
+      if(offer?.valid&&!offer.valid()){this.paint();return}
+      view.owner.ai.openChat({fullScreen:true,scene:offer})};
     this.hit=button(hero,'',open,'zh-scene-hit');hero.onclick=e=>{if(e.target===hero)open()};
+    this.unbindFeedback=zBindSceneFeedback(this,()=>!this.folded&&this.message?.id?this.message:null,(item,action)=>{
+      if(item.id!==this.message?.id||!view.owner.ai.config.sceneVoice)return;
+      zSceneReact(view.owner.ai,item,action,Date.now());zQueueScenePaint(view.owner.ai);
+    });
     this.compact=add(hero,'div','zh-mini-date');
     this.monthDay=add(this.compact,'span');this.weekday=add(this.compact,'span');
     this.toggle=button(hero,'',()=>this.toggleFold(),'zh-scene-toggle');
@@ -304,27 +401,31 @@ class ZScene{
   }
   paint(){
     const owner=this.view.owner,{ai,options:o}=owner;if(ai.closed||!ai.scenes.has(this))return;
-    if(![...ai.scenes].some(s=>!s.folded&&s.visible&&s.hero.isConnected&&!s.hero.ownerDocument.hidden&&!s.view.owner.options.sceneQuiet&&s.view.owner.options.sceneWords)){
+    if((ai.config.sceneVoice&&!zVoiceAwake(owner,Date.now()))||![...ai.scenes].some(s=>!s.folded&&s.visible&&s.hero.isConnected&&!s.hero.ownerDocument.hidden&&!s.view.owner.options.sceneQuiet&&s.view.owner.options.sceneWords)){
       ai.pet?.modelOp?.abort();ai.pet?.weatherOp?.abort();
     }
     if(this.folded){
+      this.message=null;this.line.textContent='';
       const now=new Date(),zone={timeZone:'Asia/Shanghai'};
       this.monthDay.textContent=now.toLocaleDateString('zh-CN',{...zone,month:'long',day:'numeric'});
       this.weekday.textContent=now.toLocaleDateString('zh-CN',{...zone,weekday:'long'});return;
     }
     const active=!o.sceneQuiet&&o.sceneWords&&(ai.config.sceneCity||ai.config.sceneAI);
     const visible=this.visible&&!this.hero.ownerDocument.hidden&&this.hero.isConnected;
-    const msg=this.message=active?(ai.pet??=new ZPetFeed(ai)).message(owner,visible):zSceneMessage(owner);
+    const msg=this.message=ai.config.sceneVoice?zVoiceMessage(owner,visible):active?(ai.pet??=new ZPetFeed(ai)).message(owner,visible):zSceneMessage(owner);
     this.hero.dataset.mood=msg.mood;
     this.line.textContent=msg.text;this.line.hidden=!msg.text;
-    this.invite.hidden=o.sceneQuiet;this.messageRow.hidden=o.sceneQuiet;this.face.style.display=o.sceneFace?'':'none';
+    this.invite.hidden=o.sceneQuiet||!!msg.quiet;this.messageRow.hidden=o.sceneQuiet;this.face.style.display=o.sceneFace?'':'none';
     zBuddyMood(this.face,msg.mood);zPetProp(this.face,msg.prop);
     this.caption.textContent=(msg.scope==='business'?(msg.mood==='joy'?'一起回顾一下':'看看今天的安排'):'聊一聊')+'  ›';
     this.localPlay=ai.config.scenePet&&!ai.config.enabled&&!o.sceneQuiet&&!!msg.text;
     if(this.localPlay)this.caption.textContent='碰一碰  ›';
+    else if(msg.caption)this.caption.textContent=msg.caption+'  ›';
+    this.hit.title=msg.id?'点击接着聊 · 长按或右键调整话题':'';
     this.hit.setAttribute('aria-label',[msg.text,this.localPlay?'碰碰小知':'打开小知对话'].filter(Boolean).join(' · '));
   }
   dispose(){
+    this.unbindFeedback?.();this.hero.onclick=null;
     this.motion?.cancel();
     this.observer?.disconnect();this.hero.ownerDocument.removeEventListener('visibilitychange',this.visibility);
     const ai=this.view.owner.ai;ai.scenes.delete(this);if(!ai.scenes.size){ai.pet?.weatherOp?.abort();ai.pet?.modelOp?.abort()}
