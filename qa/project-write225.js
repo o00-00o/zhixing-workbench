@@ -20,15 +20,18 @@
   const bad=[{...proposal,name:'../坏项目'},{...proposal,notes:[{path:'../坏.md',content:'x'}]},{...proposal,items:Array.from({length:61},(_,i)=>({kind:'todo',title:'任务 '+i,date:'',time:''}))}];for(const value of bad){render(value);ok(!host.querySelector('.zai-action'),'reject '+JSON.stringify(value).slice(0,60))}
   for(const [value,field,reason] of [
     [{...proposal,parent:'排除',name:'排除项目'},'父目录「排除」','排除范围'],
-    [{...proposal,name:'受保护路径',notes:[{path:'密钥/私钥.md',content:'x'}]},'项目内笔记路径「Projects/受保护路径/密钥」','关键词「密钥」'],
-    [{...proposal,name:'运营备份'},'项目文件夹名称「Projects/运营备份」','关键词「备份」'],
-    [{...proposal,name:'新媒体运营',notes:[{path:'选题/脚本模板.md',content:'x'}]},'项目内笔记路径「Projects/新媒体运营/选题/脚本模板.md」','关键词「模板」']
+    [{...proposal,parent:'知行/AI助手',name:'内部目录'},'父目录「知行/AI助手」','内部目录']
   ]){
     const before=[folders.size,docs.size,plugin.plan.items().length].join();
     render(value);card=host.querySelector('.zai-action');ok(card,'show path for review');card.querySelector('.zai-preview').click();dialog=card.querySelector('.zai-project-write');await dialog.querySelector('.zai-buttons .mod-cta').onclick();
     const error=dialog.querySelector('[role=status]').textContent;
     ok(error.includes(field)&&error.includes(reason)&&before===[folders.size,docs.size,plugin.plan.items().length].join(),'scope rejected '+error);
   }
+  const named={...proposal,parent:'Projects/Templates',name:'运营备份',notes:[{path:'选题/脚本模板.md',content:'脚本提纲'}],items:[{...proposal.items[0],time:'16:00–17:00'},proposal.items[1]]};
+  render(named);card=host.querySelector('.zai-action');card.querySelector('.zai-preview').click();dialog=card.querySelector('.zai-project-write');await dialog.querySelector('.zai-buttons .mod-cta').onclick();
+  const namedRoot=named.parent+'/'+named.name,namedFile=namedRoot+'/'+named.notes[0].path;
+  ok(writeContents.get(namedFile)?.includes('脚本提纲')&&plugin.plan.items().filter(x=>x.project===namedRoot).length===2,'keyword write '+card.textContent);
+  ok(!ai.index.allowed(namedFile)&&!ai.index.allowed('密钥/私钥.md')&&!ai.index.allowed('选题/脚本模板.md'),'index permissions unchanged');
   const conflict={...proposal,name:'冲突项目',items:[{kind:'event',title:'时间段一',date:future,time:'11:00–12:00'},{kind:'event',title:'时间段二',date:future,time:'11:30–12:30'}]};render(conflict);card=host.querySelector('.zai-action');card.querySelector('.zai-preview').click();dialog=card.querySelector('.zai-project-write');await dialog.querySelector('.zai-buttons .mod-cta').onclick();ok(dialog.querySelector('[role=status]').textContent.includes('冲突事项')&&!app.vault.getAbstractFileByPath(parent+'/'+conflict.name),'preflight calendar conflict');
   const single={kind:'note',mode:'create',path:parent+'/写入回归.md',content:'新建测试'};render(single);card=host.querySelector('.zai-action');card.querySelector('.zai-preview').click();dialog=card.querySelector('.zai-edit');await dialog.querySelector('.mod-cta').onclick();ok(writeContents.get(single.path).includes('新建测试'),'single note confirmed');await ai.configure({...ai.config,allowWrites:false});render({...single,path:parent+'/权限关闭.md'});ok(!host.querySelector('.zai-action'),'note opt-in gate');host.remove();return {cancel:true,created:3,registered:true,scheduleTodo:true,singleNote:true,collision:true,partialFailure:true,conflict:true,rejected:bad.length};
 })()

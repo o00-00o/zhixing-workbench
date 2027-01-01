@@ -196,9 +196,8 @@ class ZAIActions {
     const check=()=>{
       zAssert(!ai.closed&&ai.config===config&&owner.app.vault===vault&&this.canPropose('project',true),'写入权限或知识库已变化，请重新预览。');
       for(const path of paths){
-        const blocked=[path,fold(path)].find(p=>!ai.index.allowed(p)||zIsLedgerPath(p,owner));
-        if(!blocked)continue;
-        const reason=ai.index.blockReason?.(blocked)||'属于受保护路径';
+        const reason=ai.index.projectCreateReason(path)||ai.index.projectCreateReason(fold(path));
+        if(!reason)continue;
         const field=root.startsWith(path+'/')?'父目录':path===root?'项目文件夹名称':'项目内笔记路径';
         const advice=field==='父目录'?'请改选普通目录，或留空放在知识库根目录。':field==='项目文件夹名称'?'请检查项目名，选择不受保护的普通项目。':'请检查该笔记的相对路径，或移除这篇附加笔记后再确认。';
         throw Error(`${field}「${path}」${reason}。${advice}`);
@@ -292,7 +291,8 @@ class ZAIActions {
         zAccessRecord(this.ai,'project');
         if(inputs.length){
           if(config!==this.ai.config||!this.writeEnabled()||!this.noteEnabled()||!this.enabled())throw Error('项目和资料已保存；授权已变化，日程和待办未保存。');
-          const errors=zBatchInspect(this.ai,inputs);if(errors.some(Boolean))throw Error('项目文件已创建；事项校验未通过，因此没有写入日程和待办：'+errors.filter(Boolean).slice(0,5).join('；'));
+          zAssert(this.owner.options.projects.includes(root),'项目登记未完成，日程和待办未保存。');
+          const errors=zBatchInspect(this.ai,inputs,root);if(errors.some(Boolean))throw Error('项目文件已创建；事项校验未通过，因此没有写入日程和待办：'+errors.filter(Boolean).slice(0,5).join('；'));
           const planStore=this.owner.plan.store,revision=planStore.revision,base=planStore.rows;this.owner.plan.guard();
           const created=inputs.map(({draft,calendar:key,project},index)=>this.owner.plan.prepare({...draft,calendar:key,project,order:base.length+index}).row);
           if(planStore.revision!==revision)throw Error('项目文件已创建；计划在保存前发生变化，事项未写入。');

@@ -31,7 +31,7 @@ function zBatchInspect(ai,inputs,newProject=''){
   const now=chinaStamp(Date.now());
   for(const {draft,project,calendar} of inputs){
     let reason='';const event=draft.kind==='event';
-    if(!zBatchProject(ai,project)&&!(project===newProject&&ai.index.allowed(project)&&ai.index.allowed(project+'/项目资料.md')))reason='项目不可用';
+    if(!zBatchProject(ai,project)&&!(newProject&&project===newProject&&!ai.index.projectCreateReason(project)&&!ai.index.projectCreateReason(project+'/项目资料.md')))reason='项目不可用';
     else if(!ai.actions.valid(draft))reason='请检查标题（1–180 字）、日期及起止时间';
     else if(event&&(!zEventCategories(ai.owner.plan.config).some(c=>c.id===calendar)||draft.start.slice(0,10)!==draft.end.slice(0,10)||draft.start<=now))reason='请选择有效分类和未来的同日时段';
     else if(!event&&draft.due&&draft.due<now.slice(0,10))reason='截止日期已过，请调整或清空';
