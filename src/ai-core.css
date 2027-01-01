@@ -27,6 +27,13 @@ dialog.zai-confirm.zai-memory{max-height:85dvh;overflow:auto;width:min(430px,92v
 .zai-insights .zi-group summary{cursor:pointer;padding:8px 0;font-weight:600}
 .zai-insights .zi-group .zi-card{margin-bottom:8px}
 .zai-memory .zai-insights [hidden]{display:none!important}
+.zai-memory .zi-center{grid-column:1/-1;min-width:0;padding:9px;border:1px solid var(--background-modifier-border);border-radius:10px}
+.zai-memory .zi-summary{cursor:pointer;line-height:1.65;overflow-wrap:anywhere}
+.zai-memory .zi-center .zi-controls{margin-block:8px}
+.zai-memory .zi-center [aria-pressed=true]{font-weight:600;color:var(--zx-control);box-shadow:inset 0 0 0 1px currentColor}
+.zai-memory .zi-center .zi-list{margin-top:6px}
+.zai-memory .zai-insights .zi-opt{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.zai-memory .zai-insights .zi-opt input{width:18px;height:18px;flex:none}
 svg.zh-buddy,svg.zh-silk{display:block;flex:none;width:24px;height:24px;pointer-events:none}
 .zxob .zh-actions button.zai-entry svg.zh-silk{color:inherit;width:19px;height:19px}
 .zai-chat .zai-brand strong{display:flex;align-items:center;gap:4px;white-space:nowrap}
