@@ -505,7 +505,8 @@ class ZAIChat{
         if(this.ai.config.linkEnabled)this.btn(menu,'智能联动','link',()=>{this.closeMenu();zMcpPanel(this.ai,true)});
         group('设置与记忆');
         this.btn(menu,'小知设置','settings',()=>{this.closeMenu();this.ai.openSettings()});
-        this.btn(menu,'记忆与偏好','manage-memory',()=>{this.closeMenu();this.ai.editMemory(this.context.scope==='project'?this.context.path:'')});
+        const pendingNotes=this.ai.noteWatch?.list().length||0;
+        this.btn(menu,'记忆与偏好'+(pendingNotes?` · ${pendingNotes} 篇新线索`:''),'manage-memory',()=>{this.closeMenu();this.ai.editMemory(this.context.scope==='project'?this.context.path:'')});
       menu.scrollTop=0;menu.querySelector('button').focus({preventScroll:true});
     };
     draw();

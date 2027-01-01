@@ -170,7 +170,7 @@ class ZAIIndex{
   clearSemantic(){if(this.owner.ai&&typeof zClearSemantic==='function')zClearSemantic(this.owner.ai)}
   clear(){this.epoch++;this.clearSemantic();this.docs.clear();this.chars=0;this.partial=false}
   syncHome(){for(const scene of this.owner.ai?.scenes||[])scene.view?.brief?.check()}
-  pause(){this.paused=true;this.epoch++;this.clearSemantic();this.syncHome()}
+  pause(){this.paused=true;this.owner.ai?.noteWatch?.stop();this.epoch++;this.clearSemantic();this.syncHome()}
   resume(){this.paused=false;this.syncHome()}
   dispose(){
     this.closed=true;this.clear();

@@ -57,6 +57,8 @@ function zInsightRecall(ai,query){
   }
   return {text:matches.map(({r})=>`【${zInsightKinds[zInsightKind(r)]}】${r.text}`).join('\n'),valid,verify};
 }
+// Keep the event listener independent of the dialog and its temporary excerpts.
+function zStartNoteWatch(ai,dir){return zInsightWatch(ai,dir,()=>ai.refreshNoteWatch?.())}
 function zInsightPanel(ai,box,close){
   const config=ai.config,{vault,workspace}=ai.app,section=add(box,'section','zai-insights');
   const live=()=>box.isConnected&&config===ai.config&&zInsightEnabled(ai);
@@ -162,7 +164,7 @@ function zInsightPanel(ai,box,close){
     if(!term&&files.includes(current))select.value=current.path;
     select.onchange();if(files.length>80)status.textContent='优先列出最近 80 篇，可按路径筛选。';
   }
-  const folder=add(section,'select','zi-folder');folder.setAttribute('aria-label','仅本次检查的目录');
+  const folder=add(section,'select','zi-folder');folder.setAttribute('aria-label','选择检查或观察的目录');
   const run=button(section,'检查目录',scanFolder,'zi-run');
   const note=add(section,'small','','含子目录 · 每批最多 20 篇，每篇 ≤256 KB。只在此窗口暂存线索，关闭即清除未保存的结果。');
   const controls=add(section,'div','zi-controls');
@@ -171,6 +173,7 @@ function zInsightPanel(ai,box,close){
   button(controls,'清除本次结果',()=>{folder.value='';folder.onchange()},'zi-clear');
   status.before(folder,run,note,controls,checkLabel,help);
   const directories=new Set();
+  for(const dir of vault.getAllFolders?.()||[])if(dir.path&&dir.path!=='/'&&ai.index.allowed(dir.path))directories.add(dir.path);
   for(const f of files){
     let path=f.path;
     while(path.includes('/')){
@@ -197,11 +200,72 @@ function zInsightPanel(ai,box,close){
     previous.disabled=running||page===0;next.disabled=running||(page+1)*pageSize>=count;
     run.disabled=running||!folder.value;run.textContent=running?'检查中…':paused?'继续检查':cache.size?'检查变化':'检查目录';
   }
-  let stopSynthesis=()=>{};
+  let stopSynthesis=()=>{},reviewing=null;
+  const watchPane=add(section,'div','zi-list zi-watch');note.before(watchPane);
+  const watchHeader=add(watchPane,'small'),watchActions=add(watchPane,'div','zi-controls');
+  const watchQueue=add(watchPane,'div','zi-list'),review=add(watchPane,'div','zi-list');
+  let proposed=null;
+  function closeReview(){reviewing=null;review.replaceChildren()}
+  function updateWatch(){
+    if(!box.isConnected)return;
+    const watch=ai.noteWatch,entries=watch?.active?watch.list():[];
+    const previousPath=watchQueue.querySelector('select')?.value;
+    watchActions.replaceChildren();watchQueue.replaceChildren();
+    if(reviewing&&!entries.includes(reviewing))closeReview();
+    if(!watch?.active){
+      watchPane.hidden=!folder.value;
+      watchHeader.textContent=ai.index.paused?'索引已暂停，不能开启观察。':proposed?
+        `观察「${folder.value}」及子目录？关闭此窗口后仍会在本机读取新增或修改的笔记。仅本次插件运行有效，不调用模型、不写记忆。`:
+        '可单独开启本机观察，只检查之后新增或修改的笔记。';
+      if(!folder.value||ai.index.paused)return;
+      const start=button(watchActions,proposed?'确认开启观察':'观察此目录',()=>{
+        if(!live()||!allowedRoot()||ai.index.paused||ai.noteWatch?.active){proposed=null;updateWatch();return}
+        if(!proposed){proposed=root;updateWatch();return}
+        if(root!==proposed)return;
+        proposed=null;
+        try{
+          ai.noteWatch=zStartNoteWatch(ai,folder.value);
+          updateWatch();
+        }catch{updateWatch();watchHeader.textContent='无法开启观察，请核对目录和权限。'}
+      },'zi-watch-start');
+      start.disabled=!allowedRoot();
+      if(proposed)button(watchActions,'取消',()=>{proposed=null;updateWatch()});
+      return;
+    }
+    watchPane.hidden=false;
+    watchHeader.textContent=`正在本机观察「${watch.dir}」及子目录 · ${entries.length} 篇待核对。只保留最近 30 篇提示，停止即清空。`;
+    button(watchActions,'停止观察并清空提示',()=>{watch.stop();updateWatch()},'zi-watch-stop');
+    if(!entries.length)return;
+    const choose=add(watchQueue,'select','zi-watch-queue');choose.setAttribute('aria-label','待核对的笔记');
+    for(const entry of entries)add(choose,'option','',`${entry.count} 条 · ${entry.path}`).value=entry.path;
+    if(reviewing)choose.value=reviewing.path;
+    else if(entries.some(e=>e.path===previousPath))choose.value=previousPath;
+    choose.onchange=closeReview;
+    const actions=add(watchQueue,'div','zi-controls');
+    const selected=()=>entries.find(e=>e.path===choose.value);
+    button(actions,'核对线索',async()=>{
+      const entry=selected();if(!entry||!live()||!watch.list().includes(entry))return;
+      closeReview();reviewing=entry;
+      const active=()=>live()&&watch===ai.noteWatch&&watch.active&&reviewing===entry&&watch.list().includes(entry);
+      const {file,path,stamp}=entry;
+      try{
+        if(!active()||zInsightFile(ai,path)!==file||zInsightStamp(file)!==stamp)throw Error();
+        const body=await vault.read(file),digest=await zInsightDigest(body);
+        if(!active()||zInsightFile(ai,path)!==file||zInsightStamp(file)!==stamp)throw Error();
+        const known=zInsightRows(ai),clues=zNoteClues(body).filter(clue=>!known.some(r=>[r,r.support].some(s=>s&&s.path===path&&s.digest===digest&&s.line===clue.line)));
+        if(!clues.length){watch.dismiss(path);return}
+        review.replaceChildren();let remaining=clues.length;
+        showClues(review,{file,path,stamp,digest},clues,active,()=>{if(!--remaining&&active())watch.dismiss(path)});
+      }catch{if(reviewing===entry){closeReview();add(review,'small','','无法核对原文，请重新选择。')}}
+    },'zi-watch-review');
+    button(actions,'略过此篇',()=>{const item=selected();if(item&&watch.list().includes(item))watch.dismiss(item.path)},'zi-watch-dismiss');
+  }
+  ai.refreshNoteWatch=updateWatch;
+  box.addEventListener('close',()=>{if(ai.refreshNoteWatch===updateWatch)ai.refreshNoteWatch=null},{once:true});
   function reset(){
     stopSynthesis();stopSynthesis=()=>{};
     generation++;paused=running=false;cache.clear();page=0;candidates.replaceChildren();status.textContent='';
-    root=folder.value?vault.getAbstractFileByPath(folder.value):null;navigation(0);
+    root=folder.value?vault.getAbstractFileByPath(folder.value):null;navigation(0);proposed=null;updateWatch();
   }
   folder.onchange=()=>{
     reset();if(!folder.value)return;

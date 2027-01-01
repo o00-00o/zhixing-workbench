@@ -224,6 +224,7 @@ class ZAssistant{
     for(const scene of this.scenes)scene.paint();
   }
   invalidate(){
+    this.noteWatch?.stop();this.noteWatch=null;
     if(typeof zClearSemantic==='function')zClearSemantic(this);
     this.cancelDialog?.();this.drafts=new WeakMap();
     for(const op of this.pending)op.abort();
