@@ -293,7 +293,7 @@ class ZAIChat{
     this.sendButton.disabled=this.historyButton.disabled=this.newButton.disabled=this.scopeButton.disabled=this.modelButton.disabled=this.scope.disabled=this.path.disabled=value||!!this.switching;
   }
   dispose(){this.stop();this.closed=true;this.root.remove();this.messages=[];this.context={}}
-  refresh(){this.stop();this.context={scope:'none'};if(!this.ai.config.enabled){this.messages=[];this.id=''}this.render()}
+  refresh(){this.stop();this.context={scope:'none'};this.messages=this.messages.filter(m=>!zLocalEvents.has(m));if(!this.ai.config.enabled){this.messages=[];this.id=''}this.render()}
   render(){
     const {root,ai}=this,c=ai.config;root.replaceChildren();root.className='zai-chat zh-theme-'+zThemeKey(ai.owner.options.theme);
     const bar=add(root,'header'),brand=add(bar,'strong','zai-brand-title','小知');
@@ -676,6 +676,10 @@ class ZAIChat{
     for(let i=start;i<this.messages.length;i++){
       const m=this.messages[i];
       const row=m.role==='user'?this.question(log,m.content):add(log,'article','zai-assistant');
+      if(zLocalEvents.has(m)){
+        if(m.role==='assistant')zLocalEventCard(this,row,m);
+        continue;
+      }
       if(m.role!=='user'){
         add(row,'small','',m.skill?'小知 · '+m.skill:'小知');
         if(m.noMatch)add(row,'small','zai-no-match','未匹配到笔记 · 以下为通用回答');
@@ -710,6 +714,7 @@ class ZAIChat{
   }
   async send(retry=false){
     if(this.op||this.closed||this.switching)return;
+    if(retry&&zLocalEvents.has(this.messages.at(-1)))return;
     if(this.context.localLookup&&retry){this.status.textContent='仅本地模式不重新生成，请直接输入关键词。';return}
     if(this.context.refPage&&this.context.refPage!==this.refPageKey()){this.status.textContent='工作台页面已切换，请重新 @ 引用当前页。';return}
     if(this.context.scope==='note'&&this.context.path){const file=this.ai.app.vault.getAbstractFileByPath(this.context.path);if(file?.extension!=='md'||!this.ai.index.allowed(file.path)){this.status.textContent='文件已变化或不可访问，请重新引用。';return}}
@@ -728,7 +733,10 @@ class ZAIChat{
     this.busy(true);this.syncFace(zChatMood(text)==='concerned'?'concerned':'thinking');this.status.textContent='正在本机准备…';
     try{
       const quoted=retry?text.startsWith('小知刚才说：「'):!!this.topic?.selected;
-      const draft=await this.ai.prepare(text,{...this.context,history:past.slice(-12),manualScope:!!this.manualScope,quoted},signal);
+      if(!retry&&!quoted&&!signal.aborted&&zTryLocalEvent(this,text)){
+        answered=true;input.value='';this.status.textContent='';this.draw();return;
+      }
+      const draft=await this.ai.prepare(text,{...this.context,history:past.filter(m=>!zLocalEvents.has(m)).slice(-12),manualScope:!!this.manualScope,quoted},signal);
       const {skill,recall,lookup}=this.ai.drafts?.get(draft)||{};
       if(this.context.localLookup&&!lookup)throw Error('本地查找未就绪，未发送。');
       if(signal.aborted)return;
@@ -781,7 +789,7 @@ class ZAIChat{
       if(recall?.labels.length)result.memoryLabels=recall.labels;
       const readingOffset=stream.position();
       this.messages=[...past,{role:'user',content:text,...route},{role:'assistant',...result,...route}].slice(-40);answered=true;this.clearTopic();if(!compact&&!retry)input.value='';this.status.textContent='';this.draw(false,readingOffset);
-      if(this.ai.config.history){this.id=this.ai.store.save(this.id,this.messages);this.ai.selectChat(this.id)}
+      if(this.ai.config.history){this.id=this.ai.store.save(this.id,this.messages.filter(m=>!zLocalEvents.has(m)));this.ai.selectChat(this.id)}
     }catch(e){if(!signal.aborted){this.status.textContent=e.message||'请求失败，请检查配置。';this.draw();this.syncFace('concerned')}}
     finally{
       signal.removeEventListener('abort',restore);

@@ -63,7 +63,7 @@ function zAIOpenSettings(ai){
   model.oninput=()=>fillModels(available);fillModels();
   const stream=toggle(picker,'流式显示回答',c.stream);
   const permissions=group('查阅与发送'),target=add(permissions,'div','zais-target');
-  add(permissions,'small','','小知按需把相关资料交给模型。读取许可在本机当前库生效，同一服务地址切换模型时沿用。写入前仍需确认。');
+  add(permissions,'small','','小知按需把相关资料交给模型。读取许可在本机当前库生效，同一服务地址切换模型时沿用。模型提出的写入仍需确认。');
   const consent=add(permissions,'div','zais-tools'),consentState=add(consent,'small');
   const revoke=button(consent,'撤销读取许可',()=>run('撤销读取许可',async()=>{
     await ai.revokeReadConsent();refreshConsent();report('已撤销。本库下次查阅时需重新确认，资料范围开关保持不变。');
@@ -75,8 +75,12 @@ function zAIOpenSettings(ai){
   }
   const vault=toggle(permissions,'允许检索笔记并发送相关片段',c.allowVault);
   const business=toggle(permissions,'允许读取并发送任务、日程和项目等业务资料',c.allowBusiness);
+  const autoEvent=toggle(permissions,'智能助理 · 明确的单次日程直接创建',c.autoEvent);
+  add(permissions,'small','','默认关闭。开启后，在智能模式直接说「明天上午10点到11点参加周会」，将按北京时间写入默认日程分类，可随库同步。命中时仅在本机处理，不发给模型。撞期不写入，撤销需确认。其他表达沿用普通对话。');
+  const syncAuto=()=>{autoEvent.disabled=!enabled.checked||!business.checked;if(autoEvent.disabled)autoEvent.checked=false};
+  for(const el of [enabled,business])el.addEventListener('change',syncAuto);syncAuto();
   const writes=toggle(permissions,'允许小知提出笔记与项目资料写入建议',c.allowWrites);
-  add(permissions,'small','','仅智能模式使用。开启后，小知可在识别到明确创建意图时主动给出项目目录、项目资料、规划或笔记的预览建议；每次都须你核对并点确认才写入。项目创建只写入你指定的已有且未排除目录，不覆盖已有文件。关闭此项可停止所有 AI 写入建议。');
+  add(permissions,'small','','仅智能模式使用。项目目录、项目资料、规划或笔记都须你核对并点确认才写入。项目创建只写入你指定的已有且未排除目录，不覆盖已有文件。此项与自动创建日程分别控制。');
   const storage=group('对话与记忆'),scene=group('知境 · 仅本机');
   const counts=toggle(scene,'首页显示事项数量和到时气泡',c.sceneCounts);
   const syncCounts=()=>{counts.disabled=!enabled.checked||!business.checked;if(counts.disabled)counts.checked=false};
@@ -155,7 +159,7 @@ function zAIOpenSettings(ai){
     return {enabled:enabled.checked,provider:provider.value,baseUrl:url.value.trim(),model:model.value.trim(),stream:stream.checked,
       scenePet:c.scenePet,scenePace:c.scenePace,sceneCity:c.sceneCity,sceneAI:c.sceneAI&&enabled.checked&&provider.value===c.provider&&url.value.trim()===c.baseUrl&&model.value.trim()===c.model,
       allowVault:vault.checked,allowBusiness:business.checked,allowWrites:writes.checked,allowWeb:web.checked,webModeVersion:2,webProvider:service.value,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
-      briefEnabled:briefOn.checked,briefHour:hour.valueAsNumber,reminderMinutes:lead.valueAsNumber,staleDays:stale.valueAsNumber,
+      autoEvent:autoEvent.checked,briefEnabled:briefOn.checked,briefHour:hour.valueAsNumber,reminderMinutes:lead.valueAsNumber,staleDays:stale.valueAsNumber,
       semanticEnabled:semOn.checked,embeddingBase:base.value.trim(),embeddingModel:embed.value.trim(),linkEnabled:linkOn.checked,
       exclude:exclude.value.split('\n').map(s=>s.trim()).filter(Boolean)};
   }
@@ -178,6 +182,7 @@ function zAIOpenSettings(ai){
     if(draft.enabled&&(state==='missing'||state==='error'))modelFold.open=true;
   }
   function resetEndpoint(){
+    autoEvent.checked=false;autoEvent.disabled=true;
     key.value=webKey.value='';persist.checked=false;fillModels();manual.open=false;
     enabled.checked=vault.checked=business.checked=writes.checked=memory.checked=history.checked=web.checked=false;syncCounts();syncWrites();syncExtras();web.onchange();
     modelFold.open=true;report('端点已更改，请重新启用并检查内容授权。');showEndpoint();

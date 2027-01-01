@@ -1,0 +1,34 @@
+(async()=>{
+  const ai=plugin.ai,plan=plugin.plan,ok=(x,msg)=>{if(!x)throw Error(msg)};
+  const cfg={...ai.config,enabled:true,allowBusiness:true,history:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
+  const text='明天上10点到11点参加周会',date=chinaStamp(Date.now()+86400000).slice(0,10);
+  const host=add(document.body,'div','zxob');host.style.cssText='position:fixed;inset:0;z-index:9999;background:white';
+  let requests=0,history,opened;
+  ai.prepare=async(t,c)=>{requests++;history=c.history;throw Error('ordinary chat')};
+  plugin.manage=(...args)=>{opened=args};
+  await ai.configure(cfg);const chat=ai.attach(host);
+  const send=async t=>{chat.input.value=t;await chat.send()};
+  const last=()=>chat.log.querySelector('article:last-child .zai-auto-event');
+  const act=(name,card=last())=>card.querySelector(`[data-zai-action="event-${name}"]`).onclick();
+  const rows=()=>plan.items().filter(i=>i.kind==='event'&&i.state!=='deleted');
+  const count=rows().length;
+  await send(text);ok(requests===1&&rows().length===count,'default on');
+  await ai.configure({...cfg,autoEvent:true});await send(text);
+  ok(rows().length===count+1&&requests===1,'create: '+chat.status.textContent+' '+chat.log.textContent);
+  const item=rows().find(i=>i.start===date+'T10:00'&&i.title==='参加周会');
+  ok(item?.end===date+'T11:00'&&last().textContent.includes('已添加'),'time');
+  ok(last().scrollWidth<=last().clientWidth+2,'overflow');await act('view');ok(opened[3]===item.id,'view');
+  await chat.send(true);ok(requests===1&&rows().length===count+1,'retry');
+  await send(text);ok(last().textContent.includes('重复')&&rows().length===count+1,'duplicate');
+  await send('明天上午10点半到11点参加例会');ok(last().textContent.includes('已占用')&&rows().length===count+1,'conflict');
+  await send('如果明天上午10点到11点参加周会呢？');ok(requests===2&&!history.length,'history leaked');
+  const first=chat.log.querySelector('.zai-auto-event');ai.review=async()=>false;await act('undo',first);ok(rows().length===count+1,'cancel');
+  ai.review=async()=>true;await act('undo',first);ok(rows().length===count&&first.textContent.includes('已撤销'),'undo');
+  await send('后天下午三点到四点参加项目周会');ok(rows().length===count+1,'second event');
+  ai.review=async()=>{const r=rows().find(i=>i.title==='参加项目周会');plan.save({...r,title:'已修改'});return true};
+  await act('undo');ok(rows().some(i=>i.title==='已修改')&&last().textContent.includes('已变化'),'stale undo');
+  await send('明天上午十点参加周会');ok(last().textContent.includes('几点结束')&&rows().length===count+1,'clarify');
+  await send('到十一点');ok(rows().some(i=>i.start===date+'T10:00'&&i.end===date+'T11:00')&&requests===2,'reply');
+  await ai.configure({...cfg,allowBusiness:false,autoEvent:true});await send(text);ok(!ai.config.autoEvent&&requests===3&&rows().length===count+2,'revoke');
+  ai.detach(chat);host.remove();return {defaultOff:true,created:true,view:true,duplicate:true,conflict:true,retry:true,isolated:true,undo:true,staleUndo:true,revoke:true};
+})()

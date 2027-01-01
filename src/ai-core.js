@@ -123,6 +123,7 @@ function zAIConfig(input={}){
   c.webModeVersion=2;
   c.webProvider=['brave','tavily','exa','domestic','auto'].includes(input.webProvider)||input.webProvider==='wiki'&&input.webModeVersion===2?input.webProvider:'auto';
   if(!c.enabled||!c.allowBusiness)c.sceneCounts=false;
+  c.autoEvent=c.enabled&&c.allowBusiness&&input.autoEvent===true;
   const pref=(key,min,max,fallback)=>Number.isInteger(input[key])&&input[key]>=min&&input[key]<=max?input[key]:fallback;
   c.briefEnabled=c.enabled&&c.allowBusiness&&input.briefEnabled===true;
   c.briefHour=pref('briefHour',0,23,8);c.reminderMinutes=pref('reminderMinutes',5,120,15);c.staleDays=pref('staleDays',1,90,14);
@@ -181,6 +182,7 @@ class ZAssistant{
     try{this.app.saveLocalStorage(zAIConfigKey,next)}catch{throw Error('本机配置保存失败，请检查存储权限。')}
     this.pet?.dispose();this.pet=null;this.invalidate();this.config=next;this.index.clear();this.actions.dispose();this.actions=new ZAIActions(this);
     if(!next.enabled)this.currentChat=null;
+    else if(this.currentChat)this.currentChat.messages=this.currentChat.messages.filter(m=>!zLocalEvents.has(m));
     for(const scene of this.scenes){scene.paint();scene.view?.hints?.check();scene.view?.brief?.check()}
     for(const chat of this.panels){const text=chat.input.value;chat.refresh();chat.input.value=text}
   }
