@@ -91,7 +91,7 @@ class ZAIStore{
   constructor(ai){this.ai=ai;this.owner=ai.owner;this.app=ai.owner.app;this.vault=this.app.vault;this.stopped=false}
   dispose(){this.stopped=true}
   active(){return !this.stopped&&this.ai.config.enabled===true}
-  guard(){if(!this.active())throw Error('助手已停用')}
+  guard(){if(!this.active())throw Error('助手已停用');if(!zAccessWritable(this.ai.config))throw Error('只读模式不能写入知识库。')}
   list({id,limit=20}={}){
     if(!this.active()||this.ai.config.history!==true)return [];
     let rows;
@@ -232,13 +232,13 @@ class ZAIStore{
       }
       return previous+'\n\n'+entry;
     }
-    return path;
+    zAccessRecord(this.ai,'note');return path;
   }
   async saveNote(text){
     const body=zTaggedText('# 小知对话\n\n'+zAIInertText(text),'小知/对话');
     await this.folders();this.guard();
     const path=`${zAIFolder}/对话-${new Date().toISOString().replace(/[:.]/g,'-')}-${crypto.randomUUID()}.md`;
     if(this.file(path))throw Error('对话笔记已存在，请重试');
-    await this.vault.create(path,body);return path;
+    await this.vault.create(path,body);zAccessRecord(this.ai,'note');return path;
   }
 }

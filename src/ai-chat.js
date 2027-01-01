@@ -227,7 +227,7 @@ class ZAIChat{
     if(svg)zBuddyMood(svg,this.ai.owner.options.sceneQuiet?'still':mood);
   }
   async newChat(){
-    if(this.op)return;
+    if(this.op||this.switching)return;
     const warning=this.input.value.trim()?'当前草稿还没有发送。':this.messages.length&&(!this.ai.config.history||!this.id)?'当前对话没有保存到历史记录。':'';
     if(warning&&!await this.ai.review('新建对话',warning,'继续会清空当前窗口，已保存的历史不会被删除。','继续新建'))return;
     if(!this.closed&&!this.op)this.switchTo();
@@ -275,6 +275,8 @@ class ZAIChat{
     this.topic={card,pick,close,badge,choices,selected:false,text:scene.text,allowed,voice:scene.valid&&!this.input.value.trim()&&!this.manualScope&&!this.context.localLookup,handled:scene.handled};this.syncTopic();
   }
   open(context={}){
+    if(this.switching)return;
+    this.updateAccess();
     if(context.freshDay&&this.ai.config.enabled&&!this.op&&!this.input.value.trim()&&(!this.messages.length||this.id&&this.ai.config.history)){
       this.manualScope=false;this.switchTo();
     }
@@ -294,12 +296,22 @@ class ZAIChat{
     if(!value)this.root.classList.remove('zai-thinking');
     this.closeMenu();this.sendButton.hidden=value;this.stopButton.hidden=!value;
     this.input.disabled=value&&!this.root.closest('.is-compact');
-    this.removeRef.disabled=this.localRef.disabled=value||!!this.switching;
+    this.attachmentButton.disabled=this.accessButton.disabled=this.removeRef.disabled=this.localRef.disabled=value||!!this.switching;
     this.sendButton.disabled=this.historyButton.disabled=this.newButton.disabled=this.scopeButton.disabled=this.modelButton.disabled=this.scope.disabled=this.path.disabled=value||!!this.switching;
   }
-  dispose(){this.stop();this.closed=true;this.root.remove();this.messages=[];this.context={}}
-  refresh(){this.stop();this.context={scope:'none'};this.messages=this.messages.filter(m=>!zLocalEvents.has(m));if(!this.ai.config.enabled){this.messages=[];this.id=''}this.render()}
+  dispose(){this.closeAccess?.();this.stop();this.closed=true;zEndChatAccess(this);this.root.remove();this.messages=[];this.context={}}
+  updateAccess(){zUpdateAccessButton(this)}
+  refresh(){
+    // A permissions change must not turn a local search draft into a model request.
+    const keep=this.ai.config.enabled&&(this.manualScope||this.context.localLookup);
+    const {context,manualScope}=this;
+    this.stop();this.context={scope:'none'};this.messages=this.messages.filter(m=>!zLocalEvents.has(m));
+    if(!this.ai.config.enabled){this.messages=[];this.id=''}
+    this.render();
+    if(keep){this.context=context;this.manualScope=manualScope;this.scope.value=context.scope;this.updateScope()}
+  }
   render(){
+    this.closeAccess?.();
     const {root,ai}=this,c=ai.config;root.replaceChildren();root.className='zai-chat zh-theme-'+zThemeKey(ai.owner.options.theme);
     const bar=add(root,'header'),brand=add(bar,'strong','zai-brand-title','小知');
     if(!Platform.isMobile)brand.prepend(zBuddyFace(brand));
@@ -356,6 +368,14 @@ class ZAIChat{
     input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&(e.metaKey||e.ctrlKey)){e.preventDefault();this.send()}};
     const buttons=add(foot,'div','zai-tools');
     this.scopeButton=this.btn(buttons,'引用与对话方式','scope-menu',()=>this.showScopes());this.scopeButton.textContent='＋';
+    const clip=this.attachmentButton=this.btn(buttons,'上传附件','attachment',()=>{
+      this.closeMenu();const panel=zFilePanel(this.ai,root.ownerDocument);
+      if(root.ownerDocument.defaultView?.navigator.userActivation?.isActive)panel?.querySelector('input[type=file]')?.click();
+    });
+    clip.replaceChildren();clip.title='选择设备文件或库内附件';clip.setAttribute('aria-label','上传附件');clip.setAttribute('aria-haspopup','dialog');
+    zActionIcon(clip,'M20 11 11 20a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.9-2.8L14 5.7');
+    this.accessButton=this.btn(buttons,'小知权限','access',()=>zOpenAccessPicker(this));
+    this.accessButton.setAttribute('aria-haspopup','dialog');this.updateAccess();
     this.modelButton=this.btn(buttons,'选择模型','model',()=>this.showModels());this.modelButton.dataset.zaiRole='model';this.updateModelLabel();
     for(const b of [this.scopeButton,this.modelButton])b.setAttribute('aria-expanded','false');
     this.sendButton=this.btn(buttons,'发送','send',()=>this.send());
@@ -428,7 +448,7 @@ class ZAIChat{
     const current=file?.extension==='md'&&ai.app.vault.getAbstractFileByPath(file.path)===file&&ai.index.allowed(file.path)?file:null;
     const section=zPageNames[work?.activeSection];
     const refs=[['page','工作台当前页面',section||'请先打开日程、待办、项目或最近'],['business','日程和待办'],['current','当前打开的文件',current?.path||'当前没有可引用的 Markdown 笔记'],['note','指定文件','搜索 Markdown 笔记'],['project','指定项目'],['folder','指定目录'],['vault','整个知识库','根目录 / · 仅检索授权范围'],['lookup','本地查找','不发模型，可限定笔记、项目或目录']];
-    const tools=[['lookup','本地查找','不发模型'],['planner','智能规划','生成草稿'],['change','修改事项 · 批量延期'],['attachment','读附件','PDF / 图片 / 文本'],['health','数据健康中心'],['skills','技能'],['mcp','外部工具 · MCP'],...(ai.config.linkEnabled?[['link','智能联动 · 技能 + MCP']]:[]),['manage-memory','记忆与偏好'],['scope-web','联网搜索'],['settings','小知设置']];
+    const tools=[['lookup','本地查找','不发模型'],['health','数据健康中心'],['skills','技能'],['mcp','外部工具 · MCP'],...(ai.config.linkEnabled?[['link','智能联动 · 技能 + MCP']]:[]),['manage-memory','记忆与偏好'],['scope-web','联网搜索'],['settings','小知设置']];
     const rows=kind==='/'?tools:refs;
     zChatPicker(this,kind,rows.map(([id,label,hint])=>({id,label,hint})),id=>{
       if(id==='lookup')return this.startLookup();
@@ -495,18 +515,6 @@ class ZAIChat{
         this.btn(menu,'@ 选择资料 ›','references',()=>this.showReferences('@'));
         this.btn(menu,'本地查找','lookup',()=>this.startLookup()).title='只在本机查找，不发给模型';
         group('常用工具');
-        this.btn(menu,'读附件','attachment',()=>{this.closeMenu();zFilePanel(this.ai)}).title='PDF / 图片 / 文本';
-        this.btn(menu,'修改与延期','change',()=>{this.closeMenu();zChangePanel(this.ai)});
-        this.btn(menu,'帮我安排','intent-review',()=>{
-          this.closeMenu();const value='/帮我安排 '+this.input.value.replace(/^\/帮我安排\s*/,'');
-          if(value.length>this.input.maxLength){this.status.textContent='请先缩短输入内容。';return}
-          this.input.value=value;this.input.focus();this.status.textContent='用一段话描述安排，模型整理成草稿，确认后再写入。';
-        }).title='仅本次描述，确认后写入';
-        this.btn(menu,'智能规划','planner',()=>{
-          this.closeMenu();const value='/智能规划 '+this.input.value.replace(/^\/智能规划\s*/,'');
-          if(value.length>this.input.maxLength){this.status.textContent='请先缩短输入内容。';return}
-          this.input.value=value;this.input.focus();this.status.textContent='例如：整理 AI 笔记，结合日程排两周实践计划 · 最多 2 次模型请求';
-        }).title='只生成草稿，确认后写入';
         this.btn(menu,'技能 ›','skills',()=>{menu.classList.remove('zai-plus-groups');zSkillMenu(this,menu,draw)});
         group('对话方式');
         for(const v of ['agent','none','web'])pick(v);
@@ -576,6 +584,8 @@ class ZAIChat{
     search.oninput();
   }
   switchTo(row){
+    if(this.closed||this.switching)return;
+    this.closeAccess?.();zEndChatAccess(this);this.updateAccess();
     this.clearTopic();this.stop();this.id=row?.id||'';this.ai.selectChat(this.id);this.messages=row?.messages||[];this.input.value='';
     if(row||!this.manualScope||['selection','web'].includes(this.scope.value)){this.manualScope=false;this.context={scope:'agent'}}
     this.scope.value=this.context.scope;this.updateScope();this.draw();
@@ -622,7 +632,7 @@ class ZAIChat{
       const del=this.btn(bar,'删除对话：'+row.title,'delete',async()=>{
         if(!await this.ai.review('删除本机对话','不会删除已保存的笔记。',row.title,'确认删除'))return;
         this.ai.store.remove(row.id);
-        if(this.id===row.id){this.id='';this.messages=[];this.ai.selectChat('')}
+        if(this.id===row.id){zEndChatAccess(this);this.updateAccess();this.id='';this.messages=[];this.ai.selectChat('')}
         this.history();
       });
       del.replaceChildren();zActionIcon(del,'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7');
@@ -711,6 +721,7 @@ class ZAIChat{
       const mine=m.role==='user',ops=add(row,'div','zai-message-options '+(mine?'zai-question-actions':'zai-more-actions'));
       ops.setAttribute('role','group');ops.setAttribute('aria-label',mine?'提问操作':'回复操作');
       const action=(label,key,path,run)=>{
+        if((key==='save'||key==='remember')&&!zAccessWritable(ai.config))return;
         const b=this.btn(ops,label,key,run);b.replaceChildren();zActionIcon(b,path);
       };
       this.copyButton(ops,m.content);
@@ -732,6 +743,11 @@ class ZAIChat{
     if(this.context.scope==='note'&&this.context.path){const file=this.ai.app.vault.getAbstractFileByPath(this.context.path);if(file?.extension!=='md'||!this.ai.index.allowed(file.path)){this.status.textContent='文件已变化或不可访问，请重新引用。';return}}
     if(retry&&this.messages.at(-1)?.scope==='project'&&(this.context.scope!=='project'||this.context.path!==this.messages.at(-1).path)){this.status.textContent='请先选回原项目，再重新生成。';return}
     const typed=(retry?this.messages.at(-2)?.content:this.input.value)?.trim();if(!typed){this.status.textContent='请输入问题。';return}
+    const change=/^\/?(?:请)?(?:帮我)?(?:修改与延期|批量延期|修改事项|把.{1,55}(?:待办|日程|事项)(?:都|全部|统一|批量)?(?:推迟|延期|顺延))(?:[一二两三四五六七八九十\d]+天)?[。！]?$/.test(typed);
+    if(change&&!retry&&!this.topic?.selected&&!this.manualScope&&!this.context.localLookup&&this.context.scope==='agent'){
+      if(!zAccessWritable(this.ai.config)||!this.ai.actions.enabled()){this.status.textContent='修改事项需要可写模式和业务资料授权。';return}
+      this.input.value='';this.status.textContent='';this.closeMenu();zChangePanel(this.ai,this.root.ownerDocument,typed);return;
+    }
     if(typed.startsWith('/帮我安排')&&(retry||this.topic?.selected)){this.status.textContent='请直接输入安排，不附带引用或重新生成。';return}
     if(!retry&&this.topic?.selected&&/^\/智能规划/.test(typed)){this.status.textContent='请先取消引用，再开始智能规划。';return}
     if(!retry&&this.topic?.selected&&/^\/本地查找/.test(typed)){this.status.textContent='本地查找不附带引用，请先取消引用。';return}

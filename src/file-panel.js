@@ -1,6 +1,6 @@
-function zFilePanel(ai){
+function zFilePanel(ai,doc=document){
   ai.cancelDialog?.();if(ai.closed)return;
-  const c=ai.config,box=add(document.body,'dialog','zai-confirm zfp zh-theme-'+zThemeKey(ai.owner.options.theme));
+  const c=ai.config,box=add(doc.body,'dialog','zai-confirm zfp zh-theme-'+zThemeKey(ai.owner.options.theme));
   box.setAttribute('aria-label','附件理解');
   const head=add(box,'div','zfp-head');add(head,'h3','','附件理解');
   let op,info,preview,watch;
@@ -10,16 +10,16 @@ function zFilePanel(ai){
     box.close();box.remove();
   };
   button(head,'关闭',close);box.oncancel=e=>{e.preventDefault();close()};box.onclose=close;
-  const allowed=()=>!ai.closed&&ai.config===c&&c.enabled&&c.allowVault&&!ai.index.paused&&!ai.index.closed;
-  if(!allowed()){
-    add(box,'p','','请在「小知设置」启用小知，在「内容授权」开启笔记检索并保存。如已暂停索引，请在「本机数据」恢复。');
-    box.showModal();return box;
-  }
+  const live=()=>!ai.closed&&ai.config===c&&c.enabled;
+  const allowed=()=>live()&&c.allowVault&&!ai.index.paused&&!ai.index.closed;
+  if(!live()){add(box,'p','','请先启用小知并配置模型。');box.showModal();return box}
   const consent=ai.hasReadConsent(),vault=ai.app.vault;
-  const valid=()=>allowed()&&box.open&&ai.cancelDialog===close&&ai.hasReadConsent()===consent;
-  add(box,'small','','仅在本机预览。确认后只发送问题和下方预览内容，不附带路径、对话或原始文件。结果关闭即清除。');
+  const valid=()=>live()&&box.open&&ai.cancelDialog===close&&ai.hasReadConsent()===consent;
+  add(box,'small','','确认后只发送问题和预览，不附带路径或对话。本机文件不导入库，结果关闭即清除。');
+  const device=add(box,'input');device.type='file';device.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.tsv,.json,application/pdf,image/png,image/jpeg,image/webp,text/plain';device.setAttribute('aria-label','选择本机附件');
   const search=add(box,'input');search.type='search';search.placeholder='按文件名或路径筛选';search.setAttribute('aria-label',search.placeholder);
   const pick=add(box,'select');pick.setAttribute('aria-label','选择库内附件');
+  search.hidden=pick.hidden=!allowed();
   add(box,'small','','PDF ≤20 MiB · PNG / JPG / WebP ≤10 MiB · TXT / MD / CSV / TSV / JSON ≤1 MiB');
   const pdf=add(box,'div','zfp-pdf'),mode=add(pdf,'select'),pages=add(pdf,'input');
   mode.setAttribute('aria-label','PDF 提取方式');pages.setAttribute('aria-label','PDF 页码');
@@ -30,7 +30,7 @@ function zFilePanel(ai){
   const bar=add(box,'div','zai-buttons'),stop=button(bar,'停止',()=>{reset();status.textContent='已取消。已发送的内容无法撤回。'}),send=button(bar,'确认并发送本次内容',submit,'zai-approve');
   const status=add(box,'p');status.setAttribute('role','status');const answer=add(box,'pre');
   function controls(){
-    for(const input of [search,pick,mode,pages,question])input.disabled=!!op;
+    for(const input of [search,pick,device,mode,pages,question])input.disabled=!!op;
     local.disabled=!!op||!info;stop.hidden=!op;send.disabled=!!op||!preview||!question.value.trim();
   }
   function reset(){
@@ -40,13 +40,20 @@ function zFilePanel(ai){
     pages.value=mode.value==='image'?'1':'';pages.placeholder='默认前 5 页，如 1,3-5（最多 10 页）';reset();
   }
   function choose(){
-    info=null;mode.value='text';pdf.hidden=true;changeMode();
-    if(!pick.value)return;
+    device.value='';info=null;mode.value='text';pdf.hidden=true;changeMode();
+    if(!pick.value||!allowed())return;
     try{info=zFileInfo(ai,vault.getAbstractFileByPath(pick.value));pdf.hidden=info.kind!=='pdf';controls()}
     catch(error){status.textContent=error.message}
   }
+  function chooseDevice(){
+    pick.value='';info=null;mode.value='text';pdf.hidden=true;changeMode();
+    const file=device.files?.[0];if(!file)return;
+    try{info=zLocalFileInfo(ai,file);pdf.hidden=info.kind!=='pdf';controls();status.textContent='本机文件已选择；提取后请核对预览，再确认发送。'}
+    catch(error){device.value='';status.textContent=error.message}
+  }
   function filter(){
     if(!valid())return close();
+    if(!allowed()){pick.replaceChildren();return}
     const term=search.value.trim().toLowerCase();pick.replaceChildren();
     const label=add(pick,'option');label.value='';let count=0;
     for(const {path} of vault.getFiles()){
@@ -97,6 +104,6 @@ function zFilePanel(ai){
       status.textContent=error.message+(data.image?' 图片需要支持 image_url 的视觉模型，不支持时请更换模型或仅提取文字。':'');
     }finally{if(op===job){op=null;controls()}}
   }
-  search.oninput=filter;pick.onchange=choose;pages.oninput=reset;mode.onchange=changeMode;question.oninput=controls;
-  box.showModal();watch=setInterval(()=>{if(!valid())close()},300);filter();return box;
+  search.oninput=filter;pick.onchange=choose;device.onchange=chooseDevice;pages.oninput=reset;mode.onchange=changeMode;question.oninput=controls;
+  box.showModal();watch=setInterval(()=>{if(!valid())close()},300);controls();filter();return box;
 }

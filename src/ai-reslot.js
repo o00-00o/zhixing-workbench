@@ -53,6 +53,7 @@ function zReslotCard(chat,card,message,receipt){
         plan.commit([...plan.store.rows,row]);
         const saved=plan.store.rows.find(r=>r.id===row.id&&r.uid===row.uid);
         zAssert(saved,'未找到新增记录。');
+        zAccessRecord(ai,'event',{row:saved,previous:null});
         Object.assign(receipt,{id:saved.id,value:JSON.stringify(saved),draft:next,conflict:false});
         writing=false;
         if(receipt.turn===chat.eventTurn)receipt.expires=Date.now()+600000;

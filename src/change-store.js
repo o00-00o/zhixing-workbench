@@ -15,6 +15,7 @@ function zChangeProject(ai,path){
   return options.projects?.includes(path)===true&&ai.index?.allowed(path)===true&&ai.index.allowed(path+'/项目资料.md')===true&&!['已归档','已完成'].includes(options.projectInfo?.[path]?.status);
 }
 function zChangeGuard(ai,config=ai?.config){
+  zAssert(zAccessWritable(config),'当前只读，无法修改或延期。');
   zAssert(!ai.closed&&ai.actions?.enabled?.()&&config===ai.config,'业务数据修改许可或范围已变化。');
   const plan=ai.owner.plan,records=ai.owner.records;
   zAssert(plan&&!plan.busy&&!plan.unavailable&&!records?.running&&!records?.error&&!records?.state?.invalid&&!records?.details?.length&&!ai.owner.ledger?.running&&!ai.actions.uncertainBatch,'本机计划或文件同步状态不允许修改。');
@@ -88,7 +89,7 @@ function zChangeCommit(ai,draft){
     }
   }catch(error){ai.actions.uncertainBatch=true;throw error}
   const receipt={revision:plan.store.revision,items:[...replacements].map(([before])=>({id:before.id,before:{...before},after:{...saved.find(r=>r.id===before.id)}}))};
-  zChangeReceipts.set(receipt,{ai,plan,config:owner.config,snapshot:JSON.stringify(receipt)});plan.notify();return receipt;
+  zChangeReceipts.set(receipt,{ai,plan,config:owner.config,snapshot:JSON.stringify(receipt)});zAccessRecord(ai,'batch');plan.notify();return receipt;
 }
 
 /** Restore the original records only while every edited version is untouched. */
@@ -103,5 +104,5 @@ function zChangeUndo(ai,receipt){
     replacements.set(current,{...item.before,rev:current.rev+1,updatedAt:Date.now()});
   }
   try{plan.commit(base.map(r=>replacements.get(r)||r))}catch(error){ai.actions.uncertainBatch=true;throw error}
-  zChangeReceipts.delete(receipt);plan.notify();return true;
+  zChangeReceipts.delete(receipt);zAccessRecord(ai,'undo');plan.notify();return true;
 }

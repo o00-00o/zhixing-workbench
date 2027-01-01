@@ -62,44 +62,67 @@ function zAIOpenSettings(ai){
   models.onchange=()=>{model.value=models.value;manual.open=false;fillModels(available)};
   model.oninput=()=>fillModels(available);fillModels();
   const stream=toggle(picker,'流式显示回答',c.stream);
-  const permissions=group('查阅与发送'),target=add(permissions,'div','zais-target');
-  add(permissions,'small','','小知按需把相关资料交给模型。读取许可在本机当前库生效，同一服务地址切换模型时沿用。模型提出的写入仍需确认。');
-  const consent=add(permissions,'div','zais-tools'),consentState=add(consent,'small');
+  const permissions=group('权限与安全'),target=add(permissions,'div','zais-target');
+  add(permissions,'small','','权限只适用于本机当前库。首次向模型发送本库内容时会再次确认；模型提出的写入与批量操作仍需确认。');
+  const modeWrap=add(permissions,'section','zais-access-modes');
+  add(modeWrap,'h4','','访问级别');
+  add(modeWrap,'small','','只控制本库资料权限，不会开启联网搜索或其他授权。');
+  const modeCards=add(modeWrap,'div','zais-mode-cards');let accessMode=['read','standard','full','custom'].includes(c.accessMode)?c.accessMode:'custom';
+  const modeButtons={};
+  for(const [id,title,detail] of [['read','只读','查资料、做分析、写草稿，不改动库内内容。'],['standard','标准','每次写入前核对，多个事项合并确认。'],['full','完全权限','明确、低风险的日常操作直接执行，敏感或批量操作仍需核对。']]){
+    const b=button(modeCards,'',()=>selectAccessMode(id));b.type='button';b.classList.add('zais-mode-card');add(b,'strong','',title);add(b,'small','',detail);modeButtons[id]=b;
+  }
+  const modeState=add(permissions,'small');
+  const accessAdvanced=add(permissions,'details','zais-advanced zais-access-advanced');add(accessAdvanced,'summary','','高级权限 · 自定义');
+  const accessContent=add(accessAdvanced,'div','zais-access-content');
+  add(accessContent,'small','','手动更改下方任一权限会切换到「自定义」。');
+  const consent=add(accessContent,'div','zais-tools'),consentState=add(consent,'small');
   const revoke=button(consent,'撤销读取许可',()=>run('撤销读取许可',async()=>{
     await ai.revokeReadConsent();refreshConsent();report('已撤销。本库下次查阅时需重新确认，资料范围开关保持不变。');
   }));
-  function refreshConsent(){
-    const granted=ai.hasReadConsent();
-    consentState.textContent=granted?'本库已授权 · 适用于已保存配置':'本库首次查阅时确认，授权后可复用';
-    revoke.disabled=!granted;
-  }
-  const vault=toggle(permissions,'允许检索笔记并发送相关片段',c.allowVault);
-  const business=toggle(permissions,'允许读取并发送任务、日程和项目等业务资料',c.allowBusiness);
-  const autoEvent=toggle(permissions,'智能助理 · 明确的单次日程直接创建',c.autoEvent);
-  add(permissions,'small','','默认关闭。开启后，在智能模式直接说「明天上午10点到11点参加周会」，将按北京时间写入默认日程分类，可随库同步。命中时仅在本机处理，不发给模型。撞期不写入，撤销需确认。其他表达沿用普通对话。');
-  const autoTodo=toggle(permissions,'智能助理 · 明确的待办直接创建',c.autoTodo);
-  add(permissions,'small','','例如「添加待办：明天买牛奶」。完成已有待办仍需确认。同时允许自动日程后，可把会议和会前待办合并预览。');
-  const writes=toggle(permissions,'允许小知提出笔记与项目资料写入建议',c.allowWrites);
-  add(permissions,'small','','仅智能模式使用。项目目录、项目资料、规划或笔记都须你核对并点确认才写入。项目创建只写入你指定的已有且未排除目录，不覆盖已有文件。此项与自动创建日程分别控制。');
+  function refreshConsent(){const granted=ai.hasReadConsent();consentState.textContent=granted?'本库已授权 · 适用于已保存配置':'首次查阅时确认，授权后可复用';revoke.disabled=!granted}
+  button(accessContent,'操作记录',()=>zOpenAccessLog(ai,box.ownerDocument));
+  const vault=toggle(accessContent,'允许检索笔记并发送相关片段',c.allowVault);
+  const business=toggle(accessContent,'允许读取并发送任务、日程和项目等业务资料',c.allowBusiness);
+  const autoEvent=toggle(accessContent,'智能助理 · 明确的单次日程直接创建',c.autoEvent);
+  add(accessContent,'small','','自动创建仅处理明确表达，写入当前库；发生冲突不写入，撤销仍需确认。');
+  const autoTodo=toggle(accessContent,'智能助理 · 明确的待办直接创建',c.autoTodo);
+  add(accessContent,'small','','自定义模式下，完成已有待办仍需确认。');
+  const writes=toggle(accessContent,'允许小知提出笔记与项目资料写入建议',c.allowWrites);
+  add(accessContent,'small','','写入建议、项目创建与批量操作仍须你核对并确认；项目创建不覆盖已有文件。');
   const storage=group('对话与记忆'),scene=group('知境 · 仅本机');
   const counts=toggle(scene,'首页显示事项数量和到时气泡',c.sceneCounts);
   const syncCounts=()=>{counts.disabled=!enabled.checked||!business.checked;if(counts.disabled)counts.checked=false};
   enabled.onchange=business.onchange=syncCounts;syncCounts();
   const syncWrites=()=>{writes.disabled=!enabled.checked||!vault.checked;if(writes.disabled)writes.checked=false};
   for(const el of [enabled,vault])el.addEventListener('change',syncWrites);syncWrites();
-  const autoQuick=toggle(permissions,'智能助理 · 明确的速记直接新建',c.autoQuick);
-  add(permissions,'small','','需开启笔记检索和写入建议。用「速记：」开头，在本库新建笔记，不覆盖已有文件。可能随库同步。');
-  const autoFolder=toggle(permissions,'智能助理 · 直接新建普通文件夹',c.autoFolder);
-  add(permissions,'small','','独立本机权限，不要求发送笔记或业务资料。智能自动模式下说「新建文件夹：AI学习」，默认放在根目录。一次新建多层仍需确认，可能随库同步。');
+  const autoQuick=toggle(accessContent,'智能助理 · 明确的速记直接新建',c.autoQuick);
+  add(accessContent,'small','','速记仅在本库新建笔记，不覆盖已有文件。');
+  const autoFolder=toggle(accessContent,'智能助理 · 直接新建普通文件夹',c.autoFolder);
+  add(accessContent,'small','','直接新建普通文件夹不要求发送笔记或业务资料；多层目录仍需确认。');
   const syncAuto=()=>{
     for(const [key,el,allowed] of [['autoEvent',autoEvent,business.checked],['autoTodo',autoTodo,business.checked],['autoQuick',autoQuick,vault.checked&&writes.checked],['autoFolder',autoFolder,true]]){
       el.name=key;el.disabled=!enabled.checked||!allowed;if(el.disabled)el.checked=false;
     }
   };
   for(const el of [enabled,business,vault,writes])el.addEventListener('change',syncAuto);syncAuto();
+  function paintAccessMode(){for(const [id,b] of Object.entries(modeButtons)){b.setAttribute('aria-pressed',String(id===accessMode));b.classList.toggle('is-active',id===accessMode)}modeState.textContent=accessMode==='custom'?'当前为自定义，保留原有开关。选择上方任一模式即可重置。':'可检索未排除的笔记与业务资料。';}
+  function selectAccessMode(mode){
+    if(c!==ai.config)return report('配置已更新，请关闭后重新打开。',true);
+    accessMode=mode;
+    if(mode!=='custom'){
+      vault.checked=business.checked=true;writes.checked=mode!=='read';
+      autoEvent.checked=autoTodo.checked=autoQuick.checked=autoFolder.checked=mode==='full';
+      syncCounts();syncWrites();syncAuto();syncExtras();
+    }
+    paintAccessMode();
+  }
+  for(const el of [vault,business,writes,autoEvent,autoTodo,autoQuick,autoFolder])el.addEventListener('change',()=>{accessMode='custom';paintAccessMode()});
+  paintAccessMode();
+  enabled.addEventListener('change',()=>{if(enabled.checked&&!c.enabled&&accessMode!=='custom')selectAccessMode(accessMode);if(!enabled.checked&&accessMode==='full'){accessMode='read';autoEvent.checked=autoTodo.checked=autoQuick.checked=autoFolder.checked=false;paintAccessMode()}});
   add(scene,'small','','需授权任务与日程。仅工作台可见时按提醒、开始或截止时间提示，不显示标题，不联网。共享屏幕可见数量，静默模式不弹气泡。');
-  const memory=toggle(permissions,'按范围向模型发送个人偏好与记忆',c.useMemory);
-  add(permissions,'small','','普通问答附偏好与助手记忆；复盘和周报沿用偏好。指定项目时仅附偏好与该项目记忆。仅聊天、直接联网与自定义技能不读取记忆文件。可在「＋ → 记忆与偏好」管理。');
+  const memory=toggle(storage,'按范围向模型发送个人偏好与记忆',c.useMemory);
+  add(storage,'small','','普通问答附偏好与助手记忆；复盘和周报沿用偏好。指定项目时仅附偏好与该项目记忆。仅聊天、直接联网与自定义技能不读取记忆文件。可在「＋ → 记忆与偏好」管理。');
   const network=group('联网搜索');
   const web=toggle(network,'允许联网搜索与阅读公开网页',c.allowWeb);
   add(network,'small','','自动模式优先从中国新闻网、IT之家获取新闻，在本机筛选。通用搜索和网页提取可免密钥试用，受网络和免费额度限制。');
@@ -115,7 +138,7 @@ function zAIOpenSettings(ai){
   webKey.type='password';webKey.autocomplete='new-password';webKey.placeholder='留空沿用已保存的搜索密钥';
   const webHelp=add(network,'small','','联网前核对目标与关键词或网址。自动模式下，通用查询先试 Tavily，失败时尝试 Exa。搜索服务不接收笔记或历史；结果交给模型。维基百科不是新闻搜索。');
   web.onchange=service.onchange=()=>{service.parentElement.hidden=webHelp.hidden=!web.checked;webKey.parentElement.hidden=!web.checked||service.value!=='brave'};web.onchange();
-  const exclude=field(permissions,'排除检索的库内路径（每行一个）',c.exclude.join('\n'),'textarea');
+  const exclude=field(accessContent,'排除检索的库内路径（每行一个）',c.exclude.join('\n'),'textarea');
   exclude.rows=3;exclude.placeholder='私人资料/\n工作/保密.md';
   const index=group('本机笔记索引');
   add(index,'small','','仅在本机检索。重建使用已保存的权限和排除路径，不调用模型。');
@@ -145,7 +168,7 @@ function zAIOpenSettings(ai){
     timing.hidden=!briefOn.checked;local.hidden=!semOn.checked;semanticState.hidden=!semOn.checked;
   }
   for(const el of [enabled,business,vault,web,briefOn,semOn])el.addEventListener('change',syncExtras);syncExtras();
-  const pages=[['模型连接',[connection,picker]],['内容授权',[permissions,network]],['本机数据',[storage,index,scene]],['增强',[brief,semantic,link]]];
+  const pages=[['模型连接',[connection,picker]],['内容授权',[permissions,network,link]],['本机数据',[storage,index,semantic]],['主动助理',[brief,scene]]];
   const nav=pages.map(([label],i)=>button(tabs,label,()=>selectPage(i)));
   function selectPage(i){
     if(fields.disabled)return;
@@ -170,7 +193,7 @@ function zAIOpenSettings(ai){
     return {enabled:enabled.checked,provider:provider.value,baseUrl:url.value.trim(),model:model.value.trim(),stream:stream.checked,
       scenePet:c.scenePet,scenePace:c.scenePace,sceneCity:c.sceneCity,sceneAI:c.sceneAI&&enabled.checked&&provider.value===c.provider&&url.value.trim()===c.baseUrl&&model.value.trim()===c.model,
       sceneVoice:c.sceneVoice,sceneStyle:c.sceneStyle,sceneLevel:c.sceneLevel,sceneKinds:c.sceneKinds,
-      allowVault:vault.checked,allowBusiness:business.checked,allowWrites:writes.checked,allowWeb:web.checked,webModeVersion:2,webProvider:service.value,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
+      accessMode,allowVault:vault.checked,allowBusiness:business.checked,allowWrites:writes.checked,allowWeb:web.checked,webModeVersion:2,webProvider:service.value,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
       autoEvent:autoEvent.checked,autoTodo:autoTodo.checked,autoQuick:autoQuick.checked,autoFolder:autoFolder.checked,dayGuide:guide.checked,
       briefEnabled:briefOn.checked,briefHour:hour.valueAsNumber,reminderMinutes:lead.valueAsNumber,staleDays:stale.valueAsNumber,
       semanticEnabled:semOn.checked,embeddingBase:base.value.trim(),embeddingModel:embed.value.trim(),linkEnabled:linkOn.checked,
@@ -196,6 +219,7 @@ function zAIOpenSettings(ai){
   }
   function resetEndpoint(){
     key.value=webKey.value='';persist.checked=false;fillModels();manual.open=false;
+    accessMode=c.enabled?'custom':'standard';paintAccessMode();
     enabled.checked=vault.checked=business.checked=writes.checked=memory.checked=history.checked=web.checked=false;syncCounts();syncWrites();syncAuto();syncExtras();web.onchange();
     modelFold.open=true;report('端点已更改，请重新启用并检查内容授权。');showEndpoint();
   }
@@ -220,7 +244,7 @@ function zAIOpenSettings(ai){
     const draft=config();
     if(requireModel&&!draft.enabled){
       if(key.value.trim()){selectPage(0);modelFold.open=true;report('请先启用小知，或清空新密钥再保存。',true);return}
-      Object.assign(draft,{allowVault:false,allowBusiness:false,allowWrites:false,allowWeb:false,sceneCounts:false,useMemory:false,history:false});
+      Object.assign(draft,{accessMode:'read',allowVault:false,allowBusiness:false,allowWrites:false,allowWeb:false,sceneCounts:false,useMemory:false,history:false,autoEvent:false,autoTodo:false,autoQuick:false,autoFolder:false});
       if(!draft.baseUrl&&draft.provider==='custom')return draft;
     }
     try{draft.baseUrl=zAIEndpoint(draft)}catch{selectPage(0);modelFold.open=true;report('请检查 API 基址，不要包含密钥或查询参数。',true);url.focus();return}
@@ -272,10 +296,11 @@ function zAIOpenSettings(ai){
     if(c!==ai.config)return report('配置已更新，请关闭后重新打开。',true);
     const draft=validated();if(!draft)return;
     if(draft.briefEnabled)for(const el of [hour,lead,stale])if(!Number.isInteger(el.valueAsNumber)||!el.validity.valid){selectPage(3);report(`请输入 ${el.min} 到 ${el.max} 的整数。`,true);el.focus();return}
-    try{zAIConfig(draft)}catch(e){selectPage(e.message.includes('语义')?3:e.message.includes('排除')?1:0);excluded.open=true;report(e.message,true);return}
+    try{zAIConfig(draft)}catch(e){selectPage(e.message.includes('语义')?2:e.message.includes('排除')?1:0);accessAdvanced.open=excluded.open=true;report(e.message,true);return}
     return run('保存设置',async()=>{
       let state;
       if(draft.enabled){
+        if(draft.accessMode==='full'&&c.accessMode!=='full'&&!await zConfirmAccess(ai,'always',box.ownerDocument)){report('已取消授权，未保存。');return}
         try{
           if(key.value.trim())await ai.provider.setKey(draft,key.value.trim(),persist.checked);
           else if(persist.checked&&await ai.provider.keyState(draft)==='session')await ai.provider.persistSession(draft);
@@ -289,6 +314,7 @@ function zAIOpenSettings(ai){
         if(webKey.value.trim())await secrets.setSecret(zWebSecret,webKey.value.trim());
         if(!await secrets.getSecret(zWebSecret))return report('请先填写 Brave Search 独立密钥。',true);
       }
+      if(c!==ai.config)return report('配置已更新，请关闭后重新打开。',true);
       await ai.configure(draft);box.close();new Notice(draft.enabled?'模型设置已保存。'+keyLabels[state]:'连接设置已保存，小知未启用');
     },'请核对密钥状态与本机存储权限。');
   },'mod-cta');

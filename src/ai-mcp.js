@@ -99,6 +99,7 @@ async function zMcpRun(ai,url,signal,call){
     if(cursor)throw Error('工具列表超过 5 页。');
     if(!call)return list;
     if(!list.some(t=>zMcpSignature(t)===zMcpSignature(call.tool)))throw Error('远程工具定义已更改，请重新连接、核对并启用。');
+    if(!zMcpRead(call.tool)&&!zAccessWritable(ai.config))throw Error('只读模式不能调用可能写入的外部工具。');
     const result=await post('tools/call',{name:call.tool.name,arguments:call.args});
     const text=(Array.isArray(result.content)?result.content:[]).filter(x=>x?.type==='text'&&typeof x.text==='string').map(x=>x.text).join('\n')||JSON.stringify(result.structuredContent,null,2)||'服务未返回文本，其他类型的结果未展示。';
     const view=zMcpDisplay(text);return view.slice(0,10000)+(view.length>10000?'\n[只显示前 10000 字]':'');
@@ -216,6 +217,7 @@ function zMcpPanel(ai,linked=false){
   function confirmCall(tool,args,again=false){
     page(again?'再次确认外部操作':'确认调用内容',()=>form(tool,args));note(url);add(body,'strong','',tool.name);
     add(body,'pre','',JSON.stringify(args,null,2));const risky=!zMcpRead(tool);
+    if(risky&&!zAccessWritable(ai.config)){note('只读模式不能调用可能写入的外部工具。');return}
     note(risky?'此工具可能改动外部数据。执行后无法通过小知撤销。':'服务声明只读，请确认服务可信。');
     note('结果只显示在此窗口。关闭可停止等待，不能撤销已提交的操作。');
     const submit=btn(body,risky&&!again?'继续核对风险':risky?'确认执行一次':'确认查询一次',()=>{

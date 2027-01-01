@@ -1,6 +1,6 @@
 (async()=>{
   const ai=plugin.ai,plan=plugin.plan,ok=(x,msg)=>{if(!x)throw Error(msg)};
-  const cfg={...ai.config,enabled:true,allowBusiness:true,history:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
+  const cfg={...ai.config,accessMode:'custom',enabled:true,allowBusiness:true,history:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
   const text='明天上10点到11点参加周会',date=chinaStamp(Date.now()+86400000).slice(0,10);
   const host=add(document.body,'div','zxob');host.style.cssText='position:fixed;inset:0;z-index:9999;background:white';
   let requests=0,history,opened;

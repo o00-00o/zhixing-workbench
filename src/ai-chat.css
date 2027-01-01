@@ -119,7 +119,20 @@ dialog.zai-sheet.zai-mobile.has-keyboard{padding-bottom:4px}
 .zai-chat .zai-scope-hint{display:none}
 .zai-chat footer [data-zai-action=model]{color:var(--chat-secondary);font-size:12px;padding:4px 16px 4px 3px;position:relative}
 .zai-chat footer [data-zai-action=model]:after{position:absolute;right:3px;content:'⌄'}
+.zai-chat footer [data-zai-action=access]{flex:none;padding:4px 6px;font-size:12px;white-space:nowrap;background:var(--chat-wash)}
+.zai-chat footer [data-zai-action=access]:after{content:'⌄';margin-left:3px}
+.zai-chat footer [data-zai-action=access][data-mode=full]{color:var(--text-warning,#a85812);box-shadow:inset 0 0 0 1px currentColor}
+dialog.zai-confirm.zai-access-picker{width:min(408px,94vw);padding:16px}
+.zai-access-picker>*{flex:none;min-width:0}
+.zai-access-picker .zai-access-modes{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.zai-access-picker .zai-access-modes button{display:grid;text-align:left;justify-content:stretch;gap:3px;white-space:normal;line-height:1.45;height:auto;padding:9px 12px;box-shadow:none;border:1px solid var(--background-modifier-border,#ddd);border-radius:10px}
+.zai-access-picker .zai-access-modes button[aria-pressed=true]{border-color:var(--zx-control,#14675e);box-shadow:inset 0 0 0 1px var(--zx-control,#14675e)}
+.zai-access-picker .zai-access-modes button[aria-pressed=true] strong:after{content:' ✓'}
+.zai-access-picker .zai-access-term:not([hidden]){display:flex;align-items:center;justify-content:space-between}
+.zai-access-picker .zai-buttons{flex-wrap:wrap}
 .zai-chat footer .zai-tools{gap:5px}.zai-chat footer .zai-scopebox{gap:4px}.zai-chat footer [data-zai-action=scope-menu]{flex:none;min-height:38px;width:38px;padding:0;border-radius:50%;font:22px/1 sans-serif}
+.zai-chat footer [data-zai-action=attachment]{display:grid;place-items:center;flex:none;width:34px;padding:0;border-radius:50%}
+.zai-chat footer [data-zai-action=attachment] svg{width:19px;height:19px;display:block}
 .zai-mobile.is-compact .zai-chat footer{margin:0 8px 4px;padding:5px 8px}
 .zai-mobile.is-compact .zai-chat .zai-log{padding:6px 14px}.zai-mobile.is-compact .zai-chat .zai-start{padding:4px 0}
 .zai-mobile.is-compact .zai-chat footer textarea{min-height:36px;height:48px;max-height:80px}

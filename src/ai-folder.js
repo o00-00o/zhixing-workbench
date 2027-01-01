@@ -20,12 +20,15 @@ async function zFolderTurn(chat,text,signal){
   const intent=zFolderIntent(text);if(!intent)return null;
   if(intent.error)return {content:intent.error};
   const {ai,context}=chat,{config,app}=ai,vault=app.vault;
-  if(!config.autoFolder&&!(ai.actions.noteEnabled()&&ai.actions.writeEnabled()))return {content:'尚未授权新建文件夹。请在小知设置 → 内容授权开启「智能助理 · 直接新建普通文件夹」，保存后重新发送。无需授权读取笔记或业务资料。'};
+  const decision=zAccessDecision(chat,'folder');
+  if(decision==='deny')return {content:'当前为只读模式，无法创建文件夹。'};
+  if(decision==='legacy'&&!config.autoFolder&&!(ai.actions.noteEnabled()&&ai.actions.writeEnabled()))return {content:'尚未授权新建文件夹。请在小知设置 → 内容授权开启「智能助理 · 直接新建普通文件夹」，保存后重新发送。无需授权读取笔记或业务资料。'};
   const {path,parent}=intent,parts=path.split('/'),paths=parts.map((_,i)=>parts.slice(0,i+1).join('/'));
   const lookup=p=>vault.getAbstractFileByPathInsensitive?.(p)||vault.getAbstractFileByPath(p);
   const existing=new Map(),created=[];
   function check(){
-    zAssert(!signal.aborted&&!chat.closed&&!ai.closed&&ai.config===config&&chat.context===context&&chat.root.isConnected&&vault===ai.app.vault&&!ai.actions.closed,'会话或授权已变化，请重新发送。');
+     const currentDecision=zAccessDecision(chat,'folder');
+     zAssert(!signal.aborted&&!chat.closed&&!ai.closed&&ai.config===config&&currentDecision===decision&&(currentDecision!=='legacy'||config.autoFolder||ai.actions.noteEnabled()&&ai.actions.writeEnabled())&&chat.context===context&&chat.root.isConnected&&vault===ai.app.vault&&!ai.actions.closed,'会话或授权已变化，请重新发送。');
     zAssert(path.length<=240&&parts.length<=8&&parts.every(n=>n.length<=64&&n===n.trim()&&/^[\p{L}\p{N}＿_（(][\p{L}\p{N} _（）()＋+&·-]*$/u.test(n)&&!/^(?:con|prn|aux|nul|com\d|lpt\d)$/i.test(n.normalize('NFKC'))),'文件夹名或路径不合规。请使用库内相对路径，以 / 分层，不含隐藏目录、扩展名或特殊符号。');
     zAssert(paths.every(p=>ai.index.allowed(p)&&ai.index.allowed(p+'/示例.md')&&ai.index.allowed(p.normalize('NFKC'))),'该路径属于排除范围或受保护目录，未继续创建。');
     for(const [p,folder] of existing)zAssert(lookup(p)===folder&&folder.path===p&&Array.isArray(folder.children),'上级文件夹已变化，请重新核对。');
@@ -41,15 +44,20 @@ async function zFolderTurn(chat,text,signal){
     if(existing.has(path))return {content:'文件夹已存在，未重复创建：'+path};
     if(parent&&!existing.has(parent))return {content:`未找到指定的上级文件夹「${parent}」。如需一起创建，请发送「新建文件夹：${path}」。`};
     const missing=paths.slice(existing.size);
-    if(!config.autoFolder||intent.review||missing.length>1){
-      if(!await ai.review('新建普通文件夹？','相对于知识库根目录；仅创建以下目录，不创建项目或笔记。可能随库同步。',missing.join('\n'),'确认新建'))return {content:'已取消，未创建文件夹。'};
+    if(decision==='ask'||decision==='legacy'&&!config.autoFolder||intent.review||missing.length>1||/隐私|财务|医疗|工资|银行|护照|病历|私密|机密|保密|账号|身份证|\d{6}/.test(path)){
+      if(!await ai.review('新建普通文件夹？','相对于知识库根目录；仅创建以下目录，不创建项目或笔记。可能随库同步。',missing.join('\n'),'确认新建',signal))return {content:'已取消，未创建文件夹。'};
     }
     for(const p of missing){
       check();zAssert(!lookup(p),'路径已被占用，请重新核对：'+p);
       writing=true;await vault.createFolder(p);
       const folder=lookup(p);zAssert(folder?.path===p&&Array.isArray(folder.children),'未能核实创建结果。');
       existing.set(p,folder);created.push(p);writing=false;
+      check();
     }
-    return {content:'已新建文件夹：'+path+(created.length>1?`（共 ${created.length} 层）`:'')};
-  }catch(e){return {content:(created.length?'已建：'+created.join('、')+'。':'')+(writing?'文件夹创建结果待核实，请先在文件列表中检查：'+path:e.message)}}
+     zAccessRecord(ai,'folder');
+     return {content:'已新建文件夹：'+path+(created.length>1?`（共 ${created.length} 层）`:'')};
+  }catch(e){
+    if(created.length)zAccessRecord(ai,'folder');
+    return {content:(created.length?'已建：'+created.join('、')+'。':'')+(writing?'文件夹创建结果待核实，请先在文件列表中检查：'+path:e.message)}
+  }
 }

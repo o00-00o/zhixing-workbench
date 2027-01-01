@@ -31,16 +31,19 @@ function zAdjustProposal(row,request){
 }
 async function zAdjustTurn(chat,text,signal){
   const {ai}=chat;
-  if(!ai.config.autoEvent)return null;
+  const decision=zAccessDecision(chat,'adjust');
   const request=zAdjustRequest(text);
   if(!request)return null;
+  if(decision==='deny')return {content:'当前为只读模式，无法修改本机日程。'};
+  if(decision==='legacy'&&!ai.config.autoEvent)return null;
   const message=chat.messages.at(-1),last=zLocalEvents.get(message),receipt=last?.eventReceipt||last;
   if(!receipt?.id||!receipt.value||receipt.draft?.kind!=='event')return {content:'没有可直接修改的上一条本机日程，请到日程页选择要修改的记录。'};
   const {plan,id}=receipt;
-  const current=()=>{
+    const current=()=>{
     const c=chat.context;
     zAssert(!signal?.aborted&&!chat.closed&&chat.root.isConnected&&!chat.manualScope&&c.scope==='agent'&&!c.path&&!c.refPage&&!c.localLookup&&!c.selection&&!c.currentFile&&chat.messages.at(-1)===message&&receipt.turn&&receipt.turn===chat.eventTurn&&Date.now()<receipt.expires,'会话已变化或已超时，请到日程页核对。');
-    zLocalEventGuard(ai,receipt);
+      zLocalEventGuard(ai,receipt);
+      zAssert(zAccessDecision(chat,'adjust')===decision,'授权已变化，请重新发送。');
     const row=plan.store.rows.find(r=>r.id===id);
     zAssert(!receipt.undone&&row?.kind==='event'&&row.state==='local'&&!row.linked&&!row.readonly&&!row.repeat&&JSON.stringify(row)===receipt.value,'日程已变化，请到日程页核对。');
     return row;
@@ -61,14 +64,16 @@ async function zAdjustTurn(chat,text,signal){
     const hint=alarm==null?'':' 仅保存日程提醒；到点气泡需知行在前台、小知入口可见、开启场景计数并关闭简报和静默，不保证后台推送。';
     if(original.start===start&&original.alarm===alarm)return {content:'日程已是该设置，无需修改。'+hint,eventReceipt:receipt};
     const action=request.alarm?'设置提醒':'改期';
-    if(!await ai.review(`确认${action}？`,'北京时间 · 仅修改这条本机日程，更改可能随库同步。'+hint,`${original.title}\n原：${describe(original)}\n新：${describe(change)}`,'确认'+action,signal))return {content:'已取消，未修改日程。',eventReceipt:receipt};
-    const old=check(),{row}=plan.prepare({...old,...change});
-    zAssert(row.id===id&&row.uid===old.uid&&row.title===old.title&&row.calendar===old.calendar&&row.start===start&&row.end===end&&row.alarm===alarm,'保存格式与预览不一致，请手动核对。');
+    if((decision!=='auto'||/体检|复诊|面试/.test(original.title))&&!await ai.review(`确认${action}？`,'北京时间 · 仅修改这条本机日程，更改可能随库同步。'+hint,`${original.title}\n原：${describe(original)}\n新：${describe(change)}`,'确认'+action,signal))return {content:'已取消，未修改日程。',eventReceipt:receipt};
+     const old=check(),{row}=plan.prepare({...old,...change});
+     zAssert(row.id===id&&row.uid===old.uid&&row.title===old.title&&row.calendar===old.calendar&&row.start===start&&row.end===end&&row.alarm===alarm,'保存格式与预览不一致，请手动核对。');
+     check();
     writing=true;
     plan.commit(plan.store.rows.map(r=>r===old?row:r));
-    const saved=plan.store.rows.find(r=>r.id===id);
-    zAssert(saved?.uid===row.uid&&saved.start===start&&saved.end===end&&saved.alarm===alarm,'保存结果待核实。');
-    writing=false;
+     const saved=plan.store.rows.find(r=>r.id===id);
+     zAssert(saved?.uid===row.uid&&saved.start===start&&saved.end===end&&saved.alarm===alarm,'保存结果待核实。');
+     writing=false;
+     zAccessRecord(ai,'adjust',{row:saved,previous:old});
     const eventReceipt={...receipt,draft:{...receipt.draft,...change},value:JSON.stringify(saved),turn:chat.eventTurn={},expires:Date.now()+10*60000};
     let content=`已${action} · ${saved.title} · ${describe(saved)}（北京时间）。`+hint;
     try{plan.notify()}catch{content+='界面未刷新，请重新打开核对。'}

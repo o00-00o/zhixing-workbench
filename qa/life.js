@@ -1,6 +1,6 @@
 (async()=>{
   const ai=plugin.ai,plan=plugin.plan,v=plugin.app.vault,ok=(x,msg)=>{if(!x)throw Error(msg)};
-  const cfg={...ai.config,enabled:true,allowBusiness:true,allowVault:true,allowWrites:true,autoTodo:true,autoQuick:true,history:true,exclude:[],provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
+  const cfg={...ai.config,accessMode:'custom',enabled:true,allowBusiness:true,allowVault:true,allowWrites:true,autoTodo:true,autoQuick:true,history:true,exclude:[],provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
   const host=add(document.body,'div','zxob');host.style.cssText='position:fixed;inset:0;z-index:9999;background:white';
   let requests=0,history,creates=0;
   ai.prepare=async(t,c)=>{requests++;history=c.history;throw Error('ordinary chat')};

@@ -47,6 +47,15 @@ dialog.zais-dialog{height:min(740px,90dvh);color:var(--zx-text,var(--text-normal
 .zais-dialog .zais-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
 .zais-dialog .zais-picker button{min-height:38px;color:var(--zx-control);background:var(--zs-wash);box-shadow:none;font-weight:600}
 .zais-dialog .zais-picker select{padding-inline-end:28px;text-overflow:ellipsis}
+.zais-dialog .zais-access-modes{display:grid;gap:7px;margin:10px 0 12px}
+.zais-dialog .zais-access-modes h4{margin:0;font-size:14px}
+.zais-dialog .zais-mode-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.zais-dialog .zais-mode-card{display:grid;align-content:start;gap:5px;min-width:0;height:auto;white-space:normal;padding:10px;text-align:left;border:1px solid var(--zs-line);background:var(--background-primary,var(--zx-paper,#fff));box-shadow:none;color:inherit}
+.zais-dialog .zais-mode-card strong{color:var(--zx-control)}
+.zais-dialog .zais-mode-card small{font-size:.82em;line-height:1.4;color:var(--text-muted)}
+.zais-dialog .zais-mode-card[aria-pressed=true]{border:2px solid var(--zx-control);background:var(--zs-wash)}
+.zais-dialog .zais-access-advanced{margin-top:10px}
+.zais-dialog .zais-access-content{display:grid;gap:8px;padding-bottom:10px}
 .zais-dialog fieldset .zx-pref-card{min-width:0;gap:7px}
 .zais-dialog fieldset .zx-pref-heading{font-size:14px;font-weight:600}
 .zais-dialog fieldset .zx-pref-card:has(~ section:not([hidden])){padding-bottom:14px;border-bottom:1px solid var(--zs-line);border-radius:0}
@@ -56,4 +65,4 @@ dialog.zais-dialog{height:min(740px,90dvh);color:var(--zx-text,var(--text-normal
 .zais-dialog .zais-body{flex:1}
 .zais-dialog footer{border-top:1px solid var(--zs-line);background:inherit}.zais-dialog footer .mod-cta{color:var(--zx-on-control);padding-inline:22px}
 .zais-dialog :is(button,summary,input,textarea,select):focus-visible{outline:2px solid var(--zx-control);outline-offset:-2px}
-@media(max-width:560px){dialog.zais-dialog{height:92dvh;width:96vw}.zais-dialog .zais-tabs{margin:0 10px 10px}.zais-dialog .zais-body{padding:0 14px 10px}.zais-dialog .zais-field :is(input,textarea,select){font-size:16px}}
+@media(max-width:560px){dialog.zais-dialog{height:92dvh;width:96vw}.zais-dialog .zais-tabs{margin:0 10px 10px}.zais-dialog .zais-body{padding:0 14px 10px}.zais-dialog .zais-field :is(input,textarea,select){font-size:16px}.zais-dialog .zais-mode-cards{grid-template-columns:1fr}.zais-dialog .zais-mode-card{grid-template-columns:minmax(68px,.35fr) minmax(0,1fr);align-items:center}}

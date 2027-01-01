@@ -3,12 +3,14 @@ const zLocalEvents=new WeakMap();
 function zAssistantPlanGuard(ai,plan,config){
   const {records,ledger}=ai.owner;
   zAssert(!ai.closed&&ai.actions.enabled()&&config===ai.config&&plan===ai.owner.plan,'权限或计划已变化，请重新检查。');
+  zAssert(zAccessWritable(config),'当前为只读模式，无法修改本机计划。');
   zAssert(!plan.busy&&!records?.running&&!records?.error&&!records?.state?.invalid&&!records?.details?.length&&!ledger?.running,'资料正在同步或有冲突，请稍后核对。');
   zAssert(!ai.actions.uncertainBatch,'上次保存结果待核实，请先核对日程并重新加载。');
   plan.guard();
 }
 function zLocalEventGuard(ai,receipt){
-  zAssert(receipt.config.autoEvent===true,'请先开启智能助理的单次日程权限。');
+  zAssert(zAccessDecision(receipt.chat,'event')===receipt.decision,'临时权限已变化或过期，请重新检查。');
+  zAssert(zAccessDecision(receipt.chat,'event')==='legacy'?receipt.config.autoEvent===true:true,'请先开启智能助理的单次日程权限。');
   zAssistantPlanGuard(ai,receipt.plan,receipt.config);
 }
 // Only direct, unquoted sends in the smart conversation may select a write handler.
@@ -19,45 +21,53 @@ async function zAssistantTurn(chat,text,signal){
     if(explicit)throw Error('请切换到智能模式并取消引用，再使用「帮我安排」。');
     return false;
   }
-  let result;
+  let result,modelTurn=explicit;
   if(explicit){
     result=await zReviewIntentTurn(chat,text,signal);
     if(!result)throw Error('请在 /帮我安排 后描述要安排的事项。');
   }else{
-    if(config.autoEvent&&zTryLocalEvent(chat,text))return true;
-    const handlers=[zFolderTurn];
-    if(config.autoEvent)handlers.push(zAdjustTurn);
-    if(config.autoTodo&&config.autoEvent)handlers.push(zComboTurn);
-    if(config.autoTodo||config.autoQuick)handlers.push(zLifeTurn);
+    if(await zTryLocalEvent(chat,text,signal))return true;
+    const handlers=[zDirectNoteTurn,zFolderTurn,zAdjustTurn,zComboTurn,zLifeTurn];
     for(const run of handlers){
       if(!live())return true;
       result=await run(chat,text,signal);if(result)break;
+    }
+    if(!result&&live()&&zNaturalSchedule(text)&&!zPlannerIntent(text,'agent',false)){
+      if(zAccessWritable(config)&&config.allowBusiness&&!ai.hasReadConsent()&&!await ai.confirmRead(config,signal,live))result={content:'已取消，未发送也未写入。'};
+      else if(live()){modelTurn=true;result=await zReviewIntentTurn(chat,'/帮我安排 '+text,signal)}
     }
   }
   if(!live())return true;
   if(!result)return false;
   const q={role:'user',content:text},a={role:'assistant',content:result.content};
-  result.modelTurn=explicit;
+  result.modelTurn=modelTurn;
   zLocalEvents.set(q,result);zLocalEvents.set(a,result);
   chat.messages=[...chat.messages,q,a].slice(-40);return true;
 }
-function zTryLocalEvent(chat,text){
+async function zTryLocalEvent(chat,text,signal){
   const {ai,context}=chat,config=ai.config;
-  if(!config.autoEvent||chat.manualScope||context.scope!=='agent'||context.path||context.refPage||context.localLookup||context.selection||context.currentFile||!chat.root.isConnected)return false;
+  const decision=zAccessDecision(chat,'event');
+  if(chat.manualScope||context.scope!=='agent'||context.path||context.refPage||context.localLookup||context.selection||context.currentFile||!chat.root.isConnected)return false;
   const now=chinaStamp(Date.now()),last=zLocalEvents.get(chat.messages.at(-1));
   const follows=last?.draft?.prefix&&last.config===config&&last.plan===ai.owner.plan&&last.turn===chat.eventTurn&&Date.now()<last.expires&&
     /^(?:到|至) *(?:上午|下午|晚上|早上)? *(?:\d{1,2}[:：]\d{2}|[零一二两三四五六七八九十\d]{1,2}点(?:半|\d{1,2}分)?)[。.]?$/.test(text);
   const phrase=follows?last.draft.prefix+'到'+text.slice(1).replace(/[。.]$/,'')+last.draft.title:text;
   const intent=zAutoEventIntent(phrase,now.slice(0,10),!follows);
+  if(decision==='legacy'&&!config.autoEvent)return false;
+  if(decision==='deny'){
+    if(!intent)return false;
+    const question={role:'user',content:text},reply={role:'assistant',content:'当前为只读模式，无法创建本机日程。'};
+    const blocked={invalid:true,draft:{}};zLocalEvents.set(question,blocked);zLocalEvents.set(reply,blocked);chat.messages=[...chat.messages,question,reply].slice(-40);return true;
+  }
   if(follows&&!intent){
     last.expires=0;
     const q={role:'user',content:text},a={role:'assistant',content:'结束时间不明确或早于开始时间，未创建。请重新说明完整的日期和起止时间。'};
     const invalid={invalid:true,draft:{}};zLocalEvents.set(q,invalid);zLocalEvents.set(a,invalid);
     chat.messages=[...chat.messages,q,a].slice(-40);return true;
   }
-  if(!intent||/体检|复诊|面试/.test(intent.title))return false;
+  if(!intent||decision==='legacy'&&/体检|复诊|面试/.test(intent.title))return false;
   if(follows)last.expires=0;
-  const draft={kind:'event',...intent},plan=ai.owner.plan,receipt={plan,config,draft};
+  const draft={kind:'event',...intent},plan=ai.owner.plan,receipt={chat,plan,config,draft,decision};
   const question={role:'user',content:text},reply={role:'assistant',content:''};
   if(draft.prefix&&draft.start>now){
     receipt.turn=chat.eventTurn={};receipt.expires=Date.now()+5*60000;
@@ -77,11 +87,22 @@ function zTryLocalEvent(chat,text){
     zAssert(!reason,reason+'。');
     const {row}=plan.prepare({...draft,calendar});
     zAssert(row.title===draft.title&&row.kind==='event'&&row.start===draft.start&&row.end===draft.end&&row.calendar===calendar&&!row.repeat,'日程格式不一致，请手动核对。');
+    if(decision==='ask'||/体检|复诊|面试/.test(draft.title)){
+       if(!await ai.review('确认创建日程？','仅新增这条本机日程；可能随库同步。',`${draft.title} · ${draft.start.replace('T',' ')}–${draft.end.slice(11)} 北京时间`,'确认创建',signal)){
+        reply.content='已取消，未创建日程。';
+        zLocalEvents.set(question,receipt);zLocalEvents.set(reply,receipt);
+        chat.messages=[...chat.messages,question,reply].slice(-40);return true;
+      }
+      zAssert(!signal?.aborted&&!chat.closed&&chat.root.isConnected&&ai.config===config&&zAccessDecision(chat,'event')===decision,'会话或授权已变化，请重新发送。');
+      zLocalEventGuard(ai,receipt);
+      zAssert(draft.start>chinaStamp(Date.now())&&!zBatchInspect(ai,[{draft,calendar,project:''}])[0],'日程状态已变化，请重新核对。');
+    }
     writing=true;
     plan.commit([...plan.store.rows,row]);
     const saved=plan.store.rows.find(r=>r.id===row.id);
     zAssert(saved&&saved.uid===row.uid,'未找到新增记录。');
     receipt.id=saved.id;receipt.value=JSON.stringify(saved);writing=false;
+    zAccessRecord(ai,'event',{row:saved,previous:null});
     reply.content='已添加到本机日程 · '+zCalendarName(plan.config,calendar);
     try{plan.notify()}catch{reply.content+='。界面未能刷新，请重新打开核对。'}
   }catch(error){
@@ -132,7 +153,8 @@ function zLocalEventCard(chat,parent,message){
       current();
       if(!await ai.review('撤销这次日程？','将这条日程移入本机回收站，更改可能随库同步。',`${draft.title} · ${draft.start.replace('T',' ')}–${draft.end.slice(11)}`,'确认撤销'))return;
       const row=current();
-      try{plan.remove(row)}catch{ai.actions.uncertainBatch=true;throw Error('撤销结果待核实，请检查本机日程。')}
+       try{plan.remove(row)}catch{ai.actions.uncertainBatch=true;throw Error('撤销结果待核实，请检查本机日程。')}
+       zAccessRecord(ai,'undo');
       receipt.undone=true;actions.remove();status.textContent=message.content='已撤销，日程已移入回收站。';
     }catch(error){status.textContent=error.message||'请核对日程。'}finally{undo.disabled=false}
   });

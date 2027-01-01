@@ -2,7 +2,7 @@
   const {ai,plan}=plugin,scene=[...ai.scenes][0],ok=(v,label)=>{if(!v)throw Error(label+' '+scene.line.textContent)};
   const day='2027-03-15',at=time=>Date.parse(day+'T'+time+':00+08:00'),realNow=Date.now;
   let now=at('09:00'),requests=0,opened,answer,visit;
-  const cfg={...ai.config,enabled:true,allowBusiness:true,scenePet:true,sceneVoice:true,sceneCounts:true,sceneKinds:['schedule'],reminderMinutes:20,briefEnabled:false,autoEvent:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
+  const cfg={...ai.config,accessMode:'custom',enabled:true,allowBusiness:true,scenePet:true,sceneVoice:true,sceneCounts:true,sceneKinds:['schedule'],reminderMinutes:20,briefEnabled:false,autoEvent:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
   const host=add(document.body,'div','zxob');let chat;
   const paint=()=>{scene.visible=true;scene.paint()};
   try{

@@ -16,9 +16,26 @@ function zFileInfo(ai,file){
   const info=Object.freeze({path,mtime,size,kind});
   zFileHandles.set(info,{ai,vault,file,config:ai.config,ext});return info;
 }
+function zLocalFileInfo(ai,file){
+  if(ai.closed||ai.owner.ai!==ai||ai.config.enabled!==true)throw Error('请先开启小知。');
+  const path=file?.name;
+  if(typeof path!=='string'||path.includes('/')||path.includes('\\'))throw Error('本机文件名无效。');
+  const ext=path.split('.').pop().toLowerCase();
+  const kind=ext==='pdf'?'pdf':['jpg','jpeg','png','webp'].includes(ext)?'image':['md','txt','csv','tsv','json'].includes(ext)?'text':'';
+  if(!kind)throw Error('请选择 PDF、PNG、JPG、WebP、TXT、MD、CSV、TSV 或 JSON 文件。');
+  const mb={pdf:20,image:10,text:1}[kind];
+  if(!Number.isSafeInteger(file.size)||file.size<=0||file.size>mb*1048576)throw Error(`附件不能为空，大小不能超过 ${mb} MiB。`);
+  const info=Object.freeze({path,mtime:0,size:file.size,kind});
+  zFileHandles.set(info,{ai,file,config:ai.config,ext,local:true});return info;
+}
 function zFileCheck(ai,info){
   const h=zFileHandles.get(info);
-  if(!h||h.ai!==ai||h.config!==ai.config||h.vault!==ai.owner.app.vault)throw Error('授权已变化，请重新选择附件。');
+  if(!h||h.ai!==ai||h.config!==ai.config)throw Error('授权已变化，请重新选择附件。');
+  if(h.local){
+    if(ai.closed||ai.owner.ai!==ai||ai.config.enabled!==true||h.file.name!==info.path||h.file.size!==info.size)throw Error('附件或本机状态已变化，请重新选择。');
+    return true;
+  }
+  if(h.vault!==ai.owner.app.vault)throw Error('授权已变化，请重新选择附件。');
   zFileAccess(ai,info.path);
   if(h.vault.getAbstractFileByPath(info.path)!==h.file||h.file.path!==info.path||h.file.stat?.mtime!==info.mtime||h.file.stat?.size!==info.size)throw Error('附件已变化，请重新选择。');
   return true;
@@ -128,10 +145,10 @@ async function zFilePdf(bytes,out,{pages,imagePage,signal},check,load=zFilePdfLo
 }
 async function zFileExtract(ai,info,options={}){
   const check=()=>{if(options.signal?.aborted)throw new DOMException('已取消附件提取。','AbortError');zFileCheck(ai,info)};
-  check();const {file,vault,ext}=zFileHandles.get(info);
+  check();const handle=zFileHandles.get(info),{file,vault,ext}=handle;
   const out={...info,text:'',image:'',numPages:0,pages:[],scanPages:[],truncated:false};
   let data;
-  try{data=await vault.readBinary(file)}catch(error){check();throw Error('无法读取附件，请确认文件已下载到本机。')}
+  try{data=handle.local?await file.arrayBuffer():await vault.readBinary(file)}catch(error){check();throw Error(handle.local?'无法读取本机附件。':'无法读取附件，请确认文件已下载到本机。')}
   check();if(data.byteLength!==info.size)throw Error('附件大小已变化，请重新选择。');
   const bytes=new Uint8Array(data);
   if(info.kind==='pdf')await zFilePdf(bytes,out,options,check);
@@ -142,5 +159,5 @@ async function zFileExtract(ai,info,options={}){
     if(!text||text.includes('\0'))throw Error('附件没有可用的纯文本。');
     out.text=text.slice(0,12000);out.truncated=text.length>12000;
   }
-  check();Object.freeze(out.pages);Object.freeze(out.scanPages);zFileHandles.set(out,zFileHandles.get(info));return Object.freeze(out);
+  check();Object.freeze(out.pages);Object.freeze(out.scanPages);zFileHandles.set(out,handle);return Object.freeze(out);
 }

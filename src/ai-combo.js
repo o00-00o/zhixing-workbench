@@ -1,6 +1,7 @@
 function zComboTurn(chat,text,signal){
   const {ai,context}=chat,config=ai.config;
-  if(!config.autoEvent||!config.autoTodo||chat.manualScope||context.scope!=='agent'||context.path||context.refPage||context.localLookup||context.selection||context.currentFile||!chat.root.isConnected)return null;
+  const eventAccess=zAccessDecision(chat,'event'),todoAccess=zAccessDecision(chat,'todo');
+  if(eventAccess==='deny'||todoAccess==='deny'||eventAccess==='legacy'&&!config.autoEvent||todoAccess==='legacy'&&!config.autoTodo||chat.manualScope||context.scope!=='agent'||context.path||context.refPage||context.localLookup||context.selection||context.currentFile||!chat.root.isConnected)return null;
   if(typeof text!=='string'||text.length>300||/[\r\n\u2028\u2029]/.test(text)||/不是|不需要|取消|也许|可能|大概|如果|假如|要不要|考虑一下/.test(text))return null;
   const source=text.trim(),day=chinaStamp(Date.now()).slice(0,10),parts=source.split(/[，,；;]/),first=parts.shift()?.trim();
   if(!first||parts.length===0)return null;
@@ -26,7 +27,7 @@ function zComboTurn(chat,text,signal){
   const plan=ai.owner.plan,tag='组合安排-'+crypto.randomUUID().slice(0,8),ids=zEventCategories(plan.config).map(c=>c.id);
   const calendar=ids.includes(ai.owner.options.defaultCalendar)?ai.owner.options.defaultCalendar:ids[0];
   if(!calendar)return null;
-  const receipt={ai,plan,config,meeting,todos,calendar,tag,committed:false,category:zCalendarName(plan.config,calendar)};
+  const receipt={ai,plan,config,meeting,todos,calendar,tag,committed:false,eventAccess,todoAccess,category:zCalendarName(plan.config,calendar)};
   return {content:`组合安排待确认：\n日程：${meeting.title} · ${start.replace('T',' ')}–${end.slice(11)}（${explicit?'明确时长':'默认 1 小时提案'}）\n${todos.map(t=>`待办：${t.title} · ${t.due}${t.dueTime?' '+t.dueTime+' 前':''}`).join('\n')}\n确认后一次性保存，并用共同标签「${tag}」关联。`,render:(renderChat,card,message)=>zComboRender(renderChat,card,message,receipt)};
 }
 
@@ -40,15 +41,18 @@ function zComboRender(chat,card,message,receipt){
     try{
       zAssert(!chat.closed&&card.isConnected&&chat.messages.includes(message)&&receipt.category===zCalendarName(plan.config,calendar),'会话或分类已变化，请重新发送。');
       zAssistantPlanGuard(ai,plan,config);
+      zAssert(zAccessDecision(chat,'event')===receipt.eventAccess&&zAccessDecision(chat,'todo')===receipt.todoAccess,'临时权限已变化或过期，请重新发送。');
       const inputs=[{draft:meeting,project:'',calendar},...todos.map(draft=>({draft,project:'',calendar:'inbox'}))];
-      const reason=zBatchInspect(ai,inputs).find(Boolean);zAssert(!reason,reason||'事项重复或与现有安排冲突，请重新检查。');
+       const reason=zBatchInspect(ai,inputs).find(Boolean);zAssert(!reason,reason||'事项重复或与现有安排冲突，请重新检查。');
       const revision=plan.store.revision,base=plan.store.rows;
       const rows=inputs.map(({draft,calendar:cal})=>{
         const {row}=plan.prepare({...draft,calendar:cal});
         zAssert(row.title===draft.title&&row.kind===draft.kind&&(draft.kind==='event'?row.start===draft.start&&row.end===draft.end:row.due===draft.due),'保存格式不一致，请重新检查。');return {...row,tags:[...new Set([...(row.tags||[]),receipt.tag])]};
       });
-      zAssert(plan.store.revision===revision,'本机数据已变化，请重新检查。');
-      try{plan.commit([...base,...rows])}catch(error){ai.actions.uncertainBatch=true;throw error}
+       zAssert(plan.store.revision===revision,'本机数据已变化，请重新检查。');
+       zAssert(zAccessDecision(chat,'event')===receipt.eventAccess&&zAccessDecision(chat,'todo')===receipt.todoAccess&&plan.store.revision===revision,'授权或本机数据已变化，请重新检查。');
+       try{plan.commit([...base,...rows])}catch(error){ai.actions.uncertainBatch=true;throw error}
+       zAccessRecord(ai,'batch');
       receipt.committed=true;message.content=`已一起保存 ${rows.length} 项 · ${meeting.title} · 共同标签「${receipt.tag}」。`;
       try{plan.notify()}catch{message.content+='请重新打开核对。'}chat.draw();
     }catch(error){status.textContent=error.message||'保存失败，请检查本机计划。';confirm.disabled=false}

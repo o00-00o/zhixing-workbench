@@ -25,18 +25,19 @@ async function zLifeQuick(ai,guard,title){
   const dir=lookup(folder);
   zAssert(dir?.path===folder&&Array.isArray(dir.children),'请检查速记目录。');
   try{
-    const file=await vault.create(path,body);
-    zAssert(file?.path===path&&lookup(path)===file,'未找到新增速记。');
+     const file=await vault.create(path,body);
+     zAssert(file?.path===path&&lookup(path)===file,'未找到新增速记。');
+     zAccessRecord(ai,'quick');
     return {content:'已新建速记：'+path};
   }catch{return {content:'速记保存结果待核实，请检查速记目录，暂勿重复发送。'}}
 }
-function zLifeReceipt(ai,plan,config,saved,previous){
+function zLifeReceipt(ai,plan,config,saved,previous,decision){
   const snapshot=JSON.stringify(saved),done=!!previous;
   const receipt={content:(done?'已完成待办：':'已添加待办：')+saved.title+(saved.due?' · 截止 '+saved.due+(saved.dueTime?' '+saved.dueTime:'')+' 北京时间':' · 无截止日期')+'（不设闹钟）',render(chat,card,message){
     if(receipt.undone)return;
     const actions=add(card,'div','zai-buttons'),status=add(card,'small');status.setAttribute('role','status');
     function current(){
-      zAssert(!receipt.undone&&card.isConnected&&!chat.closed&&chat.messages.includes(message)&&ai.config.autoTodo===true,'会话或权限已变化。');
+      zAssert(!receipt.undone&&card.isConnected&&!chat.closed&&chat.messages.includes(message)&&zAccessDecision(chat,done?'done':'todo')===decision,'会话或权限已变化。');
       zAssistantPlanGuard(ai,plan,config);
       const row=plan.store.rows.find(r=>r.id===saved.id);
       zAssert(row?.state==='local'&&!row.readonly&&!row.linked&&JSON.stringify(row)===snapshot,'待办已变化，不能撤销。');
@@ -49,7 +50,8 @@ function zLifeReceipt(ai,plan,config,saved,previous){
         if(!await ai.review('撤销这次操作？',done?'恢复原待办状态。':'将此待办移入回收站。',saved.title,'确认撤销'))return;
         const row=current();
         try{
-          if(done)plan.save({...row,done:false,status:previous.status});else plan.remove(row);
+         if(done)plan.save({...row,done:false,status:previous.status});else plan.remove(row);
+         zAccessRecord(ai,'undo');
         }catch{ai.actions.uncertainBatch=true;throw Error('撤销结果待核实，请检查待办。')}
         receipt.undone=true;actions.remove();status.textContent=message.content=receipt.content='已撤销：'+saved.title;
       }catch(error){status.textContent=error.message||'请检查待办。'}finally{undo.disabled=false}
@@ -60,9 +62,12 @@ function zLifeReceipt(ai,plan,config,saved,previous){
 async function zLifeTurn(chat,text,signal){
   const intent=zLifeIntent(text);if(!intent)return null;
   const {ai}=chat,config=ai.config,{plan}=ai.owner,quick=intent.kind==='quick',done=intent.kind==='done';
-  if(!(quick?config.autoQuick:config.autoTodo))return null;
+  const accessKind=quick?'quick':done?'done':'todo',decision=zAccessDecision(chat,accessKind);
+  if(decision==='deny')return {content:'当前为只读模式，无法写入或修改本机事项。'};
+  if(decision==='legacy'&&!(quick?config.autoQuick:config.autoTodo))return null;
   const guard=()=>{
-    zAssert(!signal?.aborted&&!ai.closed&&!chat.closed&&chat.root.isConnected&&ai.config===config&&(quick?config.autoQuick:config.autoTodo)===true,'会话或权限已变化。');
+      const currentDecision=zAccessDecision(chat,accessKind);
+      zAssert(!signal?.aborted&&!ai.closed&&!chat.closed&&chat.root.isConnected&&ai.config===config&&currentDecision===decision&&(currentDecision!=='legacy'||(quick?config.autoQuick:config.autoTodo)===true),'会话或权限已变化。');
     if(!quick)zAssistantPlanGuard(ai,plan,config);
   };
   let title=intent.title.trim(),due='',dueTime='',writing=false;
@@ -91,26 +96,34 @@ async function zLifeTurn(chat,text,signal){
       zAssert(!/今天|明天|后天|昨天|早上|上午|下午|晚上|中午|今晚|明早|明晚|明日|星期|[本下这]周|周[一二三四五六日天末]|月底|下月|每天|每年|每月|截止|提醒|已完成|[\d一二三四五六七八九十两]+[年月日号点时分]|^\d+-/.test(title),'时间或状态不明确，请使用「待办：明天买牛奶」或手动设置时间。');
     }
     zAssert(title.length>=2&&title.length<=(quick?300:80)&&/[\p{L}]/u.test(title)&&!/^(这个|那个|这件事|那件事|一下|一条|待办|速记|全部|所有|什么)$/.test(title),'请提供具体内容。');
-    if(quick)return await zLifeQuick(ai,guard,title);
+     if(quick){
+       if(decision==='ask'&&!await ai.review('确认新建速记？','只会在「速记」目录新增一条本机笔记。',title,'确认新建',signal))return {content:'已取消，未创建速记。'};
+       guard();return await zLifeQuick(ai,guard,title);
+     }
     zAssert(/^[\p{L}\p{N} _-]+$/u.test(title)&&!/或者|然后|以及|再加|并且|不确定/.test(title),'请一次只说明一条待办。');
     const key=s=>s.normalize('NFKC').replace(/\s/g,'').toLowerCase();
     const matches=()=>plan.store.rows.filter(r=>r.kind==='todo'&&r.state!=='deleted'&&!r.done&&key(r.title)===key(title));
     const rows=matches();let old;
     if(done){
-      zAssert(rows.length===1&&rows[0].title===title,'没有唯一匹配的未完成待办，请到待办页核对。');
+     zAssert(rows.length===1&&rows[0].title===title,'没有唯一匹配的未完成待办，请到待办页核对。');
       old=rows[0];const snapshot=JSON.stringify(old);
       zAssert(old.state==='local'&&!old.readonly&&!old.linked&&zBatchProject(ai,old.project),'不能修改此待办。');
-      if(!await ai.review('确认完成待办？','只会更新这一条待办。',[title,old.project,old.due,old.dueTime].filter(Boolean).join(' · '),'确认完成',signal))return {content:'已取消，待办未变化。'};
+        if(decision!=='auto'&&!await ai.review('确认完成待办？','只会更新这一条待办。',[title,old.project,old.due,old.dueTime].filter(Boolean).join(' · '),'确认完成',signal))return {content:'已取消，待办未变化。'};
       guard();const current=matches();
       zAssert(current.length===1&&JSON.stringify(current[0])===snapshot&&zBatchProject(ai,old.project),'待办已变化，请重新核对。');
-    }else zAssert(!rows.length,'已有同名未完成待办，未重复添加。');
+     }else{
+       zAssert(!rows.length,'已有同名未完成待办，未重复添加。');
+        if(decision==='ask'&&!await ai.review('确认添加待办？','仅新增这一条本机待办；不设闹钟。',[title,due||'无截止日期',dueTime].filter(Boolean).join(' · '),'确认添加',signal))return {content:'已取消，待办未变化。'};
+       guard();zAssert(!matches().length,'待办状态已变化，请重新核对。');
+     }
     const {row}=plan.prepare(done?{...old,done:true,status:'已完成'}:{kind:'todo',calendar:'inbox',title,due,dueTime});
     zAssert(row.title===title&&row.kind==='todo'&&row.done===done&&row.due===(old?.due||due)&&(row.dueTime||'')===(old?.dueTime||dueTime),'请检查待办格式。');
     writing=true;
     plan.commit(done?plan.store.rows.map(r=>r.id===old.id?row:r):[...plan.store.rows,row]);
-    const saved=plan.store.rows.find(r=>r.id===row.id);
-    zAssert(saved?.uid===row.uid&&saved.done===done,'请检查待办。');
-    const receipt=zLifeReceipt(ai,plan,config,saved,old);writing=false;
+     const saved=plan.store.rows.find(r=>r.id===row.id);
+     zAssert(saved?.uid===row.uid&&saved.done===done,'请检查待办。');
+     zAccessRecord(ai,done?'done':'todo',{row:saved,previous:old||null});
+     const receipt=zLifeReceipt(ai,plan,config,saved,old,decision);writing=false;
     try{plan.notify()}catch{receipt.content+='。界面未能刷新，请重新打开核对。'}
     return receipt;
   }catch(error){

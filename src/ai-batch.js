@@ -9,6 +9,7 @@ function zBatchProject(ai,path){
 }
 function zBatchGuard(ai,m,plan,config){
   const records=ai.owner.records;
+  zAssert(zAccessWritable(ai.config),'小知当前不可写入或撤销。');
   zAssert(!ai.closed&&ai.actions.enabled()&&config===ai.config&&ai.owner.plan===plan&&m.grant&&m.grant===ai.historyGrant()&&ai.hasReadConsent(),'授权或资料范围已变化，请重新生成计划。');
   zAssert(m.scope!=='project'||m.path&&zBatchProject(ai,m.path),'原项目已移除或被排除。');
   zAssert(!plan.busy&&!records?.running&&!records?.error&&!records?.state?.invalid&&!records?.details?.length&&!ai.owner.ledger?.running,'资料正在同步或有冲突，请核对后再试。');
@@ -52,6 +53,7 @@ function zBatchCommit(ai,m,plan,config,inputs){
   });
   zAssert(plan.store.revision===revision,'本机数据已改变。');
   try{plan.commit([...base,...created])}catch(error){ai.actions.uncertainBatch=true;throw error}
+  zAccessRecord(ai,'batch');
   const ids=new Set(created.map(r=>r.id));
   const snapshot=plan.store.rows.filter(r=>ids.has(r.id)).map(r=>({id:r.id,value:JSON.stringify(r)}));
   zBatchReceipts.set(m,{snapshot,plan});plan.notify();
@@ -66,6 +68,7 @@ function zBatchUndoRows(ai,m,plan,config,receipt){
   return rows;
 }
 function zBatchCard(parent,ai,m){
+  if(!zAccessWritable(ai.config)||!ai.actions.enabled())return;
   const proposals=zBatchProposals(m.proposals);if(!proposals.length)return;
   const plan=ai.owner.plan,config=ai.config,card=add(parent,'details','zai-action zai-batch');
   const summary=add(card,'summary','','安排到待办或日程 · '+proposals.length+' 项');
@@ -89,6 +92,7 @@ function zBatchCard(parent,ai,m){
         const now=Date.now();
         try{plan.commit(plan.store.rows.map(r=>targets.has(r)?{...r,state:'deleted',updatedAt:now,rev:r.rev+1}:r))}
         catch{ai.actions.uncertainBatch=true;throw Error('撤销结果待核实，请核对本机计划并重新加载插件。')}
+        zAccessRecord(ai,'undo');
         zBatchReceipts.delete(m);summary.textContent='已撤销本批新增';body.replaceChildren();status.textContent=`已移入回收站 ${targets.size} 项。`;plan.notify();
       }catch(e){status.textContent=e.message||'未确认撤销结果，请核对本机计划。'}finally{busy=undo.disabled=false}
     },'zb-undo');

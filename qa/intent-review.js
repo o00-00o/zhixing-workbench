@@ -1,6 +1,6 @@
 (async()=>{
   const ai=plugin.ai,plan=plugin.plan,ok=(x,msg)=>{if(!x)throw Error(msg)};
-  const cfg={...ai.config,enabled:true,allowBusiness:true,history:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
+  const cfg={...ai.config,accessMode:'custom',enabled:true,allowBusiness:true,history:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
   const host=add(document.body,'div','zxob'),requests=[];
   let ordinary=0,answer,preview,confirm=false;
   ai.prepare=async()=>{ordinary++;throw Error('ordinary chat')};
@@ -23,7 +23,7 @@
   for(answer of [null,'not json',...['note','delete'].map(kind=>JSON.stringify({items:[todo,{...todo,kind}]})),JSON.stringify({items:[todo,{...event,id:'override'}]}),JSON.stringify({items:[todo,{...event,end:event.start}]}),JSON.stringify({items:[{...todo,due:'2099-02-30'}]})]){
     await send(cmd);ok(!last().querySelector('.zai-batch')&&last().textContent.includes('未写入')&&!ordinary&&count()===base,'invalid response');
   }
-  answer=JSON.stringify({items:[todo,event]});await send(cmd);
+  answer=JSON.stringify({items:[todo,event]});await send(query);
   ok(requests.length===8&&requests.every(m=>m.length===2&&m[0].role==='system'&&m[1].role==='user'&&JSON.parse(m[1].content).描述===query&&Object.keys(JSON.parse(m[1].content)).length===2&&!JSON.stringify(m).includes('不得外发')),'request isolation');
   const card=last().querySelector('.zai-batch');ok(card&&last().textContent.includes(date)&&count()===base,'no auto-write: '+last().textContent);
   card.open=true;card.ontoggle();const submit=card.querySelector('.zb-submit');

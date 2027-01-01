@@ -1,8 +1,8 @@
 // Each preview is bound to the versions actually selected. Never send planner IDs.
-function zChangePanel(ai){
+function zChangePanel(ai,doc=document,requestText=''){
   ai.cancelDialog?.();if(ai.closed)return;
   const config=ai.config,plan=ai.owner.plan;
-  const box=add(document.body,'dialog','zai-confirm zchange zh-theme-'+zThemeKey(ai.owner.options.theme));
+  const box=add(doc.body,'dialog','zai-confirm zchange zh-theme-'+zThemeKey(ai.owner.options.theme));
   box.setAttribute('aria-label','修改与延期事项');
   const head=add(box,'header','zchange-head');add(head,'strong','','修改与延期事项');
   const body=add(box,'div','zchange-body'),status=add(body,'small','zchange-status');status.setAttribute('role','status');
@@ -17,6 +17,11 @@ function zChangePanel(ai){
   const list=add(body,'div','zchange-list'),controls=add(body,'div','zchange-controls');
   const days=add(controls,'input');days.type='number';days.min='1';days.max='365';days.value='1';days.setAttribute('aria-label','延期天数');add(controls,'span','','天');
   const instruction=add(body,'textarea','zchange-instruction');instruction.rows=2;instruction.maxLength=500;instruction.placeholder='例如：把选中的会议改到明天下午三点，时长不变';instruction.setAttribute('aria-label','自然语言修改要求');
+  const delay=requestText.match(/(?:延期|顺延|推迟)([一二两三四五六七八九十]+|\d+)天[。！]?$/);
+  if(delay){
+    const n=Number(delay[1])||'零一二三四五六七八九十'.indexOf(delay[1].replace('两','二'));
+    days.value=n>0&&n<=365?String(n):'';instruction.value=requestText;
+  }
   function page(){body.inert=false;body.replaceChildren();body.scrollTop=0;status.textContent='';body.append(status)}
   function report(e){status.textContent=e.message||'操作未完成，请核对本机计划。';body.scrollTop=0}
   function count(){status.textContent=`已选 ${selected.size} / 30 项 · 共 ${items.length} 项可修改。筛选不取消勾选。`}

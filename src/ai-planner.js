@@ -1,8 +1,10 @@
 // The planner can select operations and keywords, not change scope or supply paths.
 function zPlannerIntent(q,scope,quoted){
   if(/^\/智能规划(?:[：:\s]|$)/.test(q))return true;
-  return scope==='agent'&&!quoted&&q.length<=360&&!/^(?:\/|如何|怎么)|不想|不要|仅本地|不联网|不调用|不发送|联网|新闻|写入|创建|删除|保存|记住|项目诊断|没有推进|停滞|下周.{0,6}安排/.test(q)&&
-    /笔记|知识库|读书摘录/.test(q)&&/梳理|整理|分析|找出|总结|看看|结合/.test(q)&&/计划|排期|实践路线|学习路线|行动清单/.test(q)&&/日程|待办|空闲|实践|应用|缺口|薄弱|优先级/.test(q);
+  if(scope!=='agent'||quoted||q.length>500||/^(?:\/|如何|怎么|如果|假如)|不想|不要|不用|仅本地|不联网|不调用|不发送|不外发|联网|新闻|写入|创建|删除|保存|记住|项目诊断|没有推进|停滞|示例|功能|什么意思/.test(q))return false;
+  const sources=/笔记|知识库|读书摘录|现有任务|未完成|待办|空闲|空档|可用时间|日历|日程/.test(q);
+  const goal=/规划|计划|排期|实践路线|学习路线|行动清单|优先级|安排|排个|排一下/.test(q);
+  return sources&&goal&&/梳理|整理|分析|找出|总结|看看|结合|根据|参考|利用|避开|帮我规划|帮我排|做一份|制定/.test(q)&&!(/今天|本周|这周/.test(q)&&/空闲|空档|日历|日程/.test(q));
 }
 function zPlannerPrepare(ai,text,ctx,signal){
   const c=ai.config,scope=ctx.scope||'agent',q=text.replace(/^\/智能规划[：:\s]*/,'').trim();ai.check(c,signal);
@@ -171,6 +173,6 @@ async function zPlannerRun(ai,d,signal,progress){
     if(material.tasks)lines.push(`可见待办 ${material.tasks.length} 项。`);
   }
   record(rows.length?'校验来源和时段':'返回本机线索');
-  const proposals=rows.map(({action,slot})=>({title:action,date:slot?.date||'',time:slot?.time||''}));
+  const proposals=zAccessWritable(c)?rows.map(({action,slot})=>({title:action,date:slot?.date||'',time:slot?.time||''})):[];
   return {content:[...lines,...warnings].join('\n\n'),steps,sources,...(c.allowBusiness&&proposals.length?{proposals}:{})};
 }

@@ -4,7 +4,7 @@
   const host=add(document.body,'div','zxob');host.style.cssText='position:fixed;inset:0;z-index:9999;background:white';
   let requests=0,review='';
   ai.prepare=async()=>{requests++;throw Error('unexpected network')};
-  await ai.configure({...ai.config,enabled:true,allowBusiness:true,autoEvent:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'});
+  await ai.configure({...ai.config,accessMode:'custom',enabled:true,allowBusiness:true,autoEvent:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'});
   const chat=ai.attach(host),send=async t=>{chat.input.value=t;await chat.send()};
   const card=()=>chat.log.querySelector('article:last-child .zai-auto-event');
   const buttons=()=>Array.from(card().querySelectorAll('[data-zai-action="event-reslot"]'));

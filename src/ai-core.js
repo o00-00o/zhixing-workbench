@@ -125,11 +125,12 @@ function zAIConfig(input={}){
   // Old builds selected Wiki by default. Only retain it when explicitly chosen in this version.
   c.webModeVersion=2;
   c.webProvider=['brave','tavily','exa','domestic','auto'].includes(input.webProvider)||input.webProvider==='wiki'&&input.webModeVersion===2?input.webProvider:'auto';
-  if(!c.enabled||!c.allowBusiness)c.sceneCounts=false;
   c.autoEvent=c.enabled&&c.allowBusiness&&input.autoEvent===true;
   c.autoTodo=c.enabled&&c.allowBusiness&&input.autoTodo===true;
   c.autoQuick=c.enabled&&c.allowVault&&c.allowWrites&&input.autoQuick===true;
   c.autoFolder=c.enabled&&input.autoFolder===true;
+  zNormalizeAccess(c,input);
+  if(!c.enabled||!c.allowBusiness)c.sceneCounts=false;
   const pref=(key,min,max,fallback)=>Number.isInteger(input[key])&&input[key]>=min&&input[key]<=max?input[key]:fallback;
   c.briefEnabled=c.enabled&&c.allowBusiness&&input.briefEnabled===true;
   c.dayGuide=c.briefEnabled&&input.dayGuide===true;
@@ -168,6 +169,7 @@ class ZAssistant{
     try{this.config=zAIConfig(this.app.loadLocalStorage?.(zAIConfigKey)||{})}
     catch{this.config=zAIConfig();new Notice('小知配置读取失败，AI 已关闭。')}
     this.provider=new ZAIProvider(owner);this.store=new ZAIStore(this);this.index=new ZAIIndex(owner);this.actions=new ZAIActions(this);
+    zRefreshAccess(this);
   }
   mount(){
     const owner=this.owner,ws=this.app.workspace;
@@ -191,11 +193,13 @@ class ZAssistant{
     if(zReadPolicy(next)!==zReadPolicy(this.config))this.revokeReadConsent();
     else if(next.useMemory!==this.config.useMemory||next.allowWeb!==this.config.allowWeb)this.resetHistoryGrant();
     try{this.app.saveLocalStorage(zAIConfigKey,next)}catch{throw Error('本机配置保存失败，请检查存储权限。')}
-    this.pet?.dispose();this.pet=null;this.invalidate();this.config=next;this.index.clear();this.actions.dispose();this.actions=new ZAIActions(this);
+    this.pet?.dispose();this.pet=null;this.invalidate();this.config=next;this.index.clear();
+    const uncertain=this.actions.uncertainBatch;this.actions.dispose();this.actions=new ZAIActions(this);this.actions.uncertainBatch=uncertain;
     if(!next.enabled)this.currentChat=null;
     else if(this.currentChat)this.currentChat.messages=this.currentChat.messages.filter(m=>!zLocalEvents.has(m));
     for(const scene of this.scenes){scene.paint();scene.view?.hints?.check();scene.view?.brief?.check()}
     for(const chat of this.panels){const text=chat.input.value;chat.refresh();chat.input.value=text}
+    zRefreshAccess(this);
   }
   historyGrant(){
     const policy=JSON.stringify([zReadPolicy(this.config),this.config.useMemory,this.config.allowWeb]);
@@ -234,9 +238,11 @@ class ZAssistant{
     this.app.saveLocalStorage(zAIConfigKey,next);this.invalidate();this.config=next;
     this.pet?.dispose();this.pet=null;
     for(const chat of this.panels)chat.updateModelLabel();
+    zRefreshAccess(this);
     for(const scene of this.scenes)scene.paint();
   }
   invalidate(){
+    zDayAccess.delete(this.config);for(const chat of this.panels)zEndChatAccess(chat);zRefreshAccess(this);
     this.noteWatch?.stop();this.noteWatch=null;
     if(typeof zClearSemantic==='function')zClearSemantic(this);
     this.cancelDialog?.();this.drafts=new WeakMap();
@@ -261,6 +267,7 @@ class ZAssistant{
   }
   detach(chat){
     if(!chat||!this.panels.delete(chat))return;
+    zEndChatAccess(chat);
     this.cancelDialog?.();chat.stop();
     if(!this.closed&&this.config.enabled)this.currentChat={id:chat.id,messages:chat.messages,draft:chat.context?.localLookup?'':chat.input.value};
     chat.dispose();
@@ -461,6 +468,7 @@ class ZAssistant{
       const plain=q.match(/^(?:请帮我|请|帮我)?记住[：:,，\s]*(.+)$/s);
       const preference=/^以后.{0,22}(?:写周报|写工作总结|回答我|回复我|生成周报|写报告)/.test(q);
       if(save||plain||preference){
+        if(!zAccessWritable(c))return special('local',{reply:'当前为只读模式，未保存记忆，也未发送给模型。'});
         if(!c.useMemory)return special('local',{reply:'请先在小知设置的内容授权中开启记忆。未保存，也未发送给模型。'});
         if(scope==='web')throw Error('请退出联网模式再保存记忆。');
         const kind=save?save[1].startsWith('项目')?'project':save[1].includes('偏好')?'prefs':'memory':scope==='project'?'project':preference?'prefs':'memory';
@@ -619,15 +627,20 @@ class ZAssistant{
       const ok=await this.review(...prompt,signal);this.check(c,signal);this.check(c,item.signal);
       if(!ok){this.drafts.delete(draft);return false}
     }
-    if(item.read&&(c.allowVault||c.allowBusiness)&&!this.hasReadConsent()){
+    if(item.read&&!await this.confirmRead(c,signal,()=>this.drafts.get(draft)===item&&!item.signal?.aborted)){this.drafts.delete(draft);return false}
+    if(item.grant&&item.grant!==this.historyGrant())throw Error('授权已变化，请重新提问。');
+    item.messages=[item.system,item.user];item.approved=true;return true;
+  }
+  async confirmRead(c,signal,valid){
+    this.check(c,signal);
+    if((c.allowVault||c.allowBusiness)&&!this.hasReadConsent()){
       const data=[c.allowVault?'目录、文件名、标签、属性、链接和笔记原文（可分段阅读全文）':'',c.allowBusiness?'任务、日程和项目资料':''].filter(Boolean).join('；');
-      const ok=await this.review('允许小知按需查阅资料？',c.baseUrl+' · 当前模型 '+c.model,'可发送：'+data+'。会结合本次对话最近 6 轮问答，最多进行 6 轮模型交互，可能多次计费。模型服务可能留存资料。写入仍需确认。\n\n本机当前库记住此选择，适用于此服务地址下切换的模型。更换服务或资料范围需重新确认，也可在设置撤销。','允许并记住',signal);
-      this.check(c,signal);this.check(c,item.signal);if(!ok||this.drafts.get(draft)!==item){this.drafts.delete(draft);return false}
+      const ok=await this.review('允许小知按需查阅资料？',c.baseUrl+' · 当前模型 '+c.model,'可发送：'+data+'。会结合本次对话最近 6 轮问答，最多进行 6 轮模型交互，可能多次计费。模型服务可能留存资料。此授权不改变执行权限。\n\n本机当前库记住此选择，适用于此服务地址下切换的模型。更换服务或资料范围需重新确认，也可在设置撤销。','允许并记住',signal);
+      this.check(c,signal);if(!ok||!valid())return false;
       try{this.app.saveLocalStorage(zAIReadKey,{policy:zReadPolicy(c)})}catch{throw Error('无法保存本机授权，未发送资料。')}
       if(!this.hasReadConsent())throw Error('本机授权保存失败，未发送资料。');
     }
-    if(item.grant&&item.grant!==this.historyGrant())throw Error('授权已变化，请重新提问。');
-    item.messages=[item.system,item.user];item.approved=true;return true;
+    return valid();
   }
   async send(draft,{signal,onDelta,onProgress}={}){
     const d=this.drafts.get(draft);this.drafts.delete(draft);
@@ -696,10 +709,10 @@ class ZAssistant{
       return {content,noMatch:draft.noMatch,sources:d.sources.map(({path,line,reason})=>({path,line,...(reason?{reason}:{})}))};
     }finally{this.pending.delete(op);signal?.removeEventListener('abort',stop);d.signal?.removeEventListener('abort',stop)}
   }
-  review(title,info,content,approve,signal){
+  review(title,info,content,approve,signal,doc=document){
     this.cancelDialog?.();if(this.closed||signal?.aborted)return Promise.resolve(false);
     return new Promise(resolve=>{
-      const box=add(document.body,'dialog','zai-confirm zh-theme-'+zThemeKey(this.owner.options.theme));box.setAttribute('aria-label',title);
+      const box=add(doc.body,'dialog','zai-confirm zh-theme-'+zThemeKey(this.owner.options.theme));box.setAttribute('aria-label',title);
       add(box,'h3','',title);add(box,'p','',info);
       add(box,'pre','',content);
       const bar=add(box,'div','zai-buttons');
@@ -716,6 +729,7 @@ class ZAssistant{
   }
   async write(text,remember){
     const c=this.config;this.check(c);
+    zAssert(zAccessWritable(c),'只读模式不能写入笔记或记忆。');
     if(!await this.review(remember?'追加到助手记忆':'另存为对话笔记','目标：知行/AI助手/ · 以纯文本保存，可能随库同步。',text,remember?'确认记住':'确认保存'))return;
     this.check(c);const path=await (remember?this.store.remember(text):this.store.saveNote(text));new Notice('已保存：'+path);return path;
   }
@@ -723,6 +737,7 @@ class ZAssistant{
   remember(text){return this.write(text,true)}
   async rememberProject(message){
     const c=this.config;this.check(c);
+    zAssert(zAccessWritable(c),'只读模式不能写入项目记忆。');
     const project=message.path,path=this.store.memoryPath('project',project);
     if(this.store.blocked(path)||message.grant!==this.historyGrant())throw Error('授权已变化，请在原项目重新提问。');
     if(!await this.review('记入原项目？','仅写入 '+path+'。不会保存到通用记忆。',message.content,'确认记住'))return;
@@ -739,7 +754,7 @@ class ZAssistant{
     box.oncancel=close;
     for(const [kind,label,desc] of [['prefs','个人偏好','跨项目使用。试试「记住偏好：周报按项目分组」。'],['memory','助手记忆','普通问答使用。试试「记住：我正在学习摄影」。'],['commands','常用指令','每行一条，显示在新对话中。']]){
       const path=this.store.path(kind),exists=!!this.app.vault.getAbstractFileByPath(path);
-      const row=add(box,'section');add(row,'strong','',label);button(row,exists?'编辑':'新建',async()=>{
+      const row=add(box,'section');add(row,'strong','',label);if(!zAccessWritable(this.config)){add(row,'small','','只读模式 · '+desc);continue}button(row,exists?'编辑':'新建',async()=>{
         close();try{await this.store.edit(kind);this.sheet?.close()}catch{new Notice('无法打开记忆文件，请检查授权和路径。')}
       });add(row,'small','',desc);
     }
@@ -757,7 +772,7 @@ class ZAssistant{
     button(box,'完成',close);box.showModal();
   }
   dispose(){
-    if(this.closed)return;this.closed=true;this.currentChat=null;this.pet?.dispose();this.petDialog?.close();this.scenes.clear();this.invalidate();this.settingsDialog?.close();this.sheet?.close();
+    if(this.closed)return;this.closed=true;clearTimeout(this.accessTimer);this.currentChat=null;this.pet?.dispose();this.petDialog?.close();this.scenes.clear();this.invalidate();this.settingsDialog?.close();this.sheet?.close();
     for(const chat of this.panels)this.detach(chat);
     for(const service of [this.provider,this.store,this.index,this.actions])service.dispose();
   }

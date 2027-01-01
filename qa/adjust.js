@@ -3,7 +3,7 @@
   const host=add(document.body,'div','zxob');
   let requests=0,history,preview='',reviews=0;
   ai.prepare=async(t,c)=>{requests++;history=c.history;throw Error('ordinary chat')};
-  await ai.configure({...ai.config,enabled:true,allowBusiness:true,history:true,autoEvent:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'});
+  await ai.configure({...ai.config,accessMode:'custom',enabled:true,allowBusiness:true,history:true,autoEvent:true,provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'});
   const chat=ai.attach(host),day=chinaStamp(Date.now()+86400000).slice(0,10);
   const send=async t=>{chat.input.value=t;await chat.send();return chat.messages.at(-1)?.content||''};
   const approve=async(title,info,body)=>{reviews++;preview=body;return true};

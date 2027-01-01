@@ -1,6 +1,6 @@
 (async()=>{
   const {ai}=plugin,v=ai.app.vault,host=add(document.body,'div','zxob'),ok=(x,m)=>{if(!x)throw Error(m)};
-  const cfg={...ai.config,enabled:true,allowVault:false,allowBusiness:false,allowWrites:false,autoFolder:false,exclude:['私人'],provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
+  const cfg={...ai.config,accessMode:'custom',enabled:true,allowVault:false,allowBusiness:false,allowWrites:false,autoFolder:false,exclude:['私人'],provider:'custom',baseUrl:'https://offline.invalid/v1',model:'fixture'};
   const tree=new Map();let calls=0,reviews=0,history;
   const make=async path=>{if(tree.has(path))throw Error('duplicate');const folder={path,children:[]};tree.set(path,folder);return folder};
   v.getAbstractFileByPath=v.getAbstractFileByPathInsensitive=p=>tree.get(p);v.createFolder=make;
