@@ -717,7 +717,7 @@ class ZAIChat{
           m.steps.forEach((s,i)=>add(detail,'small','zai-agent-steps',`${i+1}. ${s}`));
         }else if(m.steps?.length)add(row,'small','zai-agent-steps',m.steps.join(' · '));
         if(m.memoryLabels?.length)add(row,'small','zai-agent-steps','本轮附带：'+m.memoryLabels.join(' · '));
-        if(m.skill==='智能规划'&&m.proposals?.length&&ai.actions.enabled())zBatchCard(row,ai,m);
+        if(m.skill==='智能规划'&&m.proposals?.length&&ai.actions.enabled()&&!zPlannerProjectCard(row,ai,m,this.messages[i-1]))zBatchCard(row,ai,m);
         if(!m.skill&&!m.localOnly&&!m.noMatch&&!m.web&&!['web','memory','local'].includes(m.scope))ai.actions.render(row,m.content,m.agent===true,m);
       }
       const mine=m.role==='user',ops=add(row,'div','zai-message-options '+(mine?'zai-question-actions':'zai-more-actions'));

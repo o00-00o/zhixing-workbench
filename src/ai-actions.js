@@ -111,11 +111,14 @@ class ZAIActions {
     if(!zAccessWritable(this.ai.config)||!(this.enabled()||this.noteEnabled())||typeof text!=='string'||text.length>100000)return;
     for(const card of this.cards)if(!card.isConnected)this.cards.delete(card);
     const seen=new Set();
-    for(const match of text.matchAll(/^```json\r?\n([^`]{1,100000}?)\r?\n```\r?$/gm)){
+    for(const match of text.matchAll(/^[ \t]*```[ \t]*json[ \t]*\r?\n([^`]{1,100000}?)\r?\n[ \t]*```[ \t]*\r?$/gim)){
       let item;
       try{item=JSON.parse(match[1])}catch{continue}
-        if(!this.canPropose(item?.kind,allowNote)||!this.valid(item)&&!this.validNote(item))continue;
-        const key=item.kind==='note'?this.noteKey(item):item.kind==='project'?this.projectKey(item):this.key(item);
+      if(item?.kind==='project'&&Array.isArray(item.items)&&item.items.length<=60){
+        for(const row of item.items)if(row?.kind==='event'&&typeof row.time==='string')row.time=row.time.replace(/^(\d\d:\d\d)[ \t]*-[ \t]*(\d\d:\d\d)$/,'$1–$2');
+      }
+      if(!this.canPropose(item?.kind,allowNote)||!this.valid(item)&&!this.validNote(item))continue;
+      const key=item.kind==='note'?this.noteKey(item):item.kind==='project'?this.projectKey(item):this.key(item);
       if(seen.has(key)||this.saved.has(key))continue;
       seen.add(key);
       const card=add(parent,'section','zai-action');this.cards.add(card);
@@ -174,10 +177,43 @@ class ZAIActions {
     },'mod-cta');
     content.focus();
   }
+  projectPaths(root,targets){
+    const {owner,ai}=this,vault=owner.app.vault,config=ai.config;
+    const lookup=path=>vault.getAbstractFileByPath(path)||vault.getAbstractFileByPathInsensitive?.(path);
+    const fold=path=>path.normalize('NFKC').toLowerCase(),key=fold(root);
+    const folders=new Set(),seen=new Map(),existing=new Map(),missing=[];
+    for(const target of targets){
+      const parts=target.split('/');
+      for(let i=1;i<parts.length;i++)folders.add(parts.slice(0,i).join('/'));
+    }
+    const paths=[...folders,...targets];
+    for(const path of paths){
+      const normalized=fold(path);
+      zAssert(!seen.has(normalized),'文件和目录重名或大小写不一致：'+path);
+      seen.set(normalized,path);
+      zAssert(path.length<=500&&normalized.split('/').length===path.split('/').length&&normalized.split('/').every(s=>s&&s===s.trim()&&!s.startsWith('.')&&!s.endsWith('.')&&!/^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(s)&&!/[\\:*?"<>|]/.test(s)),'请检查目录和文件名：'+path);
+    }
+    const check=()=>{
+      zAssert(!ai.closed&&ai.config===config&&owner.app.vault===vault&&this.canPropose('project',true),'写入权限或知识库已变化，请重新预览。');
+      zAssert(paths.every(p=>ai.index.allowed(p)&&ai.index.allowed(fold(p))&&!zIsLedgerPath(p,owner)),'父目录、项目或资料路径命中排除范围或受保护目录。');
+      zAssert(!owner.options.projects.some(p=>key===fold(p)||key.startsWith(fold(p)+'/')||fold(p).startsWith(key+'/')),'项目已存在或与已登记项目嵌套，请改选普通目录。');
+      for(const [path,node] of existing)zAssert(lookup(path)===node&&node.path===path&&Array.isArray(node.children),'上级目录已变化，请重新核对：'+path);
+    };
+    check();
+    for(const path of folders){
+      const node=lookup(path);
+      if(!node){missing.push(path);continue}
+      zAssert(root.startsWith(path+'/')&&node.path===path&&Array.isArray(node.children),'目录已存在、父目录被文件占用或大小写不一致：'+path);
+      existing.set(path,node);
+    }
+    zAssert(!targets.some(lookup),'目标文件已存在，未覆盖。');
+    return {missing,check,lookup,existing};
+  }
   editProject(card,item,original,cancel,message){
-    card.replaceChildren();const box=add(card,'div','zai-edit zai-project-write'),status=add(box,'small');status.setAttribute('role','status');
+    card.replaceChildren();const box=add(card,'div','zai-edit zai-project-write');
     const field=(label,value,tag='textarea')=>{const wrap=add(box,'label','',label),input=add(wrap,tag);input.value=value;return input};
-    const parent=field('放在已有目录（留空表示知识库根目录）',item.parent,'input');parent.maxLength=240;
+    const parent=field('父目录（留空表示知识库根目录）',item.parent,'input');parent.maxLength=240;
+    add(box,'small','','使用库内相对路径，以 / 分层。确认后会一并新建缺失的普通父目录，不覆盖已有项目或文件。');
     const name=field('新项目文件夹名称',item.name,'input');name.maxLength=80;
     const info=field('项目资料 · 目标、范围与关键资料',item.info);info.rows=6;info.maxLength=50000;
     const plan=field('项目规划 · 阶段与下一步',item.plan);plan.rows=8;plan.maxLength=50000;
@@ -204,44 +240,47 @@ class ZAIActions {
       for(const el of [kind,title,date,start,end])el.addEventListener('input',sync);kind.onchange=sync;sync();pick.onchange=()=>{entry.include=pick.checked;if(confirm)confirm.textContent=items.some(row=>row.include)?`确认创建项目并安排 ${items.filter(row=>row.include).length} 项`:'确认创建项目与资料'};
     });
     if(!items.length)schedules.hidden=true;
+    const status=add(box,'small');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const buttons=add(box,'div','zai-buttons'),back=button(buttons,'取消',cancel);
     confirm=button(buttons,items.length?`确认创建项目并安排 ${items.length} 项`:'确认创建项目与资料',async()=>{
       if(confirm.disabled||!box.isConnected)return;
+      status.textContent='';
+      if(message?.skill==='智能规划'&&(!message.grant||message.grant!==this.ai.historyGrant()||!this.ai.hasReadConsent())){status.textContent='授权已变化，请重新规划。';return}
+      if(this.pending.has(original)||this.saved.has(original)){status.textContent='该项目已保存或正在创建，请勿重复操作。';return}
       if(!this.writeEnabled()||!this.noteEnabled()||!this.enabled()){status.textContent='写入、笔记或项目业务授权已关闭，未保存。';return}
-      const draft={kind:'project',parent:parent.value.trim(),name:name.value.trim(),info:info.value,plan:plan.value,notes:notes.map(note=>({path:note.path.trim(),content:note.content})),items:items.map(entry=>({kind:entry.kind,title:entry.title,date:entry.date,time:entry.time}))};
-      if(!this.valid(draft)){status.textContent='请检查目录、文件名和内容。仅支持安全的 Markdown 文本；目录须是相对路径，不能覆盖已有内容。';return}
-      const vault=this.owner.app.vault,base=draft.parent?vault.getAbstractFileByPath(draft.parent):vault.getRoot?.();
-      if(!base||!Array.isArray(base.children)||draft.parent&&!this.ai.index.allowed(draft.parent)){status.textContent='父目录不存在、不是目录或未获笔记授权。';return}
-      if(this.owner.options.projects.some(key=>draft.parent===key||draft.parent.startsWith(key+'/'))){status.textContent='不能在已登记项目内部再创建嵌套项目，请改选已有的普通目录。';return}
+      const selected=items.filter(entry=>entry.include);
+      const draft={kind:'project',parent:parent.value.trim(),name:name.value.trim(),info:info.value,plan:plan.value,notes:notes.map(note=>({path:note.path.trim(),content:note.content})),items:selected.map(entry=>({kind:entry.kind,title:entry.title,date:entry.date,time:entry.time}))};
+      if(!this.valid({...draft,items:[]})){status.textContent='请检查父目录、项目名和资料。仅支持非空、安全的 Markdown 文本和不重名的库内相对路径。';return}
+      if(!this.valid(draft)){status.textContent='请检查已勾选事项的标题、日期和起止时间，或取消勾选。';return}
+      const vault=this.owner.app.vault;
       const root=(draft.parent?draft.parent+'/':'')+draft.name,projectNotes=[{path:'项目资料.md',text:draft.info,role:'home'},{path:'项目规划.md',text:draft.plan,role:'plan'},...draft.notes.map(note=>({path:note.path,text:note.content,role:'note'}))];
-      const targets=projectNotes.map(note=>root+'/'+note.path),folds=new Set();
-      for(const target of targets){const parts=target.split('/');for(let i=root.split('/').length;i<parts.length-1;i++)folds.add(parts.slice(0,i+1).join('/'))}
-      if(!this.ai.index.allowed(root)||targets.some(path=>!this.ai.index.allowed(path)||zIsLedgerPath(path,this.owner))){status.textContent='项目或资料路径命中排除范围或受保护目录。';return}
-      const existing=path=>vault.getAbstractFileByPath(path)||vault.getAbstractFileByPathInsensitive?.(path);
-      if(existing(root)||targets.some(existing)){status.textContent='目标目录或文件已存在（含大小写不同的同名项），没有覆盖。';return}
-      const selected=items.filter(entry=>entry.include),categories=zEventCategories(this.owner.plan.config),calendar=categories.some(entry=>entry.id===this.owner.options.defaultCalendar)?this.owner.options.defaultCalendar:categories[0]?.id;
+      const categories=zEventCategories(this.owner.plan.config),calendar=categories.some(entry=>entry.id===this.owner.options.defaultCalendar)?this.owner.options.defaultCalendar:categories[0]?.id;
       const inputs=selected.map(entry=>({draft:entry.kind==='event'?{kind:'event',title:entry.title.trim(),start:entry.date+'T'+entry.time.slice(0,5),end:entry.date+'T'+entry.time.slice(6)}:{kind:'todo',title:entry.title.trim(),due:entry.date},project:root,calendar:entry.kind==='event'?calendar:'inbox'}));
-      if(inputs.length){if(!calendar&&inputs.some(entry=>entry.draft.kind==='event')){status.textContent='没有可用的日程分类，未创建项目。';return}const errors=zBatchInspect(this.ai,inputs,root);if(errors.some(Boolean)){status.textContent='请先修改或取消冲突事项：'+errors.map((error,index)=>error?`${index+1}. ${error}`:'').filter(Boolean).slice(0,6).join('；');return}}
       const config=this.ai.config;
-      confirm.disabled=back.disabled=addNote.disabled=true;box.inert=true;
+      this.pending.add(original);confirm.disabled=back.disabled=addNote.disabled=true;box.inert=true;
       const created=[];
       try{
-        if(config!==this.ai.config||!this.writeEnabled()||!this.noteEnabled()||!this.enabled())throw Error('写入权限已变化，请重新预览。');
-        if(existing(root))throw Error('目标目录刚刚被创建，未覆盖。');
-        await vault.createFolder(root);created.push(root+'/');
-        for(const folder of [...folds].sort((a,b)=>a.length-b.length)){
-          if(config!==this.ai.config||!this.canPropose('project',true)||!this.ai.index.allowed(folder))throw Error('权限或路径已变化，停止后续写入。');
-          if(existing(folder)){if(!Array.isArray(existing(folder).children))throw Error('目标子路径已被文件占用。');continue}
+        const {missing,check,lookup,existing}=this.projectPaths(root,projectNotes.map(note=>root+'/'+note.path));
+        if(inputs.length){
+          zAssert(!this.uncertainBatch,'上次计划保存结果待核实，请检查后重新加载插件。');
+          this.owner.plan.guard();
+          zAssert(calendar||!inputs.some(entry=>entry.draft.kind==='event'),'没有可用的日程分类，未创建项目。');
+          const errors=zBatchInspect(this.ai,inputs,root);
+          if(errors.some(Boolean))throw Error('请先修改或取消冲突事项：'+errors.map((error,index)=>error?`${items.indexOf(selected[index])+1}. ${error}`:'').filter(Boolean).slice(0,6).join('；'));
+        }
+        for(const folder of missing){
+          check();zAssert(!lookup(folder),'目标目录已存在，未覆盖：'+folder);
           await vault.createFolder(folder);created.push(folder+'/');
+          const node=lookup(folder);zAssert(node?.path===folder&&Array.isArray(node.children),'无法核实新建目录：'+folder);
+          existing.set(folder,node);
         }
         const home=root+'/项目资料.md',link=zProjectFileLink(home,'项目资料');
         for(const note of projectNotes){
-          const path=root+'/'+note.path;if(existing(path))throw Error('目标文件已出现，未覆盖：'+path);
-          if(config!==this.ai.config||!this.writeEnabled()||!this.noteEnabled()||!this.enabled()||!this.ai.index.allowed(path))throw Error('权限或路径已变化，停止后续写入。');
+          check();const path=root+'/'+note.path;if(lookup(path))throw Error('目标文件已出现，未覆盖：'+path);
           const text=note.role==='home'?zRenderTemplate(note.text,'project',{title:draft.name,project:root},new Date()):zTaggedText(note.role==='plan'?'# '+draft.name+' · 项目规划\n\n'+note.text:note.text,note.role==='plan'?'项目/规划':'项目/笔记',link);
           await vault.create(path,text);created.push(path);
         }
-        if(config!==this.ai.config||!this.writeEnabled()||!this.noteEnabled()||!this.enabled())throw Error('项目资料已创建；授权已变化，日程和待办未保存。');
+        check();
         await this.owner.updateOptions({projects:this.owner.options.projects.includes(root)?this.owner.options.projects:[...this.owner.options.projects,root],projectInfo:{...this.owner.options.projectInfo,[root]:{...this.owner.options.projectInfo?.[root],home,status:'进行中'}}});
         zAccessRecord(this.ai,'project');
         if(inputs.length){
@@ -257,7 +296,7 @@ class ZAIActions {
       }catch(error){
         const message=error instanceof Error?error.message:'写入结果未能确认';
         status.textContent=created.length?`部分完成，未覆盖任何文件。已创建：${created.join('、')}。${message}`:message;
-      }finally{confirm.disabled=back.disabled=addNote.disabled=false;box.inert=false}
+      }finally{this.pending.delete(original);confirm.disabled=back.disabled=addNote.disabled=false;box.inert=false;if(status.textContent&&status.isConnected)status.scrollIntoView?.({block:'nearest'})}
     },'mod-cta');
   }
   edit(card,item,original,cancel){
