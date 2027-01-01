@@ -1,7 +1,7 @@
 // History can restore suggestions, never approval or authority to remove a record.
 const zBatchReceipts=new WeakMap();
 function zBatchProposals(items){
-  return items.slice(0,30).filter(x=>typeof x?.title==='string'&&x.title.trim()&&x.title.length<=260&&!/[\x00-\x1f\x7f\u2028-\u202e\u2066-\u2069]/.test(x.title))
+  return items.slice(0,60).filter(x=>typeof x?.title==='string'&&x.title.trim()&&x.title.length<=260&&!/[\x00-\x1f\x7f\u2028-\u202e\u2066-\u2069]/.test(x.title))
     .map(x=>({title:x.title.trim(),date:typeof x.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.date)?x.date:'',time:typeof x.time==='string'&&/^\d\d:\d\d–\d\d:\d\d$/.test(x.time)?x.time:''}));
 }
 function zBatchProject(ai,path){
@@ -24,13 +24,13 @@ function zBatchConflict(event,other){
     return start<event.end&&event.start<end;
   });
 }
-function zBatchInspect(ai,inputs){
+function zBatchInspect(ai,inputs,newProject=''){
   const items=ai.owner.plan.items().filter(r=>r.state!=='deleted'),errors=[];
   const norm=t=>String(t||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
   const now=chinaStamp(Date.now());
   for(const {draft,project,calendar} of inputs){
     let reason='';const event=draft.kind==='event';
-    if(!zBatchProject(ai,project))reason='项目不可用';
+    if(!zBatchProject(ai,project)&&!(project===newProject&&ai.index.allowed(project)&&ai.index.allowed(project+'/项目资料.md')))reason='项目不可用';
     else if(!ai.actions.valid(draft))reason='请检查标题（1–180 字）、日期及起止时间';
     else if(event&&(!zEventCategories(ai.owner.plan.config).some(c=>c.id===calendar)||draft.start.slice(0,10)!==draft.end.slice(0,10)||draft.start<=now))reason='请选择有效分类和未来的同日时段';
     else if(!event&&draft.due&&draft.due<now.slice(0,10))reason='截止日期已过，请调整或清空';
@@ -43,7 +43,7 @@ function zBatchInspect(ai,inputs){
 // Commit a single local revision. Existing listeners handle Markdown reconciliation later.
 function zBatchCommit(ai,m,plan,config,inputs){
   zBatchGuard(ai,m,plan,config);
-  zAssert(inputs.length&&inputs.length<=30&&!zBatchInspect(ai,inputs).some(Boolean),'事项或时间已变化，请重新检查。');
+  zAssert(inputs.length&&inputs.length<=60&&!zBatchInspect(ai,inputs).some(Boolean),'事项或时间已变化，请重新检查。');
   const revision=plan.store.revision,base=plan.store.rows;
   const created=inputs.map(({draft,calendar,project},i)=>{
     const {row}=plan.prepare({...draft,calendar,project,order:base.length+i});

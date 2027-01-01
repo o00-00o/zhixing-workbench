@@ -118,7 +118,7 @@ function zAIConfig(input={}){
   const p=zAIPresets.find(p=>p.id===input.provider)||zAIPresets[0];
   const c={provider:p.id,baseUrl:typeof input.baseUrl==='string'?input.baseUrl:p.baseUrl,
     model:typeof input.model==='string'?input.model.trim():p.model,stream:input.stream!==false};
-  for(const k of ['enabled','allowVault','allowBusiness','allowWeb','sceneCounts','history','useMemory'])c[k]=input[k]===true;
+  for(const k of ['enabled','allowVault','allowBusiness','allowWrites','allowWeb','sceneCounts','history','useMemory'])c[k]=input[k]===true;
   // Old builds selected Wiki by default. Only retain it when explicitly chosen in this version.
   c.webModeVersion=2;
   c.webProvider=['brave','tavily','exa','domestic','auto'].includes(input.webProvider)||input.webProvider==='wiki'&&input.webModeVersion===2?input.webProvider:'auto';

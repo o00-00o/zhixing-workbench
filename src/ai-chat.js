@@ -689,7 +689,7 @@ class ZAIChat{
         }else if(m.steps?.length)add(row,'small','zai-agent-steps',m.steps.join(' · '));
         if(m.memoryLabels?.length)add(row,'small','zai-agent-steps','本轮附带：'+m.memoryLabels.join(' · '));
         if(m.skill==='智能规划'&&m.proposals?.length&&ai.actions.enabled())zBatchCard(row,ai,m);
-        if(!m.skill&&!m.localOnly&&!m.noMatch&&!m.web&&!['web','memory','local'].includes(m.scope))ai.actions.render(row,m.content,m.agent===true);
+        if(!m.skill&&!m.localOnly&&!m.noMatch&&!m.web&&!['web','memory','local'].includes(m.scope))ai.actions.render(row,m.content,m.agent===true,m);
       }
       const mine=m.role==='user',ops=add(row,'div','zai-message-options '+(mine?'zai-question-actions':'zai-more-actions'));
       ops.setAttribute('role','group');ops.setAttribute('aria-label',mine?'提问操作':'回复操作');

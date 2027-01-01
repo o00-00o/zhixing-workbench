@@ -7,6 +7,13 @@
 .zai-action .zai-preview{background:var(--wash,var(--background-secondary));color:var(--jade,var(--text-accent));text-align:start;justify-content:start}
 .zai-action small{color:var(--text-muted);line-height:1.6;white-space:normal}
 .zai-action [role=status]:not(:empty){color:var(--text-error)}
+.zai-project-items{border:1px solid var(--background-modifier-border);border-radius:9px;padding:8px;min-width:0}
+.zai-project-items>summary{cursor:pointer;font-weight:600;color:var(--jade,var(--text-accent))}
+.zai-project-item-list{display:grid;gap:8px;max-height:38vh;max-height:38dvh;overflow:auto;overscroll-behavior:contain;padding-block:8px}
+.zai-project-item{display:grid;grid-template-columns:22px minmax(0,1fr);gap:7px;align-items:start;border-top:1px solid var(--background-modifier-border);padding-top:8px}
+.zai-project-item>input[type=checkbox]{width:18px;height:18px;min-height:18px;margin-top:9px}
+.zai-project-item-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:6px;min-width:0}
+.zai-project-item-fields input{min-width:0;width:100%;max-width:100%}
 .zai-action.zai-batch{display:block;max-width:100%;border:1px solid var(--background-modifier-border);border-radius:12px;padding:10px;box-sizing:border-box}
 .zai-batch summary{cursor:pointer;font-weight:600;color:var(--jade,var(--text-accent));line-height:1.7}
 .zai-batch .zb-row{border-top:1px solid var(--background-modifier-border);padding-block:9px;display:grid;gap:7px;min-width:0}

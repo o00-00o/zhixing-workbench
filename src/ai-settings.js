@@ -75,10 +75,14 @@ function zAIOpenSettings(ai){
   }
   const vault=toggle(permissions,'允许检索笔记并发送相关片段',c.allowVault);
   const business=toggle(permissions,'允许读取并发送任务、日程和项目等业务资料',c.allowBusiness);
+  const writes=toggle(permissions,'允许小知提出笔记与项目资料写入建议',c.allowWrites);
+  add(permissions,'small','','仅智能模式使用。开启后，小知可在识别到明确创建意图时主动给出项目目录、项目资料、规划或笔记的预览建议；每次都须你核对并点确认才写入。项目创建只写入你指定的已有且未排除目录，不覆盖已有文件。关闭此项可停止所有 AI 写入建议。');
   const storage=group('对话与记忆'),scene=group('知境 · 仅本机');
   const counts=toggle(scene,'首页显示事项数量和到时气泡',c.sceneCounts);
   const syncCounts=()=>{counts.disabled=!enabled.checked||!business.checked;if(counts.disabled)counts.checked=false};
   enabled.onchange=business.onchange=syncCounts;syncCounts();
+  const syncWrites=()=>{writes.disabled=!enabled.checked||!vault.checked;if(writes.disabled)writes.checked=false};
+  for(const el of [enabled,vault])el.addEventListener('change',syncWrites);syncWrites();
   add(scene,'small','','需授权任务与日程。仅工作台可见时按提醒、开始或截止时间提示，不显示标题，不联网。共享屏幕可见数量，静默模式不弹气泡。');
   const memory=toggle(permissions,'按范围向模型发送个人偏好与记忆',c.useMemory);
   add(permissions,'small','','普通问答附偏好与助手记忆；复盘和周报沿用偏好。指定项目时仅附偏好与该项目记忆。仅聊天、直接联网与自定义技能不读取记忆文件。可在「＋ → 记忆与偏好」管理。');
@@ -150,7 +154,7 @@ function zAIOpenSettings(ai){
   function config(){
     return {enabled:enabled.checked,provider:provider.value,baseUrl:url.value.trim(),model:model.value.trim(),stream:stream.checked,
       scenePet:c.scenePet,scenePace:c.scenePace,sceneCity:c.sceneCity,sceneAI:c.sceneAI&&enabled.checked&&provider.value===c.provider&&url.value.trim()===c.baseUrl&&model.value.trim()===c.model,
-      allowVault:vault.checked,allowBusiness:business.checked,allowWeb:web.checked,webModeVersion:2,webProvider:service.value,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
+      allowVault:vault.checked,allowBusiness:business.checked,allowWrites:writes.checked,allowWeb:web.checked,webModeVersion:2,webProvider:service.value,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
       briefEnabled:briefOn.checked,briefHour:hour.valueAsNumber,reminderMinutes:lead.valueAsNumber,staleDays:stale.valueAsNumber,
       semanticEnabled:semOn.checked,embeddingBase:base.value.trim(),embeddingModel:embed.value.trim(),linkEnabled:linkOn.checked,
       exclude:exclude.value.split('\n').map(s=>s.trim()).filter(Boolean)};
@@ -175,7 +179,7 @@ function zAIOpenSettings(ai){
   }
   function resetEndpoint(){
     key.value=webKey.value='';persist.checked=false;fillModels();manual.open=false;
-    enabled.checked=vault.checked=business.checked=memory.checked=history.checked=web.checked=false;syncCounts();syncExtras();web.onchange();
+    enabled.checked=vault.checked=business.checked=writes.checked=memory.checked=history.checked=web.checked=false;syncCounts();syncWrites();syncExtras();web.onchange();
     modelFold.open=true;report('端点已更改，请重新启用并检查内容授权。');showEndpoint();
   }
   provider.onchange=()=>{
@@ -199,7 +203,7 @@ function zAIOpenSettings(ai){
     const draft=config();
     if(requireModel&&!draft.enabled){
       if(key.value.trim()){selectPage(0);modelFold.open=true;report('请先启用小知，或清空新密钥再保存。',true);return}
-      Object.assign(draft,{allowVault:false,allowBusiness:false,allowWeb:false,sceneCounts:false,useMemory:false,history:false});
+      Object.assign(draft,{allowVault:false,allowBusiness:false,allowWrites:false,allowWeb:false,sceneCounts:false,useMemory:false,history:false});
       if(!draft.baseUrl&&draft.provider==='custom')return draft;
     }
     try{draft.baseUrl=zAIEndpoint(draft)}catch{selectPage(0);modelFold.open=true;report('请检查 API 基址，不要包含密钥或查询参数。',true);url.focus();return}
