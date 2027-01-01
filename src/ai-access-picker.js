@@ -5,11 +5,14 @@ const zPickerPending=new WeakSet();
 function zUpdateAccessButton(chat){
   const b=chat.accessButton,mode=zAccessMode(chat),term=zAccessTerm(chat);
   const label=zPickerModes[mode];
-  b.dataset.mode=mode;b.dataset.term=term;
-  if(!b.firstElementChild){
-    b.replaceChildren();zActionIcon(b,'M12 2.5c2.4 1.8 5.1 2.9 8 3.5v5c0 5.1-3.1 8.5-8 10.5C7.1 19.5 4 16.1 4 11V6c2.9-.6 5.6-1.7 8-3.5Z');
-    zActionIcon(b,'M8.5 11.5l2.4 2.4 4.8-5');
+  if(b.dataset.mode!==mode||!b.firstElementChild){
+    b.replaceChildren();
+    zActionIcon(b,'M10.7 2.8a3.3 3.3 0 0 1 2.6 0l5.6 2.4A2.6 2.6 0 0 1 20.5 7.6v3.2c0 4.5-3 8.2-7.2 10.3a3 3 0 0 1-2.6 0C6.5 19 3.5 15.3 3.5 10.8V7.6a2.6 2.6 0 0 1 1.6-2.4Z');
+    const mark=b.firstElementChild.firstElementChild.cloneNode(false);
+    mark.setAttribute('d',({read:'M9 11.5h6',full:'M8.3 11.6l2.5 2.5 5-5.2',custom:'M9.3 10v2.6m5.4-2.6v2.6',standard:'M12 8.4a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6Zm0 3.6v2.6'})[mode]);
+    b.firstElementChild.append(mark);
   }
+  b.dataset.mode=mode;b.dataset.term=term;
   b.title='小知权限：'+label+(mode==='full'?' · '+zPickerTerms[term]:'');
   b.setAttribute('aria-label',b.title);
 }

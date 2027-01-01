@@ -120,7 +120,7 @@ class Preferences extends PluginSettingTab {
       [tasks,'allowUndo','允许撤销待办完成','完成待办后显示撤销操作。'],
       [projects,'showProgress','显示项目进度','在项目列表中显示完成进度。'],
       [general,'mobileEntry','移动端快捷入口','在移动端显示工作台入口。'],
-      [general,'startup','启动时打开知行工作台','保留其他标签页。建议只启用一个启动入口。']
+      [general,'startup',Platform.isMobile?'启动时打开知行工作台':'启动时在中间打开工作台','默认关闭。开启后自动进入工作台标签页，保留其他标签页。']
     ])new Setting(parent).setName(label).setDesc(desc).addToggle(toggle=>{
       controls.push(toggle);
       toggle.setValue(owner.options[key]).onChange(async value=>{

@@ -592,6 +592,7 @@ function zMobileEntry(owner){
 }
 module.exports=class Zhixing extends Plugin {
   async onload(){
+    let settingsLoaded=false;
     this.options={sceneQuiet:false,sceneWords:true,sceneFace:true,mobileEntry:true,startup:false,showNotes:true,theme:'forest',allowUndo:true,donePreview:3,showProgress:true,projectFilter:'进行中',defaultCalendar:'personal',templates:{},projectInfo:{}};
     try{
       const stored=await this.loadData();
@@ -610,6 +611,7 @@ module.exports=class Zhixing extends Plugin {
       if(Array.isArray(stored?.projects))this.options.projects=[...new Set(stored.projects.filter(zFolderPath))];
       const layout=zLayout(stored);this.options.moduleOrder=layout.order;this.options.hiddenModules=[...layout.hidden];
       if(Object.hasOwn(zThemes,stored?.theme))this.options.theme=stored.theme;
+      settingsLoaded=true;
     }catch{new Notice('无法加载知行设置，已跳过自动打开。')}
     this.options.projects??=[];
     this.openedAt=new Map();
@@ -661,8 +663,8 @@ module.exports=class Zhixing extends Plugin {
       this.records.start();
       zHealthStartAuto(this);
       this.mobileReady=Platform.isMobile;this.refreshEntry();
-      this.entries.ready();
-      if(this.options.startup)this.show();
+      this.entries.ready(settingsLoaded&&!Platform.isMobile&&!this.options.startup);
+      if(settingsLoaded&&this.options.startup)this.show();
     });
   }
   refreshEntry(){

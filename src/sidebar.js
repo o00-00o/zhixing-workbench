@@ -11,9 +11,11 @@ class ZEntries{
   persist(){this.app.saveLocalStorage(this.key,{ribbon:this.ribbonEnabled,sidebar:this.sidebarEnabled})}
   syncRibbon(){if(this.ribbon)this.ribbon.classList.toggle('zh-ribbon-off',!this.ribbonEnabled)}
   settings(){return {ribbon:this.ribbonEnabled,sidebar:this.sidebarEnabled}}
-  async ready(){
-    if(this.closed||!this.sidebarEnabled||this.ws.getLeavesOfType(Z_SIDE).length)return;
-    if(!this.ws.getLeftLeaf||!await this.open(false))this.ribbon?.classList.remove('zh-ribbon-off');
+  async ready(reveal=false){
+    if(this.closed||!this.sidebarEnabled)return;
+    const restored=this.ws.getLeavesOfType(Z_SIDE).length>0;
+    if(restored&&!reveal)return;
+    if((!restored&&!this.ws.getLeftLeaf)||!await this.open(reveal))this.ribbon?.classList.remove('zh-ribbon-off');
   }
   async open(reveal){
     if(this.closed)return;

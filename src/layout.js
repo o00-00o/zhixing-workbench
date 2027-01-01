@@ -165,11 +165,11 @@ class ZLayoutEditor{
     if(localEntries){
       Object.assign(prefs,localEntries);
       prefToggle('ribbon','功能区图标','在 Obsidian 功能区保留完整工作台入口。');
-      prefToggle('sidebar','侧栏工作台','启动时自动补回知行标签，不切换当前页面。关闭此开关可停止恢复。');
+      prefToggle('sidebar','侧栏工作台',Platform.isMobile?'启动时自动补回知行标签，不切换当前页面。':'启动时显示侧栏工作台，保留已打开的笔记。若启用中间工作台启动，仅在后台恢复侧栏标签。');
     }
     prefToggle('showNotes','显示最近编辑','在最近页显示最近编辑的十篇 Markdown 笔记。');
     if(Platform.isMobile)prefToggle('mobileEntry','工作台常驻工具栏','底栏增加独立入口，保留搜索。空间不足时优先使用页面标题栏。');
-    prefToggle('startup','启动时打开工作台','打开 Obsidian 后自动进入知行工作台，建议只启用一个启动入口。');
+    prefToggle('startup',Platform.isMobile?'启动时打开工作台':'启动时在中间打开工作台','默认关闭。开启后自动进入工作台标签页，保留其他标签页。');
     prefToggle('sceneWords','知境 · 时段寄语','本地按北京时间和星期变化。待办与日程摘要需另在小知设置中授权。');
     prefToggle('sceneFace','知境 · 小绸表情','在山水图中展示小知，关闭后只保留文字入口。');
     prefToggle('sceneQuiet','知境 · 安静模式','只留日期和山水，不显示寄语、表情或业务摘要。轻点画面仍可打开小知。');
