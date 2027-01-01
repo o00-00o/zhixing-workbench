@@ -22,6 +22,11 @@ dialog.zai-confirm.zai-memory{max-height:85dvh;overflow:auto;width:min(430px,92v
 .zai-memory .zai-insights :is(input,textarea){box-sizing:border-box;min-width:0;width:100%;font:inherit;color:inherit}
 .zai-memory .zai-insights textarea{resize:vertical;min-height:68px}
 .zai-memory .zai-insights label{display:grid;gap:4px;min-width:0}
+.zai-insights .zi-controls:not([hidden]){display:flex;flex-wrap:wrap;grid-column:1/-1;gap:6px}
+.zai-insights .zi-group{min-width:0;overflow-wrap:anywhere}
+.zai-insights .zi-group summary{cursor:pointer;padding:8px 0;font-weight:600}
+.zai-insights .zi-group .zi-card{margin-bottom:8px}
+.zai-memory .zai-insights [hidden]{display:none!important}
 svg.zh-buddy,svg.zh-silk{display:block;flex:none;width:24px;height:24px;pointer-events:none}
 .zxob .zh-actions button.zai-entry svg.zh-silk{color:inherit;width:19px;height:19px}
 .zai-chat .zai-brand strong{display:flex;align-items:center;gap:4px;white-space:nowrap}

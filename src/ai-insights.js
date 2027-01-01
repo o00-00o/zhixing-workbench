@@ -51,7 +51,7 @@ function zInsightPanel(ai,box,close){
   const select=add(section,'select');select.setAttribute('aria-label','来源笔记');
   const scan=button(section,'本机查找',scanNote,'zi-scan');
   select.hidden=scan.hidden=!enabled;
-  const candidates=add(section,'div','zi-list'),status=add(section,'small');status.setAttribute('role','status');
+  const status=add(section,'small'),candidates=add(section,'div','zi-list');status.setAttribute('role','status');
   const saved=add(section,'div','zi-list');let generation=0;
   function persist(rows){
     ai.app.saveLocalStorage(zInsightKey,rows);
@@ -96,8 +96,105 @@ function zInsightPanel(ai,box,close){
     if(!term&&files.includes(current))select.value=current.path;
     select.onchange();if(files.length>80)status.textContent='优先列出最近 80 篇，可按路径筛选。';
   }
-  select.onchange=()=>{generation++;candidates.replaceChildren();status.textContent='';scan.disabled=!select.value};
+  const folder=add(section,'select','zi-folder');folder.setAttribute('aria-label','仅本次检查的目录');
+  const run=button(section,'检查目录',scanFolder,'zi-run');
+  const note=add(section,'small','','含子目录 · 每批最多 20 篇，每篇 ≤256 KB。只在此窗口暂存线索，关闭即清除未保存的结果。');
+  const controls=add(section,'div','zi-controls');
+  const previous=button(controls,'上一批',()=>turn(-1),'zi-prev'),next=button(controls,'下一批',()=>turn(1),'zi-next');
+  const pause=button(controls,'暂停',()=>{paused=true;pause.disabled=true},'zi-pause');
+  button(controls,'清除本次结果',()=>{folder.value='';folder.onchange()},'zi-clear');
+  status.before(folder,run,note,controls);
+  const directories=new Set();
+  for(const f of files){
+    let path=f.path;
+    while(path.includes('/')){
+      path=path.slice(0,path.lastIndexOf('/'));if(directories.has(path))break;
+      if(ai.index.allowed(path)&&Array.isArray(vault.getAbstractFileByPath(path)?.children))directories.add(path);
+    }
+  }
+  add(folder,'option','','或选择一个目录').value='';
+  for(const path of [...directories].sort())add(folder,'option','',path).value=path;
+  // No durable cache of unconfirmed text. Keep at most 20 pages in this dialog.
+  const cache=new Map(),pageSize=20;let page=0,paused=false,running=false,root=null;
+  function allowedRoot(){
+    const p=folder.value;
+    return live()&&p&&root&&root.path===p&&ai.index.allowed(p)&&vault.getAbstractFileByPath(p)===root&&Array.isArray(root.children);
+  }
+  function collect(){
+    if(!allowedRoot())return [];
+    const prefix=folder.value+'/';
+    return vault.getMarkdownFiles().filter(f=>f.path.startsWith(prefix)&&zInsightFile(ai,f.path)===f).sort((a,b)=>a.path.localeCompare(b.path));
+  }
+  function navigation(count){
+    controls.hidden=!folder.value;pause.hidden=!running;pause.disabled=false;
+    previous.disabled=running||page===0;next.disabled=running||(page+1)*pageSize>=count;
+    run.disabled=running||!folder.value;run.textContent=running?'检查中…':paused?'继续检查':cache.size?'检查变化':'检查目录';
+  }
+  function reset(){
+    generation++;paused=running=false;cache.clear();page=0;candidates.replaceChildren();status.textContent='';
+    root=folder.value?vault.getAbstractFileByPath(folder.value):null;navigation(0);
+  }
+  folder.onchange=()=>{
+    reset();if(!folder.value)return;
+    select.value='';scan.disabled=true;
+    const count=collect().length;navigation(count);status.textContent=`${folder.value} · 可检查 ${count} 篇。点击后才读取正文。`;
+  };
+  select.onchange=()=>{folder.value='';reset();scan.disabled=!select.value};
   search.oninput=fill;fill();
+  function turn(delta){page+=delta;return scanFolder()}
+  async function scanFolder(){
+    if(running)return;
+    if(!allowedRoot()){reset();status.textContent='目录或授权已变化，请重新选择。';return}
+    const id=++generation,paths=collect(),prefix=folder.value+'/';
+    const active=()=>generation===id&&allowedRoot();
+    const valid=r=>active()&&r.path.startsWith(prefix)&&zInsightFile(ai,r.path)===r.file&&zInsightStamp(r.file)===r.stamp;
+    const present=new Set(paths);
+    for(const [path,row] of cache)if(!present.has(row.file)||!valid(row))cache.delete(path);
+    page=Math.min(page,Math.max(0,Math.ceil(paths.length/pageSize)-1));
+    const batch=paths.slice(page*pageSize,(page+1)*pageSize).map(file=>({file,path:file.path,stamp:zInsightStamp(file)}));
+    running=true;paused=false;navigation(paths.length);candidates.replaceChildren();
+    let read=0,reused=0,failed=0,count=0;
+    try{
+      for(const row of batch){
+        if(!active()||paused)break;
+        if(!valid(row)){failed++;continue}
+        const cached=cache.get(row.path);
+        if(cached&&valid(cached)){cache.delete(row.path);cache.set(row.path,cached);reused++;continue}
+        status.textContent=`第 ${page+1} 批 · 正在检查 ${read+reused+failed+1}/${batch.length}`;
+        try{
+          const body=await vault.read(row.file);
+          if(!valid(row)){failed++;continue}
+          row.digest=await zInsightDigest(body);
+          if(!valid(row)){failed++;continue}
+          row.clues=zNoteClues(body);cache.set(row.path,row);read++;
+        }catch{failed++}
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+      if(!active())return;
+      while(cache.size>400)cache.delete(cache.keys().next().value);
+      const savedRows=zInsightRows(ai);
+      for(const {path} of batch){
+        const r=cache.get(path);if(!r||!valid(r))continue;
+        const clues=r.clues.filter(c=>!savedRows.some(x=>x.path===path&&x.digest===r.digest&&x.line===c.line));
+        if(!clues.length)continue;
+        const group=add(candidates,'details','zi-group');group.open=count===0;
+        add(group,'summary','',`${path} · ${clues.length} 条`);count+=clues.length;
+        showClues(group,r,clues,()=>valid(r),clue=>{
+          r.clues=r.clues.filter(c=>c!==clue);
+          if(!group.querySelector('.zi-card'))group.remove();
+          else group.querySelector('summary').textContent=`${path} · ${group.querySelectorAll('.zi-card').length} 条`;
+        });
+      }
+      status.textContent=`${paused?'已暂停 · ':''}第 ${page+1}/${Math.max(1,Math.ceil(paths.length/pageSize))} 批 · 新读 ${read} 篇，复用 ${reused} 篇，待核对 ${count} 条${failed?'，未读成功 '+failed+' 篇':''}。`;
+      paint();
+    }catch{if(active())status.textContent='本次检查未完成，请重新核对。'}
+    finally{
+      if(id===generation){
+        if(!allowedRoot()){reset();status.textContent='目录或授权变化，已停止。'}
+        else{running=false;navigation(paths.length)}
+      }
+    }
+  }
   async function scanNote(){
     const id=++generation,path=select.value,file=zInsightFile(ai,path);
     if(!live()||!file){status.textContent='笔记或授权已变化，请重新打开。';return}
@@ -108,10 +205,15 @@ function zInsightPanel(ai,box,close){
       if(!fresh())throw Error();
       const clues=zNoteClues(text);
       status.textContent=clues.length?'请核对是否为自己的长期偏好。相同关键词只保留一条，修改后可重新确认。':'没找到独立的中文偏好句，例如“我喜欢上午写方案。”';
+      showClues(candidates,{path,file,digest,stamp},clues,fresh,()=>{});
+    }catch{if(id===generation)status.textContent='无法核对来源，请重新选取笔记。'}finally{if(id===generation)scan.disabled=false}
+  }
+  function showClues(parent,{path,file,digest,stamp},clues,fresh,remove){
       for(const clue of clues){
-        const card=add(candidates,'div','zi-card');add(card,'small','',`${path} · 第 ${clue.line} 行：${clue.text}`);
-        const input=add(add(card,'label','','我的偏好'),'textarea','zi-text');input.maxLength=120;input.value=clue.text;
-        const key=add(add(card,'label','','提问含此关键词时使用'),'input','zi-key');key.maxLength=24;key.placeholder='例如：方案';
+        const card=add(parent,'div','zi-card');add(card,'small','',`${path} · 第 ${clue.line} 行：${clue.text}`);
+        const input=add(add(card,'label','','我的偏好'),'textarea','zi-text');input.maxLength=120;input.value=clue.edit??clue.text;
+        const key=add(add(card,'label','','提问含此关键词时使用'),'input','zi-key');key.maxLength=24;key.placeholder='例如：方案';key.value=clue.term||'';
+        input.oninput=()=>{clue.edit=input.value};key.oninput=()=>{clue.term=key.value};
         const hint=add(card,'small');let replace='';
         const save=button(card,'确认记住',async()=>{
           if(save.disabled)return;save.disabled=true;
@@ -124,11 +226,10 @@ function zInsightPanel(ai,box,close){
             const token=JSON.stringify([old,next]);
             if(old&&replace!==token){replace=token;hint.textContent='这个关键词已有偏好，替换后旧条目将移除。';save.textContent='确认替换';return}
             if(!old&&rows.length>=50){hint.textContent='已达 50 条，请先整理。';return}
-            persist([next,...rows.filter(r=>r.key!==term)]);card.remove();status.textContent='已在本机记住。原文变更或移动后停止使用。';
+            persist([next,...rows.filter(r=>r.key!==term)]);card.remove();remove(clue);status.textContent='已在本机记住。原文变更或移动后停止使用。';
           }catch{hint.textContent='来源、授权或存储状态变化，请重新查找并核对。'}finally{save.disabled=false}
         },'zi-save');
-        button(card,'这不是我的偏好',()=>{card.remove();if(!candidates.childElementCount)status.textContent='本次已忽略，未保存。'});
+        button(card,'这不是我的偏好',()=>{card.remove();remove(clue);status.textContent='本次已忽略，未保存。'});
       }
-    }catch{if(id===generation)status.textContent='无法核对来源，请重新选取笔记。'}finally{if(id===generation)scan.disabled=false}
   }
 }
