@@ -300,7 +300,7 @@ function zAIOpenSettings(ai){
     return run('保存设置',async()=>{
       let state;
       if(draft.enabled){
-        if(draft.accessMode==='full'&&c.accessMode!=='full'&&!await zConfirmAccess(ai,'always',box.ownerDocument)){report('已取消授权，未保存。');return}
+        if(draft.accessMode==='full'&&c.accessMode!=='full'&&!await zConfirmAccess(ai,box.ownerDocument)){report('已取消授权，未保存。');return}
         try{
           if(key.value.trim())await ai.provider.setKey(draft,key.value.trim(),persist.checked);
           else if(persist.checked&&await ai.provider.keyState(draft)==='session')await ai.provider.persistSession(draft);

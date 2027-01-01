@@ -79,12 +79,16 @@ function zMarkdownWriter(host){
     }
     if(complete)previous=null;
     if(/^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/.test(text))return add(parent,'hr');
-    const h=/^(#{1,6}) +/.exec(text),quote=/^> ?/.exec(text),bullet=/^(\s*)([-+*]|\d{1,8}[.)])\s+(?:\[([ xX])\]\s+)?/.exec(text);
+    const h=/^ {0,3}(#{1,6})[ \t]+/.exec(text),quote=/^ {0,3}> ?/.exec(text),bullet=/^(\s*)([-+*]|\d{1,8}[.)])\s+(?:\[([ xX])\]\s+)?/.exec(text);
     const row=add(parent,h?'strong':'div','zai-line');
+    if(!text.trim()){row.classList.add('zai-md-gap');return row}
+    if(/^(?:\*\*[^*\n]{1,100}\*\*|__[^_\n]{1,100}__)[：:]?\s*$/.test(text))row.classList.add('zai-md-label');
     if(h){row.classList.add('zai-md-heading');row.setAttribute('role','heading');row.setAttribute('aria-level',String(h[1].length))}
     if(quote)row.classList.add('zai-md-quote');
     if(bullet){
       row.classList.add('zai-md-item');row.style.marginInlineStart=Math.min(bullet[1].length/2,4)+'em';
+      if(bullet[3]!==undefined)row.classList.add('zai-md-task');
+      else if(bullet[2].length>1)row.classList.add('zai-md-ordered');
       const marker=bullet[3]!==undefined?(bullet[3]===' '?'☐':'☑'):bullet[2].length>1?bullet[2]:'•';
       add(row,'span','zai-md-marker',marker);zChatInline(add(row,'span'),text.slice(bullet[0].length));
     }else{
@@ -299,7 +303,7 @@ class ZAIChat{
     this.accessButton.disabled=this.removeRef.disabled=this.localRef.disabled=value||!!this.switching;
     this.sendButton.disabled=this.historyButton.disabled=this.newButton.disabled=this.scopeButton.disabled=this.modelButton.disabled=this.scope.disabled=this.path.disabled=value||!!this.switching;
   }
-  dispose(){this.closeAccess?.();this.stop();this.closed=true;zEndChatAccess(this);this.root.remove();this.messages=[];this.context={}}
+  dispose(){this.closeAccess?.();this.stop();this.closed=true;this.root.remove();this.messages=[];this.context={}}
   updateAccess(){zUpdateAccessButton(this)}
   refresh(){
     // A permissions change must not turn a local search draft into a model request.
@@ -448,7 +452,7 @@ class ZAIChat{
       if(id==='lookup')return this.startLookup();
       if(kind==='/'){
         if(local)return fail('当前仅本地查找。请点 × 退出，再切换工具。');
-        this.showScopes(true);const btn=this.menu?.querySelector(`[data-zai-action="${id}"]`);
+        this.showScopes();const btn=this.menu?.querySelector(`[data-zai-action="${id}"]`);
         if(!btn){this.closeMenu();return fail('此工具当前不可用。')}btn.click();return;
       }
       if(local&&!['current','vault','project','folder','note'].includes(id))return fail('本地查找仅支持笔记、目录、项目或全库。请先点 × 退出。');
@@ -490,7 +494,7 @@ class ZAIChat{
   openHealth(){
     this.closeMenu();return zOpenHealth(this.ai.owner);
   }
-  showScopes(advanced=false){
+  showScopes(){
     if(this.context.localLookup)return this.showReferences('@');
     const menu=this.showMenu(this.scopeButton);if(!menu)return;
     const pick=v=>{
@@ -504,43 +508,34 @@ class ZAIChat{
       });
       b.setAttribute('aria-pressed',String(option.selected));
     };
-    const draw=(more=false)=>{
+    const draw=()=>{
       menu.replaceChildren();menu.classList.remove('zai-skills');menu.classList.add('zai-plus-groups');
-      const {ai}=this,c=ai.config;
+      const {ai}=this;
       const group=title=>add(menu,'small','zai-group-title',title);
-      if(!more){
-        const ref=(id,title)=>this.btn(menu,title,'ref-'+id,()=>this.showReferences('@',id));
-        this.btn(menu,'上传附件','attachment',()=>{
-          this.closeMenu();const doc=this.root.ownerDocument,panel=zFilePanel(this.ai,doc);
-          if(doc.defaultView?.navigator.userActivation?.isActive)panel?.querySelector('input[type=file]')?.click();
-        }).title='选择设备文件或库内附件';
-        const ws=ai.app.workspace,file=ws.getActiveFile?.()||ws.activeEditor?.file||ai.referenceFile;
-        if(file?.extension==='md'&&ai.app.vault.getAbstractFileByPath(file.path)===file&&ai.index.allowed(file.path))ref('current','引用当前笔记');
-        ref('note','选择一篇笔记');
-        if(ai.owner.options.projects.some(p=>ai.index.allowed(p)))ref('project','引用项目');
-        if(c.allowBusiness)ref('business','查看日程和待办');
-        if(c.allowVault)ref('vault','查知识库');
-        if(c.allowWeb)pick('web');
-        this.btn(menu,'更多工具与设置','more-tools',()=>draw(true));
-      }else{
-        this.btn(menu,'返回','back-tools',()=>draw());
-        group('对话方式');
-        for(const v of ['agent','none','web'])pick(v);
-        if(!Platform.isMobile)pick('selection');
-        group('工具');
-        this.btn(menu,'本地查找','lookup',()=>this.startLookup()).title='只在本机查找，不发给模型';
-        this.btn(menu,'技能 ›','skills',()=>{menu.classList.remove('zai-plus-groups');zSkillMenu(this,menu,()=>draw(true))});
-        this.btn(menu,'数据健康中心','health',()=>this.openHealth());
-        this.btn(menu,'外部工具 MCP','mcp',()=>{this.closeMenu();zMcpPanel(this.ai)});
-        if(this.ai.config.linkEnabled)this.btn(menu,'智能联动','link',()=>{this.closeMenu();zMcpPanel(this.ai,true)});
-        group('设置与记忆');
-        this.btn(menu,'小知设置','settings',()=>{this.closeMenu();this.ai.openSettings()});
-        const pendingNotes=this.ai.noteWatch?.list().length||0;
-        this.btn(menu,'记忆与偏好'+(pendingNotes?` · ${pendingNotes} 篇新线索`:''),'manage-memory',()=>{this.closeMenu();this.ai.editMemory(this.context.scope==='project'?this.context.path:'')});
+      group('引用资料');
+      this.btn(menu,'上传附件','attachment',()=>{
+        this.closeMenu();const doc=this.root.ownerDocument,panel=zFilePanel(ai,doc);
+        if(doc.defaultView?.navigator.userActivation?.isActive)panel?.querySelector('input[type=file]')?.click();
+      }).title='选择设备文件或库内附件';
+      for(const [id,title] of [['current','当前笔记'],['note','选择笔记'],['folder','选择文件夹'],['project','选择项目'],['business','日程和待办'],['page','工作台当前页'],['vault','整个知识库']]){
+        this.btn(menu,title,'ref-'+id,()=>this.showReferences('@',id));
       }
+      group('对话方式');
+      for(const v of ['agent','none','web'])pick(v);
+      if(!Platform.isMobile)pick('selection');
+      group('工具');
+      this.btn(menu,'本地查找','lookup',()=>this.startLookup()).title='只在本机查找，不发给模型';
+      this.btn(menu,'技能','skills',()=>{menu.classList.remove('zai-plus-groups');zSkillMenu(this,menu,draw)});
+      this.btn(menu,'数据健康中心','health',()=>this.openHealth());
+      this.btn(menu,'外部工具 MCP','mcp',()=>{this.closeMenu();zMcpPanel(ai)});
+      if(ai.config.linkEnabled)this.btn(menu,'智能联动','link',()=>{this.closeMenu();zMcpPanel(ai,true)});
+      group('设置与记忆');
+      this.btn(menu,'小知设置','settings',()=>{this.closeMenu();ai.openSettings()});
+      const pendingNotes=ai.noteWatch?.list().length||0;
+      this.btn(menu,'记忆与偏好'+(pendingNotes?` · ${pendingNotes} 篇新线索`:''),'manage-memory',()=>{this.closeMenu();ai.editMemory(this.context.scope==='project'?this.context.path:'')});
       menu.scrollTop=0;menu.querySelector('button').focus({preventScroll:true});
     };
-    draw(advanced);
+    draw();
   }
   updateModelLabel(){
     if(this.anchor===this.modelButton)this.closeMenu();
@@ -596,7 +591,7 @@ class ZAIChat{
   }
   switchTo(row){
     if(this.closed||this.switching)return;
-    this.closeAccess?.();zEndChatAccess(this);this.updateAccess();
+    this.closeAccess?.();
     this.clearTopic();this.stop();this.id=row?.id||'';this.ai.selectChat(this.id);this.messages=row?.messages||[];this.input.value='';
     if(row||!this.manualScope||['selection','web'].includes(this.scope.value)){this.manualScope=false;this.context={scope:'agent'}}
     this.scope.value=this.context.scope;this.updateScope();this.draw();
@@ -643,21 +638,17 @@ class ZAIChat{
       const del=this.btn(bar,'删除对话：'+row.title,'delete',async()=>{
         if(!await this.ai.review('删除本机对话','不会删除已保存的笔记。',row.title,'确认删除'))return;
         this.ai.store.remove(row.id);
-        if(this.id===row.id){zEndChatAccess(this);this.updateAccess();this.id='';this.messages=[];this.ai.selectChat('')}
+        if(this.id===row.id){this.id='';this.messages=[];this.ai.selectChat('')}
         this.history();
       });
       del.replaceChildren();zActionIcon(del,'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7');
     }
   }
-  refreshPrompts(rotate=false){
+  refreshPrompts(){
     const choices=this.log?.querySelector('.zai-prompts');
     if(!choices||!this.ai.config.enabled||this.root.closest('.is-compact'))return;
     choices.replaceChildren();
-    const list=zChatPrompts(this.ai,this.scope.value),swap=this.log.querySelector('[data-zai-action=rotate-prompts]');
-    if(swap)swap.hidden=list.length<=3;
-    const start=rotate&&list.length>3?(Number(choices.dataset.start||0)+3)%list.length:0;
-    choices.dataset.start=String(start);
-    for(const [label,text,v] of list.slice(start).concat(list.slice(0,start)).slice(0,3))this.addPrompt(choices,label,text,v);
+    for(const [label,text,v] of zChatPrompts(this.ai,this.scope.value))this.addPrompt(choices,label,text,v);
   }
   addPrompt(box,label,text,v){
     this.btn(box,label,'prompt',()=>{

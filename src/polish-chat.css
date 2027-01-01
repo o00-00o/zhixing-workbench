@@ -34,7 +34,5 @@
 .zai-chat footer .zai-tools [data-zai-action=model]{margin-right:5px}
 .zai-chat .zai-picker.zai-plus-groups{width:min(230px,calc(100% - 20px));grid-template-columns:minmax(0,1fr);gap:2px;padding:8px;border-radius:16px;box-shadow:0 10px 32px #0002}
 .zai-chat .zai-picker.zai-plus-groups>button[data-zai-action]{display:flex;gap:8px;min-height:40px;padding:8px 12px;line-height:1.35;font-size:14px}
-.zai-chat .zai-picker.zai-plus-groups>button[data-zai-action=more-tools]{margin-top:4px;color:var(--zc-muted);justify-content:space-between}
-.zai-chat .zai-picker.zai-plus-groups>button[data-zai-action=more-tools]:after{content:'›';font-size:18px}
 .zai-chat .zai-picker.zai-plus-groups>small:not(:first-child){border-top:1px solid var(--chat-edge);margin-top:5px;padding-top:10px}
 .zai-chat .zai-picker.zai-plus-groups>button[data-zai-action]:is(:hover,:focus-visible,[aria-pressed=true]){color:var(--zx-control);background:color-mix(in srgb,var(--zx-control) 9%,transparent)}

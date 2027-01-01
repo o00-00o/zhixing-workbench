@@ -242,7 +242,6 @@ class ZAssistant{
     for(const scene of this.scenes)scene.paint();
   }
   invalidate(){
-    zDayAccess.delete(this.config);for(const chat of this.panels)zEndChatAccess(chat);zRefreshAccess(this);
     this.noteWatch?.stop();this.noteWatch=null;
     if(typeof zClearSemantic==='function')zClearSemantic(this);
     this.cancelDialog?.();this.drafts=new WeakMap();
@@ -267,7 +266,6 @@ class ZAssistant{
   }
   detach(chat){
     if(!chat||!this.panels.delete(chat))return;
-    zEndChatAccess(chat);
     this.cancelDialog?.();chat.stop();
     if(!this.closed&&this.config.enabled)this.currentChat={id:chat.id,messages:chat.messages,draft:chat.context?.localLookup?'':chat.input.value};
     chat.dispose();
@@ -772,7 +770,7 @@ class ZAssistant{
     button(box,'完成',close);box.showModal();
   }
   dispose(){
-    if(this.closed)return;this.closed=true;clearTimeout(this.accessTimer);this.currentChat=null;this.pet?.dispose();this.petDialog?.close();this.scenes.clear();this.invalidate();this.settingsDialog?.close();this.sheet?.close();
+    if(this.closed)return;this.closed=true;this.currentChat=null;this.pet?.dispose();this.petDialog?.close();this.scenes.clear();this.invalidate();this.settingsDialog?.close();this.sheet?.close();
     for(const chat of this.panels)this.detach(chat);
     for(const service of [this.provider,this.store,this.index,this.actions])service.dispose();
   }

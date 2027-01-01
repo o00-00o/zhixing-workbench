@@ -87,13 +87,20 @@ function zMountBrief(view){
   }
   const empty=add(host,'div','zb-welcome');
   add(empty,'strong','','每日简报');const intro=add(empty,'p');
+  const setup=button(empty,'打开小知设置',()=>owner.ai.openSettings(),'zb-setup');
   button(empty,'和小知聊聊',()=>view.buddyButton?.click(),'zb-talk');
   const dot=on=>{for(const b of [view.nav?.assistant,view.buddyButton])b?.classList.toggle('zb-unread',on)};
   const deck=add(host,'div','zhc-deck'),box=add(deck,'aside','zb-brief');
   const units={brief:box},contents={};box.dataset.card='brief';
   for(const [id,title] of [['focus','今日建议'],['week','近七天洞察'],['recall','知识回顾']]){
     const unit=units[id]=add(deck,'div','zhc-unit');unit.hidden=true;unit.dataset.card=id;
-    add(unit,'strong','zhc-title',title);contents[id]=add(unit,'div','zhc-content');
+    const heading=add(unit,'strong','zhc-title',title);
+    zActionIcon(heading,{
+      focus:'M3 17h18M6 21h12M6 14a6 6 0 0 1 12 0M12 2v3M3 6l2 2M21 6l-2 2',
+      week:'M3 4v16h18M8 15v-4M13 15V5M18 15V9',
+      recall:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14'
+    }[id]);
+    contents[id]=add(unit,'div','zhc-content');
   }
   let layout,recallConfig,releaseRecall;
   function arrange(){
@@ -141,7 +148,12 @@ function zMountBrief(view){
   function clear(){
     businessCards();
     expanded=manual=false;box.hidden=body.hidden=true;lastRows='';list.replaceChildren();
-    dot(false);empty.hidden=false;intro.textContent=allowed()?'暂时无法读取计划，稍后再试。':'在小知设置中启用小知、授权业务资料，再到「增强」打开简报。日程、待办和项目预警将在这里汇总。';
+    dot(false);empty.hidden=false;
+    const c=owner.ai.config;
+    setup.hidden=!!(c.enabled&&c.allowBusiness&&c.briefEnabled);
+    intro.textContent=setup.hidden?'暂时无法读取计划，稍后再试。':[
+      !c.enabled&&'启用小知',!c.allowBusiness&&'在「内容授权」中授权业务资料','在「主动助理」中开启每日简报'
+    ].filter(Boolean).join('，')+'。开启后，这里会汇总日程、待办和项目预警。';
     for(const n of stats)n.textContent='';note.textContent='';toggle.textContent='每日简报';toggle.setAttribute('aria-expanded','false');
   }
   function jump(row){
@@ -196,7 +208,7 @@ function zMountBrief(view){
     businessCards(s,now,cards);
     if(layout.hidden.has('brief')){
       box.hidden=body.hidden=true;expanded=manual=false;list.replaceChildren();lastRows='';dot(false);
-      empty.hidden=Object.values(units).some(el=>!el.hidden);intro.textContent='还没有可展示的内容。可在「管理卡片」中打开每日简报。';return;
+      setup.hidden=true;empty.hidden=Object.values(units).some(el=>!el.hidden);intro.textContent='还没有可展示的内容。可在「管理卡片」中打开每日简报。';return;
     }
     dot(!visible&&pending&&!!view.nav?.assistant?.isConnected);
     if(!visible){expanded=manual=false}
@@ -213,7 +225,11 @@ function zMountBrief(view){
     }
     empty.hidden=true;box.hidden=false;body.hidden=!expanded;toggle.setAttribute('aria-expanded',String(expanded));
     const status=ignored?'今日已忽略':until>now?chinaStamp(until).slice(11)+' 再提醒':s.quiet?'安静时段':s.near?`${s.near} 项临近`:'';
-    toggle.textContent=['每日简报',status,expanded?'收起 ↑':'展开 ↓'].filter(Boolean).join(' · ');
+    toggle.replaceChildren();
+    zActionIcon(toggle,'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3');
+    add(toggle,'strong','','每日简报');
+    if(status)add(toggle,'span','zhc-sub',status);
+    add(toggle,'span','zb-fold',expanded?'收起 ↑':'展开 ↓');
     if(!expanded){lastRows='';list.replaceChildren();for(const n of stats)n.textContent='';note.textContent='';return}
     stats.forEach((n,i)=>{n.textContent=s.counts[i];n.parentNode.classList.toggle('zb-alert',i>=2&&s.counts[i]>0)});renderRows(s.rows);
     note.textContent=(temporary?'状态仅本次有效 · ':'')+'仅本机 · 北京时间 22:00–07:00 免打扰';

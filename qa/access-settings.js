@@ -6,7 +6,7 @@
   const box=zAIOpenSettings(ai),action=(name)=>[...box.querySelectorAll('button')].find(el=>el.textContent===name);
   const check=(name)=>[...box.querySelectorAll('label')].find(el=>el.textContent===name)?.querySelector('input');
   let confirmCount=0,logOwner;
-  zConfirmAccess=async(_ai,mode,doc)=>{confirmCount++;return mode==='always'&&doc===box.ownerDocument};
+  zConfirmAccess=async(_ai,doc)=>{confirmCount++;return _ai===ai&&doc===box.ownerDocument};
   zOpenAccessLog=(_ai,doc)=>{logOwner=doc};
   try{
     const standard=[...box.querySelectorAll('.zais-mode-card')].find(el=>el.textContent.includes('标准'));

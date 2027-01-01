@@ -26,8 +26,9 @@ dialog.zai-sheet.is-compact{border-radius:22px 22px 0 0;padding-top:12px;width:1
 .zai-chat .zai-model-picker button{text-align:left;flex:none;overflow-wrap:anywhere}
 .is-compact .zai-chat textarea{height:48px;margin:4px 0}.is-compact .zai-chat footer{padding:5px 10px}.is-compact .zai-start{padding:0}.is-compact .zai-start>:is(svg,p){display:none}.is-compact .zai-start h3{margin:0 0 5px;font-size:15px}.is-compact .zai-chat .zai-log{padding:6px 10px}
 
-dialog.zai-sheet.zai-mobile{width:100vw;background:var(--zx-paper,var(--background-primary,#fff));overflow:visible;bottom:auto}
-dialog.zai-sheet.zai-mobile.is-compact{padding-top:12px;overflow:visible}
+dialog.zai-sheet.zai-mobile{--zx-paper:var(--zc-paper,var(--background-primary,#fff));width:100vw;background:var(--zx-paper);overflow:visible;bottom:auto}
+/* The native dialog focus ring crosses the crest. Keep focus rings on the controls. */
+dialog.zai-sheet.zai-mobile.is-compact{padding-top:12px;overflow:visible;outline:none;border:0;box-shadow:none}
 .zai-mobile.is-compact:before{display:none}
 .zai-mobile .zai-peek{display:none;position:absolute;left:20px;top:-41px;pointer-events:none;transform:rotate(-7deg);color:var(--zx-control,#217567);filter:drop-shadow(0 2px 0 var(--zx-paper,#fff)) drop-shadow(0 -1px 1px #ffffffb0)}
 .zai-mobile .zai-peek svg.zh-buddy{width:68px;height:68px}
@@ -125,7 +126,6 @@ dialog.zai-confirm.zai-access-picker{width:min(408px,94vw);padding:16px}
 .zai-access-picker .zai-access-modes button{display:grid;text-align:left;justify-content:stretch;gap:3px;white-space:normal;line-height:1.45;height:auto;padding:9px 12px;box-shadow:none;border:1px solid var(--background-modifier-border,#ddd);border-radius:10px}
 .zai-access-picker .zai-access-modes button[aria-pressed=true]{border-color:var(--zx-control,#14675e);box-shadow:inset 0 0 0 1px var(--zx-control,#14675e)}
 .zai-access-picker .zai-access-modes button[aria-pressed=true] strong:after{content:' ✓'}
-.zai-access-picker .zai-access-term:not([hidden]){display:flex;align-items:center;justify-content:space-between}
 .zai-access-picker .zai-buttons{flex-wrap:wrap}
 .zai-chat footer .zai-tools{gap:5px}.zai-chat footer .zai-scopebox{gap:4px}.zai-chat footer [data-zai-action=scope-menu]{flex:none;min-height:38px;width:38px;padding:0;border-radius:50%;font:22px/1 sans-serif}
 .zai-mobile.is-compact .zai-chat footer{margin:0 8px 4px;padding:5px 8px}
@@ -145,7 +145,7 @@ dialog.zai-confirm.zai-access-picker{width:min(408px,94vw);padding:16px}
 .zai-mobile.is-compact .zai-chat header{border:0}
 /* A single continuous crest under the mascot. The sheet itself stays unclipped. */
 dialog.zai-mobile.is-compact:not(.peek-inside):after{
- content:'';position:absolute;pointer-events:none;inset:-22px auto auto 0;width:min(168px,70%);height:46px;background:inherit;z-index:-1;
+ content:'';position:absolute;pointer-events:none;inset:-22px auto auto 0;width:min(168px,70%);height:46px;background:var(--zc-paper,var(--zx-paper));z-index:-1;
  --zai-crest:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 168 46' preserveAspectRatio='none'%3E%3Cpath d='M0 46V40C0 14 25 4 54 4C96 4 98 22 156 22H168V46Z'/%3E%3C/svg%3E");
  -webkit-mask:var(--zai-crest) center/100% 100% no-repeat;mask:var(--zai-crest) center/100% 100% no-repeat;
 }

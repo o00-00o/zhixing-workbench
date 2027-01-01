@@ -60,7 +60,8 @@ for name in ['chat-picker.css','chat-refs.css']:
     payload['styles.css']+=b'\n'+(src/name).read_bytes()
 for surface in ['shell','chat','projects','plan','forms']:
     payload['styles.css']+=b'\n'+(src/('polish-'+surface+'.css')).read_bytes()
-payload['styles.css']+=b'\n'+(src/'ai-welcome.css').read_bytes()
+for name in ['ai-welcome.css','chat-reading.css','home-refresh.css']:
+    payload['styles.css']+=b'\n'+(src/name).read_bytes()
 # Emit each repeated daytime image once; keep night and preview selectors intact.
 for token,name in [('__ART__','forest'),('__ART_AUTUMN__','autumn'),('__ART_MOON__','moon')]:
     image=('url('+artwork[token]+')').encode()
