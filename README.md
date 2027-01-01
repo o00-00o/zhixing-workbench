@@ -44,6 +44,8 @@
 
 例如，在智能模式下输入「我计划做新媒体，帮我安排近一个月的项目和日程」。检查项目资料、规划、可选笔记以及最多 60 项日程和待办，确认后再创建。父目录留空表示知识库根目录，缺失的普通目录可以一并创建，不覆盖已有文件。新增日程和待办会关联该项目。
 
+新建项目时，时间重叠和已过期的安排只作提醒，重复项默认跳过。结束时间必须晚于开始时间。名称包含「模板」「备份」等词的项目和笔记可以在确认后创建，不会因此扩大 AI 的检索权限。你设置的排除路径仍然有效。
+
 ## English
 
 **Plan your day in Obsidian and keep the notes you need close at hand.**
@@ -71,6 +73,8 @@ To update manually, back up your vault, disable the plugin, replace only the thr
 Local planning requires no account or AI subscription. The AI assistant is off by default. When enabled, it may send prompts and authorized content to your configured provider, which may retain data or charge fees. Optional weather, web search and external tools contact their respective services. For example, forecasts send the selected city's coordinates to Open-Meteo.
 
 The shield in chat selects read-only, standard or full access for this vault on this device until changed. Standard mode asks before writing. Full access requires separate confirmation and can execute explicit individual commands directly. It does not grant permission to send material to a model. New project proposals still require review and confirmation. Missing ordinary parent folders can be created with the project. Its events and tasks are linked to it.
+
+When creating a project, overlapping or past dates trigger warnings rather than blocking the project. Duplicates are skipped and events must end after they start. Names containing words such as “template” or “backup” no longer block reviewed project creation. Search permissions and excluded paths remain unchanged.
 
 ### Build from source
 
