@@ -129,6 +129,7 @@ function zAIConfig(input={}){
   c.autoEvent=c.enabled&&c.allowBusiness&&input.autoEvent===true;
   c.autoTodo=c.enabled&&c.allowBusiness&&input.autoTodo===true;
   c.autoQuick=c.enabled&&c.allowVault&&c.allowWrites&&input.autoQuick===true;
+  c.autoFolder=c.enabled&&input.autoFolder===true;
   const pref=(key,min,max,fallback)=>Number.isInteger(input[key])&&input[key]>=min&&input[key]<=max?input[key]:fallback;
   c.briefEnabled=c.enabled&&c.allowBusiness&&input.briefEnabled===true;
   c.dayGuide=c.briefEnabled&&input.dayGuide===true;

@@ -89,8 +89,10 @@ function zAIOpenSettings(ai){
   for(const el of [enabled,vault])el.addEventListener('change',syncWrites);syncWrites();
   const autoQuick=toggle(permissions,'智能助理 · 明确的速记直接新建',c.autoQuick);
   add(permissions,'small','','需开启笔记检索和写入建议。用「速记：」开头，在本库新建笔记，不覆盖已有文件。可能随库同步。');
+  const autoFolder=toggle(permissions,'智能助理 · 直接新建普通文件夹',c.autoFolder);
+  add(permissions,'small','','独立本机权限，不要求发送笔记或业务资料。智能自动模式下说「新建文件夹：AI学习」，默认放在根目录。一次新建多层仍需确认，可能随库同步。');
   const syncAuto=()=>{
-    for(const [key,el,allowed] of [['autoEvent',autoEvent,business.checked],['autoTodo',autoTodo,business.checked],['autoQuick',autoQuick,vault.checked&&writes.checked]]){
+    for(const [key,el,allowed] of [['autoEvent',autoEvent,business.checked],['autoTodo',autoTodo,business.checked],['autoQuick',autoQuick,vault.checked&&writes.checked],['autoFolder',autoFolder,true]]){
       el.name=key;el.disabled=!enabled.checked||!allowed;if(el.disabled)el.checked=false;
     }
   };
@@ -169,7 +171,7 @@ function zAIOpenSettings(ai){
       scenePet:c.scenePet,scenePace:c.scenePace,sceneCity:c.sceneCity,sceneAI:c.sceneAI&&enabled.checked&&provider.value===c.provider&&url.value.trim()===c.baseUrl&&model.value.trim()===c.model,
       sceneVoice:c.sceneVoice,sceneStyle:c.sceneStyle,sceneLevel:c.sceneLevel,sceneKinds:c.sceneKinds,
       allowVault:vault.checked,allowBusiness:business.checked,allowWrites:writes.checked,allowWeb:web.checked,webModeVersion:2,webProvider:service.value,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
-      autoEvent:autoEvent.checked,autoTodo:autoTodo.checked,autoQuick:autoQuick.checked,dayGuide:guide.checked,
+      autoEvent:autoEvent.checked,autoTodo:autoTodo.checked,autoQuick:autoQuick.checked,autoFolder:autoFolder.checked,dayGuide:guide.checked,
       briefEnabled:briefOn.checked,briefHour:hour.valueAsNumber,reminderMinutes:lead.valueAsNumber,staleDays:stale.valueAsNumber,
       semanticEnabled:semOn.checked,embeddingBase:base.value.trim(),embeddingModel:embed.value.trim(),linkEnabled:linkOn.checked,
       exclude:exclude.value.split('\n').map(s=>s.trim()).filter(Boolean)};

@@ -25,7 +25,7 @@ async function zAssistantTurn(chat,text,signal){
     if(!result)throw Error('请在 /帮我安排 后描述要安排的事项。');
   }else{
     if(config.autoEvent&&zTryLocalEvent(chat,text))return true;
-    const handlers=[];
+    const handlers=[zFolderTurn];
     if(config.autoEvent)handlers.push(zAdjustTurn);
     if(config.autoTodo&&config.autoEvent)handlers.push(zComboTurn);
     if(config.autoTodo||config.autoQuick)handlers.push(zLifeTurn);
