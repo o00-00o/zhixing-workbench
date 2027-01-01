@@ -17,6 +17,11 @@ dialog.zai-confirm.zai-memory{max-height:85dvh;overflow:auto;width:min(430px,92v
 .zai-memory section small{grid-column:1/-1;line-height:1.55;color:var(--text-muted,inherit);overflow-wrap:anywhere}
 .zai-memory section select{min-width:0;width:100%;height:36px;color:inherit;background:var(--background-secondary,transparent);border-radius:8px}
 .zai-memory section button{margin:0;min-height:34px}.zai-memory section button:disabled{opacity:.4}
+.zai-memory .zai-insights .zi-list{display:grid;grid-column:1/-1;gap:8px;min-width:0}
+.zai-memory .zai-insights .zi-card{display:grid;gap:6px;padding:10px;min-width:0;background:var(--background-secondary);border-radius:10px;overflow-wrap:anywhere}
+.zai-memory .zai-insights :is(input,textarea){box-sizing:border-box;min-width:0;width:100%;font:inherit;color:inherit}
+.zai-memory .zai-insights textarea{resize:vertical;min-height:68px}
+.zai-memory .zai-insights label{display:grid;gap:4px;min-width:0}
 svg.zh-buddy,svg.zh-silk{display:block;flex:none;width:24px;height:24px;pointer-events:none}
 .zxob .zh-actions button.zai-entry svg.zh-silk{color:inherit;width:19px;height:19px}
 .zai-chat .zai-brand strong{display:flex;align-items:center;gap:4px;white-space:nowrap}

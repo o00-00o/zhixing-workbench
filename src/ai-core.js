@@ -560,7 +560,14 @@ class ZAssistant{
     const noMatch=!['agent','none','page'].includes(scope)&&!sources.length&&!business;
     let recall;
     if(c.useMemory&&!chatOnly&&!context.skillDispatch){
-      if(this.store.recall){recall=await this.store.recall(text,{project:scope==='project'?path:''});memory=recall.text}
+      if(this.store.recall){
+        recall=await this.store.recall(text,{project:scope==='project'?path:''});
+        if(scope==='agent'&&!context.quoted&&!selection){
+          const clue=zInsightRecall(this,q),base=recall;
+          if(clue.text)recall={labels:[...base.labels,'笔记偏好'],text:[base.text,'本人确认的笔记偏好（仅供参考）：\n'+clue.text].filter(Boolean).join('\n\n'),valid:()=>base.valid()&&clue.valid(),verify:clue.verify};
+        }
+        memory=recall.text;
+      }
       else memory=await this.store.memory(text);
     }
     this.check(c,signal);
@@ -721,6 +728,7 @@ class ZAssistant{
         close();try{await this.store.edit(kind);this.sheet?.close()}catch{new Notice('无法打开记忆文件，请检查授权和路径。')}
       });add(row,'small','',desc);
     }
+    zInsightPanel(this,box,close);
     const section=add(box,'section');add(section,'strong','','项目记忆');
     const hint=add(section,'small','','先指定项目，再输入「记住项目决策：首版只做移动端」。');
     if(this.config.useMemory&&(this.config.allowVault||this.config.allowBusiness)){

@@ -30,6 +30,8 @@ def expand(text):
     assert '__ART' not in text
     return text
 payload={name:(src/name).read_bytes() for name in ['main.js','manifest.json']}
+for module in ['ai-clues','ai-insights']:
+    payload['main.js']+=b'\n'+(src/(module+'.js')).read_bytes()
 for name in ['calendar-page.js','todo-page.js','ical.js','plan.js','ledger.js','ledger-store.js','records.js','reconcile.js','record-store.js','tables.js','data-center.js','planner.js','organize.js','layout.js','preferences.js','project-panel.js','templates.js','ai-provider.js','ai-index.js','ai-store.js','ai-actions.js','ai-tools.js','ai-agent.js','ai-chat.js','ai-settings.js','ai-core.js','scene.js']:
     payload['main.js']+=b'\n'+(src/name).read_bytes()
 for name in ['ai-news.js','ai-exa.js','ai-web.js','ai-skills.js','ai-mcp.js','ai-week.js','ai-diagnose.js','ai-planner.js','ai-batch.js','ai-brief.js','ai-semantic.js','sidebar.js']:
