@@ -197,7 +197,9 @@ function zInsightPanel(ai,box,close){
     previous.disabled=running||page===0;next.disabled=running||(page+1)*pageSize>=count;
     run.disabled=running||!folder.value;run.textContent=running?'检查中…':paused?'继续检查':cache.size?'检查变化':'检查目录';
   }
+  let stopSynthesis=()=>{};
   function reset(){
+    stopSynthesis();stopSynthesis=()=>{};
     generation++;paused=running=false;cache.clear();page=0;candidates.replaceChildren();status.textContent='';
     root=folder.value?vault.getAbstractFileByPath(folder.value):null;navigation(0);
   }
@@ -275,6 +277,7 @@ function zInsightPanel(ai,box,close){
     }
   }
   async function scanNote(){
+    stopSynthesis();stopSynthesis=()=>{};
     const id=++generation,path=select.value,file=zInsightFile(ai,path);
     if(!live()||!file){status.textContent='笔记或授权已变化，请重新打开。';return}
     const stamp=zInsightStamp(file),fresh=()=>live()&&id===generation&&zInsightFile(ai,path)===file&&stamp===zInsightStamp(file);
@@ -284,7 +287,7 @@ function zInsightPanel(ai,box,close){
       if(!fresh())throw Error();
       const clues=zNoteClues(text);
       status.textContent=clues.length?'请核对是否为本人陈述，并确认分类。同类同关键词只保留一条。':'未找到明确的偏好、兴趣、经历或目标。';
-      const source={path,file,digest,stamp};
+      const source={path,file,digest,stamp,evidence:zInsightEvidence(text)};
       const linkBox=add(candidates,'div','zi-list');
       button(linkBox,'查看关联笔记',()=>{
         if(!fresh()){linkBox.replaceChildren();status.textContent='请重新检查当前笔记。';return}
@@ -304,7 +307,7 @@ function zInsightPanel(ai,box,close){
       const id=++revision,entry=links.find(e=>e.path===pick.value);
       const {file,path,reason}=entry,stamp=zInsightStamp(file);
       const current=()=>fresh()&&host.isConnected&&revision===id&&pick.value===path&&file===zInsightFile(ai,path)&&zInsightStamp(file)===stamp&&zInsightLinked(ai,source.path,path)===reason;
-      output.replaceChildren();compare.disabled=true;
+      stopSynthesis();output.replaceChildren();compare.disabled=true;
       try{
         if(!current())throw Error();
         const body=await vault.read(file),digest=await zInsightDigest(body);
@@ -316,26 +319,34 @@ function zInsightPanel(ai,box,close){
           if(other)pairs.set(clue,{path:source.path,digest:source.digest,stamp:source.stamp,line:other.line});
         }
         add(output,'small','',`${reason} · ${path} · ${clues.length} 条线索，${pairs.size} 条原句相同。`);
+        stopSynthesis=zInsightSynthesis(ai,output,source,{...right,evidence:zInsightEvidence(body)},current,(parent,leftLine,rightLine,valid)=>{
+          const clue={line:rightLine.line,text:rightLine.text,kind:'experience',edit:'',synthesis:true};
+          const support={path:source.path,digest:source.digest,stamp:source.stamp,line:leftLine.line};
+          showClues(parent,right,[clue],valid,()=>parent.replaceChildren(),new Map([[clue,support]]));
+        });
         if(!clues.length)return;
         showClues(output,right,clues,current,()=>{},pairs);
       }catch{if(revision===id){output.replaceChildren();add(output,'small','','关联、来源或授权已变化，请重新查找。')}}
       finally{if(revision===id)compare.disabled=false}
     },'zi-compare');
     const output=add(host,'div','zi-list zi-comparison');
-    pick.onchange=()=>{revision++;output.replaceChildren();compare.disabled=false};
+    pick.onchange=()=>{revision++;stopSynthesis();output.replaceChildren();compare.disabled=false};
     button(host,'收起对照',()=>{pick.onchange();pick.hidden=compare.hidden=true;host.replaceChildren();button(host,'查看关联笔记',()=>{if(fresh())compareLinks(host,source,original,fresh)},'zi-links')});
   }
   function showClues(parent,{path,file,digest,stamp},clues,fresh,remove,pairs=new Map()){
       for(const clue of clues){
         const card=add(parent,'div','zi-card');add(card,'small','',`${path} · 第 ${clue.line} 行：${clue.text}`);
         const support=pairs.get(clue);let joint;
-        if(support){
+        if(clue.synthesis){
+          add(card,'small','',`同时绑定 ${support.path} 第 ${support.line} 行。只写你确认过的经历，不保存模型的猜测。`);
+        }else if(support){
           const label=add(card,'label','zi-opt');joint=add(label,'input','zi-joint');joint.type='checkbox';
           add(label,'span','',`同时绑定相同原句：${support.path} 第 ${support.line} 行。任一来源变化后停用。`);
         }
         const type=add(add(card,'label','','记忆类型'),'select','zi-kind');
         for(const [id,label] of Object.entries(zInsightKinds))add(type,'option','',label).value=id;
         type.value=clue.selected??zInsightKind(clue);type.onchange=()=>{clue.selected=type.value};
+        type.disabled=!!clue.synthesis;
         const input=add(add(card,'label','','我确认的内容'),'textarea','zi-text');input.maxLength=120;input.value=clue.edit??clue.text;
         const key=add(add(card,'label','','提问含此关键词时使用'),'input','zi-key');key.maxLength=24;key.placeholder='例如：方案';key.value=clue.term||'';
         input.oninput=()=>{clue.edit=input.value};key.oninput=()=>{clue.term=key.value};
@@ -343,11 +354,11 @@ function zInsightPanel(ai,box,close){
         const save=button(card,'确认记住',async()=>{
           if(save.disabled)return;save.disabled=true;
           try{
-            const value=input.value.trim(),term=key.value.trim().toLowerCase(),kind=type.value,bind=joint?.checked;
+            const value=input.value.trim(),term=key.value.trim().toLowerCase(),kind=type.value,bind=clue.synthesis||joint?.checked;
             if(!Object.keys(zInsightKinds).includes(kind)||!value||value.length>120||/[\x00-\x1f]/.test(value)||term.length<2||term.length>24){hint.textContent='请核对类型、内容及 2–24 字的关键词。';return}
             const next={kind,key:term,text:value,path,stamp,line:clue.line,digest,...(bind?{support}:{})};
             await zInsightSources(ai,next).verify(()=>card.isConnected&&fresh());
-            if(!card.isConnected||!fresh()||value!==input.value.trim()||term!==key.value.trim().toLowerCase()||kind!==type.value||bind!==joint?.checked)throw Error();
+            if(!card.isConnected||!fresh()||value!==input.value.trim()||term!==key.value.trim().toLowerCase()||kind!==type.value||bind!==(clue.synthesis||joint?.checked))throw Error();
             const rows=zInsightRows(ai),old=rows.find(r=>r.key===term&&zInsightKind(r)===kind);
             const token=JSON.stringify([old,next]);
             if(old&&replace!==token){

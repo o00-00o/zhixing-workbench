@@ -36,6 +36,9 @@ dialog.zai-confirm.zai-memory{max-height:85dvh;overflow:auto;width:min(430px,92v
 .zai-memory .zai-insights .zi-opt input{width:18px;height:18px;flex:none}
 .zai-memory .zai-insights .zi-list>*{min-width:0;overflow-wrap:anywhere}
 .zai-memory .zai-insights .zi-comparison:not(:empty){border-inline-start:3px solid var(--zx-control,var(--interactive-accent));padding-inline-start:8px}
+.zai-memory .zi-synth summary{cursor:pointer;padding:8px 0;font-weight:600}
+.zai-memory .zi-synth :is(label,.zi-list){margin-block:8px}
+.zai-memory .zi-synth .zi-preview:not(:empty){background:var(--background-secondary);padding:10px;border-radius:10px}
 svg.zh-buddy,svg.zh-silk{display:block;flex:none;width:24px;height:24px;pointer-events:none}
 .zxob .zh-actions button.zai-entry svg.zh-silk{color:inherit;width:19px;height:19px}
 .zai-chat .zai-brand strong{display:flex;align-items:center;gap:4px;white-space:nowrap}
