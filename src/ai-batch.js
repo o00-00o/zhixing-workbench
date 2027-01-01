@@ -25,6 +25,27 @@ function zBatchConflict(event,other){
     return start<event.end&&event.start<end;
   });
 }
+// Only reviewed project creation treats scheduling conflicts as advisory.
+function zProjectReview(ai,inputs){
+  const prior=ai.owner.plan.items().filter(r=>r.state!=='deleted'),now=chinaStamp(Date.now());
+  const accepted=[],notes=[],overlap=new Set();let duplicates=0,past=0;
+  for(const input of inputs){
+    const {draft:d,project}=input,event=d.kind==='event',note=[];
+    notes.push(note);
+    if(!ai.actions.valid(d)){note.push(event&&d.start>=d.end?'结束时间须晚于开始时间':'请检查标题和日期');accepted.push(input);continue}
+    const same=r=>r.kind===d.kind&&r.title===d.title&&(event?r.start===d.start&&r.end===d.end:(r.due||'')===d.due&&!r.dueTime);
+    if(accepted.some(x=>same(x.draft))||prior.some(r=>r.project===project&&same(r))){duplicates++;note.push('重复，默认跳过');continue}
+    if(event?d.start<now:d.due&&d.due<now.slice(0,10)){past++;note.push(event?'开始时间已过':'截止日期已过')}
+    if(event){
+      if(prior.some(r=>zBatchConflict(d,r)))overlap.add(input);
+      for(const x of accepted)if(x.draft.kind==='event'&&x.draft.start<x.draft.end&&x.draft.start<d.end&&x.draft.end>d.start){overlap.add(input);overlap.add(x)}
+    }
+    accepted.push(input);
+  }
+  inputs.forEach((x,i)=>{if(overlap.has(x))notes[i].push('时间重叠')});
+  const hints=[overlap.size&&`${overlap.size} 项日程时间重叠`,past&&`${past} 项时间已过`].filter(Boolean);
+  return {accepted,duplicates,notes,warning:(hints.length?hints.join('，')+'，可先创建，稍后调整。':'')+(duplicates?`已跳过 ${duplicates} 项重复安排。`:'')};
+}
 function zBatchInspect(ai,inputs,newProject=''){
   const items=ai.owner.plan.items().filter(r=>r.state!=='deleted'),errors=[];
   const norm=t=>String(t||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
@@ -33,7 +54,9 @@ function zBatchInspect(ai,inputs,newProject=''){
     let reason='';const event=draft.kind==='event';
     if(!zBatchProject(ai,project)&&!(newProject&&project===newProject&&!ai.index.projectCreateReason(project)&&!ai.index.projectCreateReason(project+'/项目资料.md')))reason='项目不可用';
     else if(!ai.actions.valid(draft))reason='请检查标题（1–180 字）、日期及起止时间';
-    else if(event&&(!zEventCategories(ai.owner.plan.config).some(c=>c.id===calendar)||draft.start.slice(0,10)!==draft.end.slice(0,10)||draft.start<=now))reason='请选择有效分类和未来的同日时段';
+    else if(event&&(!zEventCategories(ai.owner.plan.config).some(c=>c.id===calendar)||draft.start.slice(0,10)!==draft.end.slice(0,10)))reason='请选择有效分类和同日时段';
+    else if(newProject&&project===newProject){/* zProjectReview handles dates, overlap and duplicates. */}
+    else if(event&&draft.start<=now)reason='请选择有效分类和未来的同日时段';
     else if(!event&&draft.due&&draft.due<now.slice(0,10))reason='截止日期已过，请调整或清空';
     else if(items.some(r=>r.kind===draft.kind&&(r.project||'')===project&&norm(r.title)===norm(draft.title)&&(event?r.start===draft.start&&r.end===draft.end:(r.due||'')===draft.due)))reason='已有相同事项或与前一项重复';
     else if(event&&items.some(r=>zBatchConflict(draft,r)))reason='此时段已占用，请调整时间';

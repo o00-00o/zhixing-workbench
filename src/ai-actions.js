@@ -243,10 +243,25 @@ class ZAIActions {
       const date=itemField(entry.kind==='todo'?'截止日期':'日程日期');date.type='date';date.value=entry.date;const dateLabel=date.parentElement.firstChild;
       const time=entry.time.split('–'),start=itemField('开始时间'),end=itemField('结束时间');for(const [el,value] of [[start,time[0]||''],[end,time[1]||'']]){el.type='time';el.value=value}
       const sync=()=>{entry.kind=kind.value;entry.title=title.value;entry.date=date.value;entry.time=kind.value==='event'?start.value+'–'+end.value:'';dateLabel.textContent=kind.value==='todo'?'截止日期':'日程日期';start.parentElement.hidden=end.parentElement.hidden=kind.value!=='event'};
-      for(const el of [kind,title,date,start,end])el.addEventListener('input',sync);kind.onchange=sync;sync();pick.onchange=()=>{entry.include=pick.checked;if(confirm)confirm.textContent=items.some(row=>row.include)?`确认创建项目并安排 ${items.filter(row=>row.include).length} 项`:'确认创建项目与资料'};
+      entry.hint=add(row,'small','zai-project-hint');
+      for(const el of [kind,title,date,start,end])el.addEventListener('input',()=>{sync();review()});
+      kind.onchange=()=>{sync();review()};sync();pick.onchange=()=>{entry.include=pick.checked;review()};
     });
     if(!items.length)schedules.hidden=true;
+    const warning=add(box,'small','zai-project-warning');warning.setAttribute('aria-live','polite');
     const status=add(box,'small');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const review=()=>{
+      const selected=items.filter(entry=>entry.include),root=(parent.value.trim()?parent.value.trim()+'/':'')+name.value.trim();
+      const categories=zEventCategories(this.owner.plan.config),calendar=categories.some(entry=>entry.id===this.owner.options.defaultCalendar)?this.owner.options.defaultCalendar:categories[0]?.id;
+      const candidates=selected.map(entry=>({draft:entry.kind==='event'?{kind:'event',title:entry.title.trim(),start:entry.date+'T'+entry.time.slice(0,5),end:entry.date+'T'+entry.time.slice(6)}:{kind:'todo',title:entry.title.trim(),due:entry.date},project:root,calendar:entry.kind==='event'?calendar:'inbox'}));
+      const result=zProjectReview(this.ai,candidates);
+      for(const entry of items)entry.hint.textContent='';
+      selected.forEach((entry,i)=>entry.hint.textContent=result.notes[i].join(' · '));
+      warning.textContent=result.warning;status.textContent='';
+      const inputs=result.accepted;
+      confirm.textContent=inputs.length?`确认创建项目并安排 ${inputs.length} 项`:'确认创建项目与资料';
+      return {inputs,calendar,selected:inputs.map(x=>selected[candidates.indexOf(x)]),duplicates:result.duplicates};
+    };
     const buttons=add(box,'div','zai-buttons'),back=button(buttons,'取消',cancel);
     confirm=button(buttons,items.length?`确认创建项目并安排 ${items.length} 项`:'确认创建项目与资料',async()=>{
       if(confirm.disabled||!box.isConnected)return;
@@ -254,14 +269,12 @@ class ZAIActions {
       if(message?.skill==='智能规划'&&(!message.grant||message.grant!==this.ai.historyGrant()||!this.ai.hasReadConsent())){status.textContent='授权已变化，请重新规划。';return}
       if(this.pending.has(original)||this.saved.has(original)){status.textContent='该项目已保存或正在创建，请勿重复操作。';return}
       if(!this.writeEnabled()||!this.noteEnabled()||!this.enabled()){status.textContent='写入、笔记或项目业务授权已关闭，未保存。';return}
-      const selected=items.filter(entry=>entry.include);
+      const {selected,inputs,calendar,duplicates}=review();
       const draft={kind:'project',parent:parent.value.trim(),name:name.value.trim(),info:info.value,plan:plan.value,notes:notes.map(note=>({path:note.path.trim(),content:note.content})),items:selected.map(entry=>({kind:entry.kind,title:entry.title,date:entry.date,time:entry.time}))};
       if(!this.valid({...draft,items:[]})){status.textContent='请检查父目录、项目名和资料。仅支持非空、安全的 Markdown 文本和不重名的库内相对路径。';return}
       if(!this.valid(draft)){status.textContent='请检查已勾选事项的标题、日期和起止时间，或取消勾选。';return}
       const vault=this.owner.app.vault;
       const root=(draft.parent?draft.parent+'/':'')+draft.name,projectNotes=[{path:'项目资料.md',text:draft.info,role:'home'},{path:'项目规划.md',text:draft.plan,role:'plan'},...draft.notes.map(note=>({path:note.path,text:note.content,role:'note'}))];
-      const categories=zEventCategories(this.owner.plan.config),calendar=categories.some(entry=>entry.id===this.owner.options.defaultCalendar)?this.owner.options.defaultCalendar:categories[0]?.id;
-      const inputs=selected.map(entry=>({draft:entry.kind==='event'?{kind:'event',title:entry.title.trim(),start:entry.date+'T'+entry.time.slice(0,5),end:entry.date+'T'+entry.time.slice(6)}:{kind:'todo',title:entry.title.trim(),due:entry.date},project:root,calendar:entry.kind==='event'?calendar:'inbox'}));
       const config=this.ai.config;
       this.pending.add(original);confirm.disabled=back.disabled=addNote.disabled=true;box.inert=true;
       const created=[];
@@ -272,7 +285,7 @@ class ZAIActions {
           this.owner.plan.guard();
           zAssert(calendar||!inputs.some(entry=>entry.draft.kind==='event'),'没有可用的日程分类，未创建项目。');
           const errors=zBatchInspect(this.ai,inputs,root);
-          if(errors.some(Boolean))throw Error('请先修改或取消冲突事项：'+errors.map((error,index)=>error?`${items.indexOf(selected[index])+1}. ${error}`:'').filter(Boolean).slice(0,6).join('；'));
+          if(errors.some(Boolean))throw Error('请先修改或取消无效事项：'+errors.map((error,index)=>error?`${items.indexOf(selected[index])+1}. ${error}`:'').filter(Boolean).slice(0,6).join('；'));
         }
         for(const folder of missing){
           check();zAssert(!lookup(folder),'目标目录已存在，未覆盖：'+folder);
@@ -299,12 +312,13 @@ class ZAIActions {
           try{this.owner.plan.commit([...base,...created])}catch(error){this.ai.actions.uncertainBatch=true;throw Error('项目和资料已保存；日程与待办的保存结果待核实，请核对本机计划并重新加载插件。')}
           this.owner.plan.notify();
         }
-        this.saved.add(original);card.replaceChildren();add(card,'small','',`已创建项目「${draft.name}」及 ${projectNotes.length} 篇资料${inputs.length?'，并安排 '+inputs.length+' 项日程或待办':''} · ${root}`);
+        this.saved.add(original);card.replaceChildren();add(card,'small','',`已创建项目「${draft.name}」及 ${projectNotes.length} 篇资料${inputs.length?'，并安排 '+inputs.length+' 项日程或待办':''}${duplicates?'，跳过 '+duplicates+' 项重复安排':''} · ${root}`);
       }catch(error){
         const message=error instanceof Error?error.message:'写入结果未能确认';
         status.textContent=created.length?`部分完成，未覆盖任何文件。已创建：${created.join('、')}。${message}`:message;
       }finally{this.pending.delete(original);confirm.disabled=back.disabled=addNote.disabled=false;box.inert=false;if(status.textContent&&status.isConnected)status.scrollIntoView?.({block:'nearest'})}
     },'mod-cta');
+    parent.oninput=name.oninput=review;review();
   }
   edit(card,item,original,cancel){
     card.replaceChildren();

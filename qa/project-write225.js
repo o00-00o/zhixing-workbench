@@ -32,6 +32,15 @@
   const namedRoot=named.parent+'/'+named.name,namedFile=namedRoot+'/'+named.notes[0].path;
   ok(writeContents.get(namedFile)?.includes('脚本提纲')&&plugin.plan.items().filter(x=>x.project===namedRoot).length===2,'keyword write '+card.textContent);
   ok(!ai.index.allowed(namedFile)&&!ai.index.allowed('密钥/私钥.md')&&!ai.index.allowed('选题/脚本模板.md'),'index permissions unchanged');
-  const conflict={...proposal,name:'冲突项目',items:[{kind:'event',title:'时间段一',date:future,time:'11:00–12:00'},{kind:'event',title:'时间段二',date:future,time:'11:30–12:30'}]};render(conflict);card=host.querySelector('.zai-action');card.querySelector('.zai-preview').click();dialog=card.querySelector('.zai-project-write');await dialog.querySelector('.zai-buttons .mod-cta').onclick();ok(dialog.querySelector('[role=status]').textContent.includes('冲突事项')&&!app.vault.getAbstractFileByPath(parent+'/'+conflict.name),'preflight calendar conflict');
+  const past='2020-03-01',a={kind:'event',title:'时间段一',date:future,time:'11:00–12:00'},b={...a,title:'时间段二',time:'11:30–12:30'},late={kind:'todo',title:'过期待办',date:past,time:''};
+  const conflict={...proposal,name:'冲突项目',items:[a,b,{...a,time:'09:15–09:45'},{...b,date:past},late,a,late]};
+  render(conflict);card=host.querySelector('.zai-action');card.querySelector('.zai-preview').click();dialog=card.querySelector('.zai-project-write');
+  const warn=()=>dialog.querySelector('.zai-project-warning').textContent,save=dialog.querySelector('.zai-buttons .mod-cta');
+  ok(warn().includes('3 项日程时间重叠')&&warn().includes('2 项时间已过')&&warn().includes('跳过 2 项')&&save.textContent.includes('5 项'),'warnings '+warn());
+  const end=dialog.querySelectorAll('input[type=time]')[1];end.value='10:00';end.dispatchEvent(new Event('input'));await save.onclick();
+  ok(!app.vault.getAbstractFileByPath(parent+'/'+conflict.name)&&dialog.querySelector('[role=status]').textContent,'backwards time blocked');
+  end.value='12:00';end.dispatchEvent(new Event('input'));const pick=dialog.querySelectorAll('input[type=checkbox]')[1];pick.click();ok(warn().includes('1 项日程时间重叠')&&save.textContent.includes('4 项'),'live counts');pick.click();await save.onclick();
+  const stored=plugin.plan.items().filter(x=>x.project===parent+'/'+conflict.name);
+  ok(stored.length===5&&stored.some(x=>x.due===past)&&stored.some(x=>x.start===past+'T11:30')&&card.textContent.includes('跳过 2 项'),'allow overlap and past; skip duplicates '+card.textContent);
   const single={kind:'note',mode:'create',path:parent+'/写入回归.md',content:'新建测试'};render(single);card=host.querySelector('.zai-action');card.querySelector('.zai-preview').click();dialog=card.querySelector('.zai-edit');await dialog.querySelector('.mod-cta').onclick();ok(writeContents.get(single.path).includes('新建测试'),'single note confirmed');await ai.configure({...ai.config,allowWrites:false});render({...single,path:parent+'/权限关闭.md'});ok(!host.querySelector('.zai-action'),'note opt-in gate');host.remove();return {cancel:true,created:3,registered:true,scheduleTodo:true,singleNote:true,collision:true,partialFailure:true,conflict:true,rejected:bad.length};
 })()
