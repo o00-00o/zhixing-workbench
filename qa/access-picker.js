@@ -17,7 +17,7 @@
     };
     const apply=async(mode,term)=>{const b=choose(mode,term);ok(!b.disabled,'disabled '+mode);await b.onclick()};
     ai.review=async()=>true;
-    ok(chat.accessButton.textContent==='自定义','custom');
+    ok(chat.accessButton.querySelector('svg')&&chat.accessButton.getAttribute('aria-label').includes('自定义'),'custom');
     const blocked=choose('full','chat');ok(blocked.disabled,'custom cannot silently expand access');chat.closeAccess();
     chat.input.value='保留草稿';other.chooseRef('vault','',false,true);other.input.value='仅本地';
     await apply('standard');ok(chat.accessButton.dataset.mode==='standard'&&other.context.localLookup&&other.input.value==='仅本地','standard and local draft');

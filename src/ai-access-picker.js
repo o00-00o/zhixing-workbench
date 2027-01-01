@@ -6,7 +6,10 @@ function zUpdateAccessButton(chat){
   const b=chat.accessButton,mode=zAccessMode(chat),term=zAccessTerm(chat);
   const label=zPickerModes[mode];
   b.dataset.mode=mode;b.dataset.term=term;
-  b.textContent=label+(mode==='full'&&term!=='always'?'·'+(term==='chat'?'本次':'今天'):'');
+  if(!b.firstElementChild){
+    b.replaceChildren();zActionIcon(b,'M12 2.5c2.4 1.8 5.1 2.9 8 3.5v5c0 5.1-3.1 8.5-8 10.5C7.1 19.5 4 16.1 4 11V6c2.9-.6 5.6-1.7 8-3.5Z');
+    zActionIcon(b,'M8.5 11.5l2.4 2.4 4.8-5');
+  }
   b.title='小知权限：'+label+(mode==='full'?' · '+zPickerTerms[term]:'');
   b.setAttribute('aria-label',b.title);
 }
@@ -17,7 +20,7 @@ function zOpenAccessPicker(chat){
   if(zPickerPending.has(ai)){chat.status.textContent='正在切换权限，请稍后再试。';return}
   chat.closeMenu();chat.updateAccess();
   const current=zAccessMode(chat),term=zAccessTerm(chat),config=ai.config;
-  const dialog=add(doc.body,'dialog','zai-confirm zai-access-picker');
+  const dialog=add(doc.body,'dialog','zai-confirm zai-access-picker zh-theme-'+zThemeKey(ai.owner.options.theme));
   dialog.setAttribute('aria-label','小知权限');
   const close=()=>{
     if(chat.closeAccess!==close)return;

@@ -32,7 +32,7 @@ def expand(text):
 payload={name:(src/name).read_bytes() for name in ['main.js','manifest.json']}
 for module in ['ai-clues','ai-checkpoints','ai-linked','ai-evidence','ai-synthesis','ai-watch','ai-insights','ai-event-intent','ai-auto-event',
                'ai-life','ai-adjust','ai-combo','ai-reslot','ai-intent-review','ai-day-guide',
-               'scene-candidates','scene-policy','scene-feedback','ai-folder','ai-access','ai-access-log','ai-access-picker','ai-note-turn']:
+               'scene-candidates','scene-policy','scene-feedback','ai-folder','ai-access','ai-access-log','ai-access-picker','ai-note-turn','ai-welcome']:
     payload['main.js']+=b'\n'+(src/(module+'.js')).read_bytes()
 for name in ['calendar-page.js','todo-page.js','ical.js','plan.js','ledger.js','ledger-store.js','records.js','reconcile.js','record-store.js','tables.js','data-center.js','planner.js','organize.js','layout.js','preferences.js','project-panel.js','templates.js','ai-provider.js','ai-index.js','ai-store.js','ai-actions.js','ai-tools.js','ai-agent.js','ai-chat.js','ai-settings.js','ai-core.js','scene.js']:
     payload['main.js']+=b'\n'+(src/name).read_bytes()
@@ -60,6 +60,7 @@ for name in ['chat-picker.css','chat-refs.css']:
     payload['styles.css']+=b'\n'+(src/name).read_bytes()
 for surface in ['shell','chat','projects','plan','forms']:
     payload['styles.css']+=b'\n'+(src/('polish-'+surface+'.css')).read_bytes()
+payload['styles.css']+=b'\n'+(src/'ai-welcome.css').read_bytes()
 # Emit each repeated daytime image once; keep night and preview selectors intact.
 for token,name in [('__ART__','forest'),('__ART_AUTUMN__','autumn'),('__ART_MOON__','moon')]:
     image=('url('+artwork[token]+')').encode()

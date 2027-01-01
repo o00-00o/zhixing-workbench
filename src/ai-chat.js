@@ -296,7 +296,7 @@ class ZAIChat{
     if(!value)this.root.classList.remove('zai-thinking');
     this.closeMenu();this.sendButton.hidden=value;this.stopButton.hidden=!value;
     this.input.disabled=value&&!this.root.closest('.is-compact');
-    this.attachmentButton.disabled=this.accessButton.disabled=this.removeRef.disabled=this.localRef.disabled=value||!!this.switching;
+    this.accessButton.disabled=this.removeRef.disabled=this.localRef.disabled=value||!!this.switching;
     this.sendButton.disabled=this.historyButton.disabled=this.newButton.disabled=this.scopeButton.disabled=this.modelButton.disabled=this.scope.disabled=this.path.disabled=value||!!this.switching;
   }
   dispose(){this.closeAccess?.();this.stop();this.closed=true;zEndChatAccess(this);this.root.remove();this.messages=[];this.context={}}
@@ -368,12 +368,6 @@ class ZAIChat{
     input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&(e.metaKey||e.ctrlKey)){e.preventDefault();this.send()}};
     const buttons=add(foot,'div','zai-tools');
     this.scopeButton=this.btn(buttons,'引用与对话方式','scope-menu',()=>this.showScopes());this.scopeButton.textContent='＋';
-    const clip=this.attachmentButton=this.btn(buttons,'上传附件','attachment',()=>{
-      this.closeMenu();const panel=zFilePanel(this.ai,root.ownerDocument);
-      if(root.ownerDocument.defaultView?.navigator.userActivation?.isActive)panel?.querySelector('input[type=file]')?.click();
-    });
-    clip.replaceChildren();clip.title='选择设备文件或库内附件';clip.setAttribute('aria-label','上传附件');clip.setAttribute('aria-haspopup','dialog');
-    zActionIcon(clip,'M20 11 11 20a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.9-2.8L14 5.7');
     this.accessButton=this.btn(buttons,'小知权限','access',()=>zOpenAccessPicker(this));
     this.accessButton.setAttribute('aria-haspopup','dialog');this.updateAccess();
     this.modelButton=this.btn(buttons,'选择模型','model',()=>this.showModels());this.modelButton.dataset.zaiRole='model';this.updateModelLabel();
@@ -441,7 +435,7 @@ class ZAIChat{
     const work=this.ai.owner.currentWorkbench;
     return JSON.stringify([work?.activeSection,work?.activeSection==='projects'?work.projects?.selected:'']);
   }
-  showReferences(kind){
+  showReferences(kind,direct){
     const {ai}=this,ws=ai.app.workspace,work=ai.owner.currentWorkbench,local=!!this.context.localLookup;
     const focus=()=>this.input.focus({preventScroll:true}),fail=s=>{this.status.textContent=s;focus()};
     const file=ws.getActiveFile?.()||ws.activeEditor?.file||ai.referenceFile;
@@ -450,7 +444,7 @@ class ZAIChat{
     const refs=[['page','工作台当前页面',section||'请先打开日程、待办、项目或最近'],['business','日程和待办'],['current','当前打开的文件',current?.path||'当前没有可引用的 Markdown 笔记'],['note','指定文件','搜索 Markdown 笔记'],['project','指定项目'],['folder','指定目录'],['vault','整个知识库','根目录 / · 仅检索授权范围'],['lookup','本地查找','不发模型，可限定笔记、项目或目录']];
     const tools=[['lookup','本地查找','不发模型'],['health','数据健康中心'],['skills','技能'],['mcp','外部工具 · MCP'],...(ai.config.linkEnabled?[['link','智能联动 · 技能 + MCP']]:[]),['manage-memory','记忆与偏好'],['scope-web','联网搜索'],['settings','小知设置']];
     const rows=kind==='/'?tools:refs;
-    zChatPicker(this,kind,rows.map(([id,label,hint])=>({id,label,hint})),id=>{
+    const select=id=>{
       if(id==='lookup')return this.startLookup();
       if(kind==='/'){
         if(local)return fail('当前仅本地查找。请点 × 退出，再切换工具。');
@@ -470,7 +464,9 @@ class ZAIChat{
         return zChatPicker(this,id,paths.map(path=>({id:path,label:path.split('/').pop(),hint:path.includes('/')?path:''})),path=>this.chooseRef(id,path,false,local),focus);
       }
       this.chooseRef(id,'',false,local);
-    },focus);
+    };
+    if(direct){this.closeMenu();return select(direct)}
+    zChatPicker(this,kind,rows.map(([id,label,hint])=>({id,label,hint})),select,focus);
   }
   startLookup(){
     const {scope,path,currentFile}=this.context,keep=['note','folder','project','vault'].includes(scope)&&(path||scope==='vault');
@@ -511,10 +507,25 @@ class ZAIChat{
     const draw=()=>{
         menu.replaceChildren();menu.classList.remove('zai-skills');menu.classList.add('zai-plus-groups');
         const group=title=>add(menu,'small','zai-group-title',title);
+        const tool=(label,id,path,run)=>{
+          const b=this.btn(menu,label,id,run);b.replaceChildren();zActionIcon(b,path);add(b,'span','',label);return b;
+        };
         group('引用资料');
-        this.btn(menu,'@ 选择资料 ›','references',()=>this.showReferences('@'));
-        this.btn(menu,'本地查找','lookup',()=>this.startLookup()).title='只在本机查找，不发给模型';
+        tool('上传附件','attachment','M21 11 12 20a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.9-2.8L15 5.7',()=>{
+          this.closeMenu();const doc=this.root.ownerDocument,panel=zFilePanel(this.ai,doc);
+          if(doc.defaultView?.navigator.userActivation?.isActive)panel?.querySelector('input[type=file]')?.click();
+        }).title='选择设备文件或库内附件';
+        for(const [id,title,path] of [
+          ['current','当前文件','M5 3h10l4 4v14H5zM14 3v5h5M8 12h8m-8 4h6'],
+          ['note','指定笔记','M14 4H4v16h16V11M9 15l1-4 9-9 3 3-9 9z'],
+          ['folder','指定目录','M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10H3zM3 10h18'],
+          ['project','指定项目','M3 7h18v13H3zM8 7V4h8v3M3 12h18M11 12v2h2v-2'],
+          ['business','日程和待办','M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M9 15l2 2 4-4'],
+          ['page','当前页面','M3 4h18v16H3zM3 9h18M9 9v11'],
+          ['vault','整个知识库','M3 4h4v16H3zM8 4h4v16H8zM14 5l4-1 4 15-4 1z']
+        ])tool(title,'ref-'+id,path,()=>this.showReferences('@',id));
         group('常用工具');
+        this.btn(menu,'本地查找','lookup',()=>this.startLookup()).title='只在本机查找，不发给模型';
         this.btn(menu,'技能 ›','skills',()=>{menu.classList.remove('zai-plus-groups');zSkillMenu(this,menu,draw)});
         group('对话方式');
         for(const v of ['agent','none','web'])pick(v);
@@ -683,11 +694,7 @@ class ZAIChat{
         add(box,'h3','','连接小知');add(box,'p','','小知默认关闭。连接自己的模型，选择允许使用的资料。授权资料可能发给模型服务。');
         this.btn(box,'配置模型与授权','setup',()=>ai.openSettings());return;
       }
-      const ideas=add(box,'section','zai-ideas');add(ideas,'h3','','从哪儿开始？');
-      add(ideas,'p','','选一句试试，发送前还可以改。');
-      const quick=add(box,'div','zai-quick-ask');
-      add(quick,'strong','', this.scope.value==='vault'?'想找哪篇笔记？':'想聊点什么？');add(quick,'span','', this.scopeHint.textContent);
-      add(ideas,'div','zai-prompts');this.refreshPrompts();
+      const ideas=zChatWelcome(this,box);this.refreshPrompts();
       if(ai.config.useMemory)ai.commands().then(items=>{
         if(!box.isConnected||!items.length)return;
         const own=add(ideas,'div','zai-commands');add(own,'strong','','常用指令');
