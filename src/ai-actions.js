@@ -195,7 +195,14 @@ class ZAIActions {
     }
     const check=()=>{
       zAssert(!ai.closed&&ai.config===config&&owner.app.vault===vault&&this.canPropose('project',true),'写入权限或知识库已变化，请重新预览。');
-      zAssert(paths.every(p=>ai.index.allowed(p)&&ai.index.allowed(fold(p))&&!zIsLedgerPath(p,owner)),'父目录、项目或资料路径命中排除范围或受保护目录。');
+      for(const path of paths){
+        const blocked=[path,fold(path)].find(p=>!ai.index.allowed(p)||zIsLedgerPath(p,owner));
+        if(!blocked)continue;
+        const reason=ai.index.blockReason?.(blocked)||'属于受保护路径';
+        const field=root.startsWith(path+'/')?'父目录':path===root?'项目文件夹名称':'项目内笔记路径';
+        const advice=field==='父目录'?'请改选普通目录，或留空放在知识库根目录。':field==='项目文件夹名称'?'请检查项目名，选择不受保护的普通项目。':'请检查该笔记的相对路径，或移除这篇附加笔记后再确认。';
+        throw Error(`${field}「${path}」${reason}。${advice}`);
+      }
       zAssert(!owner.options.projects.some(p=>key===fold(p)||key.startsWith(fold(p)+'/')||fold(p).startsWith(key+'/')),'项目已存在或与已登记项目嵌套，请改选普通目录。');
       for(const [path,node] of existing)zAssert(lookup(path)===node&&node.path===path&&Array.isArray(node.children),'上级目录已变化，请重新核对：'+path);
     };

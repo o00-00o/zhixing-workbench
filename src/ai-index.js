@@ -142,14 +142,18 @@ class ZAIIndex{
     }
     return c;
   }
-  allowed(path){
+  allowed(path){return !this.blockReason(path)}
+  blockReason(path){
     this.policy();
-    if(typeof path!=='string'||/[\\:\x00-\x1f]/.test(path))return false;
+    if(typeof path!=='string'||/[\\:\x00-\x1f]/.test(path))return '路径格式不正确';
     const p=path.normalize('NFC').toLowerCase();
-    if(p.split('/').some(s=>!s||s!==s.trim()||s.startsWith('.')))return false;
-    if(/(^|\/)知行\/ai助手(\/|$)/.test(p)||/模板|凭据|凭证|备份|密码|密钥|私钥|口令|令牌|数据总表|templates?|credentials?|backups?|passwords?|secrets?|api[ _-]?keys?|tokens?|private[ _-]?keys?/.test(p))return false;
-    return !this.excluded.some(x=>!x||p===x||p.startsWith(x+'/'))&&!zIsLedgerPath(path,this.owner)&&
-      !['任务/任务.md','日程/日程.md'].includes(p);
+    if(p.split('/').some(s=>!s||s!==s.trim()||s.startsWith('.')))return '包含隐藏目录、空目录名或首尾空格';
+    if(/(^|\/)知行\/ai助手(\/|$)/.test(p))return '属于小知内部目录';
+    const word=p.match(/模板|凭据|凭证|备份|密码|密钥|私钥|口令|令牌|数据总表|templates?|credentials?|backups?|passwords?|secrets?|api[ _-]?keys?|tokens?|private[ _-]?keys?/);
+    if(word)return `名称含受保护的关键词「${word[0]}」`;
+    if(this.excluded.some(x=>!x||p===x||p.startsWith(x+'/')))return '位于小知设置的排除范围内';
+    if(zIsLedgerPath(path,this.owner)||['任务/任务.md','日程/日程.md'].includes(p))return '属于工作台管理的日程或任务文件';
+    return '';
   }
   watch(){
     if(this.refs.length||!this.vault.on)return;
