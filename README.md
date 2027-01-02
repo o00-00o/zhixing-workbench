@@ -46,6 +46,12 @@
 
 新建项目时，时间重叠和已过期的安排只作提醒，重复项默认跳过。结束时间必须晚于开始时间。名称包含「模板」「备份」等词的项目和笔记可以在确认后创建，不会因此扩大 AI 的检索权限。你设置的排除路径仍然有效。
 
+### 小知创建预览 · 2.3.0
+
+在回复末尾打开项目卡片，或在卡片滚出屏幕时点击输入框上方的「查看预览」。可浏览、新建目录或选择已有项目，逐项修改和勾选后再确认。普通对话也可以整理成笔记。开启本机历史后，可以在保留的对话中回看创建记录。
+
+智能规划可按每批最多 7 个可用日整理长排期，最后合并预览。若最新回复提示计划未完成，点击「继续生成」可复用通过校验的批次。分批和重试可能增加模型调用次数及费用。
+
 ## English
 
 **Plan your day in Obsidian and keep the notes you need close at hand.**
@@ -75,6 +81,12 @@ Local planning requires no account or AI subscription. The AI assistant is off b
 The shield in chat selects read-only, standard or full access for this vault on this device until changed. Standard mode asks before writing. Full access requires separate confirmation and can execute explicit individual commands directly. It does not grant permission to send material to a model. New project proposals still require review and confirmation. Missing ordinary parent folders can be created with the project. Its events and tasks are linked to it.
 
 When creating a project, overlapping or past dates trigger warnings rather than blocking the project. Duplicates are skipped and events must end after they start. Names containing words such as “template” or “backup” no longer block reviewed project creation. Search permissions and excluded paths remain unchanged.
+
+### Assistant previews in 2.3.0
+
+Open the project card at the end of a reply or use the shortcut above the input when the card is out of view. Choose a folder or an existing project and review individual items before confirming. You can also save a conversation as a note. With local history enabled, retained conversations include creation records.
+
+Long schedules can be generated in batches of up to seven available days and reviewed together. If the latest reply offers to resume, you can continue from validated batches. Batching and retries may increase provider calls and costs.
 
 ### Build from source
 
