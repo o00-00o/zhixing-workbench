@@ -68,4 +68,41 @@ function zProjectAction(card,ai,item,key,message){
     if(!ai.actions.canPropose('project',true)||(m.agent||m.skill==='智能规划')&&(!m.grant||m.grant!==ai.historyGrant()||!ai.hasReadConsent())){card.textContent='授权已变化，请重新规划。';return}
     zOpenAction(trigger,ai,m,'project','创建预览',(form,cancel)=>ai.actions.editProject(form,item,key,cancel,m));
   }});
+  trigger.dataset.pendingPreview='project';
+}
+
+// Only the latest reply owns a shortcut. It points to the original action, never a second draft.
+function zPreviewStrip(chat){
+  const {log,root}=chat,win=root.ownerDocument.defaultView,foot=root.querySelector('footer');
+  const bar=button(foot,'',open,'zai-preview-strip');foot.prepend(bar);bar.hidden=true;
+  zBrand(bar,true);add(bar,'strong','','方案待确认');add(bar,'span','','查看预览 ›');
+  let row=null,frame=0,source=null;
+  const resize=new win.ResizeObserver(schedule),changes=new win.MutationObserver(schedule);
+  function schedule(){if(!frame)frame=win.requestAnimationFrame(()=>{frame=0;update()})}
+  function update(){
+    if(!row||chat.op||chat.closed||chat.inHistory()||!row.isConnected||log.lastElementChild!==row){bar.hidden=true;return}
+    const bounds=log.getBoundingClientRect();
+    const targets=[...row.querySelectorAll(':scope > .zai-action > .zai-preview:not(.zai-action-card),:scope > .zai-action > [data-pending-preview],:scope > .zai-batch[data-pending-preview] > summary')];
+    source=targets.find(t=>t.getBoundingClientRect().height>0);
+    bar.hidden=!source||!bounds.height||targets.some(t=>{
+      const rect=t.getBoundingClientRect();
+      return Math.min(rect.bottom,bounds.bottom)-Math.max(rect.top,bounds.top)>=Math.min(32,rect.height)&&rect.height>0;
+    });
+  }
+  function open(){
+    update();if(bar.hidden||!source)return;
+    if(source.dataset.pendingPreview==='project'){source.click();return}
+    const batch=source.closest('.zai-batch'),card=source.closest('.zai-action');
+    if(batch)batch.open=true;else source.click();
+    const target=batch||card;
+    if(target)log.scrollTop+=target.getBoundingClientRect().top-log.getBoundingClientRect().top-8;
+    schedule();
+  }
+  function reset(next=null){
+    changes.disconnect();resize.disconnect();bar.hidden=true;row=next;source=null;
+    if(!row?.matches('.zai-assistant')||!row.querySelector('.zai-action')){row=null;return}
+    resize.observe(log);resize.observe(row);changes.observe(row,{subtree:true,childList:true,attributes:true,attributeFilter:['data-pending-preview','open']});update();
+  }
+  log.addEventListener('scroll',schedule,{passive:true});
+  return {reset,update,destroy(){reset();log.removeEventListener('scroll',schedule);win.cancelAnimationFrame(frame);bar.remove()}};
 }

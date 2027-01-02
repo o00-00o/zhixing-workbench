@@ -159,7 +159,7 @@ function zBatchCard(parent,ai,m){
         inspect();const preview=()=>inputs.map(({draft:r,calendar:k,project:path},i)=>`${i+1}. ${r.title}\n${path||'不关联项目'} · ${r.kind==='event'?'日程 / '+zCalendarName(plan.config,k)+' · '+r.start.replace('T',' ')+'–'+r.end.slice(11):'待办 · '+(r.due||'无截止日期')}`).join('\n\n');
         const text=preview();if(!await ai.review(`确认新增 ${inputs.length} 项？`,'北京时间 · 写入本机计划，之后由知行按现有设置核对文件。',text,'确认新增')){status.textContent='已取消，未写入。';return}
         live();zAssert(text===preview()&&JSON.stringify(inputs)===JSON.stringify(parts.filter(x=>x.pick.checked).map(x=>x.value())),'预览内容已变化，请重新确认。');inspect();
-        committing=true;zBatchCommit(ai,m,plan,config,inputs);showReceipt();
+        committing=true;zBatchCommit(ai,m,plan,config,inputs);delete card.dataset.pendingPreview;showReceipt();
       }catch(e){status.textContent=committing?'未能确认保存结果，请核对本机计划，勿直接重复提交。':e.message||'请核对所选事项。'}
       finally{busy=false;body.inert=false;submit.disabled=!!ai.actions.uncertainBatch}
     },'mod-cta zb-submit');
@@ -172,4 +172,5 @@ function zBatchCard(parent,ai,m){
   };
   card.ontoggle=()=>{if(!card.open||built)return;try{live();built=true;if(zBatchReceipts.has(m))showReceipt();else build()}catch(e){status.textContent=e.message}};
   if(zBatchReceipts.has(m))summary.textContent='本批已保存 · 查看详情';
+  else card.dataset.pendingPreview='batch';
 }

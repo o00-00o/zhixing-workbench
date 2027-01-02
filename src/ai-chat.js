@@ -298,12 +298,13 @@ class ZAIChat{
   stop(){this.op?.abort();this.op=null;this.busy(false)}
   busy(value){
     if(!value)this.root.classList.remove('zai-thinking');
+    if(value)this.previewStrip?.reset();else this.previewStrip?.reset(this.log.lastElementChild);
     this.closeMenu();this.sendButton.hidden=value;this.stopButton.hidden=!value;
     this.input.disabled=value&&!this.root.closest('.is-compact');
     this.accessButton.disabled=this.removeRef.disabled=this.localRef.disabled=value||!!this.switching;
     this.sendButton.disabled=this.historyButton.disabled=this.newButton.disabled=this.scopeButton.disabled=this.modelButton.disabled=this.scope.disabled=this.path.disabled=value||!!this.switching;
   }
-  dispose(){zDestroySheets(this.root);this.closeAccess?.();this.stop();this.closed=true;this.root.remove();this.messages=[];this.context={}}
+  dispose(){this.previewStrip?.destroy();zDestroySheets(this.root);this.closeAccess?.();this.stop();this.closed=true;this.root.remove();this.messages=[];this.context={}}
   updateAccess(){zUpdateAccessButton(this)}
   refresh(){
     // A permissions change must not turn a local search draft into a model request.
@@ -315,6 +316,7 @@ class ZAIChat{
     if(keep){this.context=context;this.manualScope=manualScope;this.scope.value=context.scope;this.updateScope()}
   }
   render(){
+    this.previewStrip?.destroy();
     this.closeAccess?.();
     const {root,ai}=this,c=ai.config;root.replaceChildren();root.className='zai-chat zh-theme-'+zThemeKey(ai.owner.options.theme);
     const bar=add(root,'header'),brand=add(bar,'strong','zai-brand-title','小知');
@@ -385,6 +387,7 @@ class ZAIChat{
       const keepInput=e=>{if(root.closest('.is-compact')&&input.ownerDocument.activeElement===input&&e.button===0)e.preventDefault()};
       control.onpointerdown=control.onmousedown=keepInput;
     }
+    this.previewStrip=zPreviewStrip(this);
     this.busy(false);this.updateScope();this.draw();foot.hidden=!c.enabled;
   }
   updateScope(){
@@ -599,6 +602,7 @@ class ZAIChat{
   }
   inHistory(){return this.log.dataset.zaiRole==='history'}
   setHistory(active){
+    this.previewStrip?.reset();
     this.root.classList.toggle('is-history',active);
     this.historyTitle.hidden=this.backButton.hidden=!active;
     this.historyButton.hidden=this.root.querySelector('.zai-brand-title').hidden=active;
@@ -722,10 +726,7 @@ class ZAIChat{
         else if(m.skill==='智能规划'&&m.proposals?.length&&ai.actions.enabled()&&!zPlannerProjectCard(row,ai,m,this.messages[i-1]))zBatchCard(row,ai,m);
         if(!m.skill&&!m.localOnly&&!m.noMatch&&!m.web&&!['web','memory','local'].includes(m.scope))ai.actions.render(row,m.content,m.agent===true,m);
         if(m.zxNote)zRecordCard(add(row,'section','zai-action'),ai,m.zxNote);
-        // The reader starts at the top of a reply, even for a month-long plan.
-        const cards=row.querySelectorAll(':scope > .zai-action');
-        if(cards.length)author.after(...cards);
-        else if(!m.zxProject&&!m.zxNote&&!m.localOnly&&/已.{0,12}预览|预览.{0,8}(?:生成|就绪|确认|创建)|(?:点击|查看|打开|下方|提供).{0,12}预览|"kind"\s*:\s*"project"/.test(m.content)){
+        if(!row.querySelector(':scope > .zai-action')&&!m.zxProject&&!m.zxNote&&!m.localOnly&&/已.{0,12}预览|预览.{0,8}(?:生成|就绪|确认|创建)|(?:点击|查看|打开|下方|提供).{0,12}预览|"kind"\s*:\s*"project"/.test(m.content)){
           const tip=add(row,'small','zai-preview-missing');tip.setAttribute('role','status');
           const denied=!zAccessWritable(ai.config),project=/项目|目录/.test(m.content);
           tip.textContent='本条回复没有可操作的预览。'+(denied?'当前为只读模式。':project&&!ai.actions.canPropose('project',true)?'请检查小知的笔记、业务资料和写入授权。':'文字说明不代表已创建。请在智能模式下重新生成带具体事项的方案。');
@@ -749,9 +750,10 @@ class ZAIChat{
     const last=log.lastElementChild;
     if(anchor){const target=log.querySelectorAll('article')[anchorIndex-start];if(target)log.scrollTop=target.offsetTop-before}
     else if(last){
-      const offset=last.querySelector('.zai-action,.zai-preview-missing')?8:readingOffset??8;
+      const offset=last.querySelector('.zai-preview-missing')?8:readingOffset??8;
       log.scrollTop=Math.min(log.scrollHeight-log.clientHeight,last.getBoundingClientRect().top-log.getBoundingClientRect().top+log.scrollTop-offset);
     }
+    this.previewStrip.reset(last);
   }
   async send(retry=false){
     if(this.op||this.closed||this.switching)return;

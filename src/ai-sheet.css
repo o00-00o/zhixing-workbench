@@ -27,3 +27,6 @@ dialog.zai-sheet-layer{--tone:var(--zx-control,var(--interactive-accent,#157565)
 .zai-sheet-layer.is-small .zai-sheet-card>.zai-edit{padding:13px 14px 0}.zai-sheet-layer.is-small .zai-sheet-card .zai-buttons{margin-inline:-14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:6px}
 .zai-sheet-layer.is-short .zai-sheet-head{padding-block:5px}.zai-sheet-layer.is-short .zai-sheet-panel{max-height:100%}
 @media(prefers-reduced-motion:no-preference){.zai-sheet-layer[open] .zai-sheet-panel{animation:zai-rise .16s ease-out}@keyframes zai-rise{from{opacity:0;transform:translateY(12px)}}}
+.zai-chat footer button.zai-preview-strip{display:flex;align-items:center;gap:8px;width:100%;height:42px;padding:0 12px;margin:0 0 5px;border:1px solid color-mix(in srgb,var(--zx-control) 17%,transparent);border-radius:12px;background:var(--chat-wash);color:var(--zx-control);font-size:13px;box-shadow:none;white-space:nowrap}
+.zai-chat .zai-preview-strip svg{flex:none;width:24px;height:24px}.zai-chat .zai-preview-strip strong{font-weight:550}.zai-chat .zai-preview-strip span{margin-inline-start:auto;font-weight:650}
+.zai-chat footer button.zai-preview-strip[hidden]{display:none!important}
