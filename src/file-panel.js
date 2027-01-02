@@ -26,7 +26,7 @@ function zFilePanel(ai,doc=document){
   add(mode,'option','','提取文字').value='text';add(mode,'option','','单页转图').value='image';
   const local=button(box,'本机提取并预览',extract,'zfp-local'),summary=add(box,'p'),area=add(box,'div','zfp-preview');
   const question=add(box,'textarea');question.maxLength=1200;question.rows=2;question.setAttribute('aria-label','附件问题');question.value='请总结主要内容，列出关键细节，并标明不确定之处。';
-  add(box,'small','zfp-target',`发送至 ${c.model} · ${zAIEndpoint(c)}/chat/completions`);
+  add(box,'small','zfp-target',`发送至 ${c.model} · ${zAIEndpoint(c)}${zAIPath(c)}`);
   const bar=add(box,'div','zai-buttons'),stop=button(bar,'停止',()=>{reset();status.textContent='已取消。已发送的内容无法撤回。'}),send=button(bar,'确认并发送本次内容',submit,'zai-approve');
   const status=add(box,'p');status.setAttribute('role','status');const answer=add(box,'pre');
   function controls(){

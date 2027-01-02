@@ -38,7 +38,7 @@ function zVaultCountQuestion(q){
   return !q.replace(/总条数|总篇数|总数量|总共有|一共有|总共|一共|共有|知识库|仓库|笔记库|文件夹|文件数|文件|当前|现在|目前|所有|全部|整个|这里|里面|这边|目录|项目|范围|统计|查一下|看一下|看看|帮忙|帮我|请问|告诉我|一下|你的|你知道|小知|目前为止|多少|几篇|几条|几个|几份|数量|总数|笔记|obsidian|markdown|how many|notes?|are there|in my|vault|count|do i have|[请我你查的有了在共这本个库里中内下篇条份是吗呢啊呀，。？！,.!?：:\s]/gi,'');
 }
 const zAIReadKey='zhixing.ai.read.v2',zAIRouteKey='zhixing.ai.route.v1';
-function zReadPolicy(c){return JSON.stringify([c.enabled,c.provider,c.baseUrl,c.allowVault,c.allowBusiness,[...(c.exclude||[])].sort()])}
+function zReadPolicy(c){return JSON.stringify([c.enabled,c.provider,c.baseUrl,c.allowVault,c.allowBusiness,[...(c.exclude||[])].sort(),...(zAIProtocol(c)!=='chat'||c.nativeRequest||c.allowLanHttp?[zAIProtocol(c),!!c.nativeRequest,!!c.allowLanHttp]:[])])}
 function zNewsIntent(q){
   if(/^(?:今天|今日|昨天|昨日|最近|最新)(?:的)?(?:国内|国际|科技|财经|体育)[？?。！!]*$/.test(q))return true;
   if(/写一|帮我写|稿件|新闻稿|新闻学|翻译|解释|什么是|如何|教程|新闻联播的历史|新闻专业|新闻自由|润色|虚构|编写/.test(q))return false;
@@ -121,6 +121,10 @@ function zAIConfig(input={}){
   const p=zAIPresets.find(p=>p.id===input.provider)||zAIPresets[0];
   const c={provider:p.id,baseUrl:typeof input.baseUrl==='string'?input.baseUrl:p.baseUrl,
     model:typeof input.model==='string'?input.model.trim():p.model,stream:input.stream!==false};
+  c.protocol=zAIProtocol(input);
+  c.allowLanHttp=p.id==='custom'&&input.allowLanHttp===true&&/^http:\/\//i.test(c.baseUrl);
+  c.nativeRequest=p.id==='custom'&&input.nativeRequest===true;
+  c.nativeTools=p.id!=='custom'||input.nativeTools!==false;
   for(const k of ['enabled','allowVault','allowBusiness','allowWrites','allowWeb','sceneCounts','history','useMemory'])c[k]=input[k]===true;
   // Old builds selected Wiki by default. Only retain it when explicitly chosen in this version.
   c.webModeVersion=2;

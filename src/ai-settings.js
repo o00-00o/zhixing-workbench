@@ -30,11 +30,20 @@ function zAIOpenSettings(ai){
   const provider=field(connection,'服务商','','select');
   for(const p of zAIPresets)add(provider,'option','',p.name).value=p.id;
   provider.value=c.provider;
+  const protocol=field(connection,'API 协议','','select');protocol.className='zais-protocol';
+  for(const [id,name] of [['chat','OpenAI Chat Completions'],['responses','OpenAI Responses'],['anthropic','Anthropic Messages']])add(protocol,'option','',name).value=id;
+  protocol.value=zAIProtocol(c);
   const url=field(connection,'API 基址（不含密钥）',c.baseUrl);url.type='url';
   const destination=add(connection,'small','zais-destination');
   const modelFold=add(connection,'details','zais-advanced');add(modelFold,'summary','','连接地址与密钥');
   modelFold.open=!c.enabled;
   modelFold.append(url.parentElement);
+  const custom=add(modelFold,'div','zais-custom-api');
+  add(custom,'small','','填写含版本路径的基址，如 https://example.com/agentapi/v1。完整的对话接口地址会自动去掉末尾接口名。');
+  const lan=toggle(custom,'允许此局域网 IPv4 使用 HTTP（密钥和内容将明文传输）',c.allowLanHttp);
+  const transport=toggle(custom,'使用 Obsidian 请求（解决部分跨域问题）',c.nativeRequest);
+  add(custom,'small','','仅用于可信且不重定向的网关。兼容模式整条返回，可能跟随重定向，取消不能中止已发出的传输。');
+  const nativeTools=toggle(custom,'原生工具调用（关闭时使用文本兼容模式）',c.nativeTools!==false);
   const key=field(connection,'新 API 密钥','');key.type='password';key.autocomplete='new-password';
   const keyState=add(connection,'small','zais-key-state');keyState.setAttribute('role','status');
   const persist=toggle(connection,'存入 Obsidian 密钥库，重启后继续使用',false);
@@ -62,6 +71,13 @@ function zAIOpenSettings(ai){
   models.onchange=()=>{model.value=models.value;manual.open=false;fillModels(available)};
   model.oninput=()=>fillModels(available);fillModels();
   const stream=toggle(picker,'流式显示回答',c.stream);
+  function syncProtocol(){
+    const isCustom=provider.value==='custom';
+    custom.hidden=protocol.parentElement.hidden=!isCustom;
+    stream.disabled=isCustom&&transport.checked;
+    lan.parentElement.hidden=!/^http:\/\//i.test(url.value.trim());
+  }
+  syncProtocol();
   const permissions=group('权限与安全'),target=add(permissions,'div','zais-target');
   add(permissions,'small','','权限只适用于本机当前库。首次向模型发送本库内容时会再次确认；模型提出的写入与批量操作仍需确认。');
   const modeWrap=add(permissions,'section','zais-access-modes');
@@ -191,6 +207,7 @@ function zAIOpenSettings(ai){
   let busy=false,controller,revision=0;
   function config(){
     return {enabled:enabled.checked,provider:provider.value,baseUrl:url.value.trim(),model:model.value.trim(),stream:stream.checked,
+      protocol:protocol.value,allowLanHttp:lan.checked,nativeRequest:transport.checked,nativeTools:nativeTools.checked,
       scenePet:c.scenePet,scenePace:c.scenePace,sceneCity:c.sceneCity,sceneAI:c.sceneAI&&enabled.checked&&provider.value===c.provider&&url.value.trim()===c.baseUrl&&model.value.trim()===c.model,
       sceneVoice:c.sceneVoice,sceneStyle:c.sceneStyle,sceneLevel:c.sceneLevel,sceneKinds:c.sceneKinds,
       accessMode,allowVault:vault.checked,allowBusiness:business.checked,allowWrites:writes.checked,allowWeb:web.checked,webModeVersion:2,webProvider:service.value,sceneCounts:counts.checked,useMemory:memory.checked,history:history.checked,
@@ -200,7 +217,7 @@ function zAIOpenSettings(ai){
       exclude:exclude.value.split('\n').map(s=>s.trim()).filter(Boolean)};
   }
   function report(text,error=false){notice.textContent=text;notice.classList.toggle('is-error',error)}
-  const keyLabels={session:'仅本次运行有效 · 重载后会恢复原密钥或需要重新输入',stored:'已从 Obsidian 密钥库读取密钥',local:'本机回环服务 · 可免密',missing:'此端点没有可用密钥，请在下方填写',error:'密钥库读取失败，请检查 Obsidian 客户端'};
+  const keyLabels={session:'仅本次运行有效 · 重载后会恢复原密钥或需要重新输入',stored:'已从 Obsidian 密钥库读取密钥',local:'未配置密钥 · 仅限允许免密的本地服务',missing:'此端点没有可用密钥，请在下方填写',error:'密钥库读取失败，请检查 Obsidian 客户端'};
   function paintKey(){
     keyState.textContent=key.value.trim()?(persist.checked?'保存时将写入密钥库':'新密钥仅本次有效，重载后不会保留'):
       persist.checked&&keyState.dataset.state==='session'?'保存时将当前会话密钥写入密钥库':keyLabels[keyState.dataset.state]||'';
@@ -209,8 +226,8 @@ function zAIOpenSettings(ai){
   async function showEndpoint(){
     const id=++revision,draft=config();
     keyState.dataset.state='';keyState.textContent='';
-    try{destination.textContent='请求发往：'+zAIEndpoint(draft)}
-    catch{destination.textContent='请输入有效的 HTTPS 或本机回环基址。';return}
+    try{destination.textContent='对话请求：'+zAIEndpoint(draft)+zAIPath(draft)}
+    catch(error){destination.textContent=error.message;return}
     let state;
     try{state=await ai.provider.keyState(draft)}catch{state='error'}
     if(id!==revision||ai.settingsDialog!==box)return;
@@ -225,16 +242,18 @@ function zAIOpenSettings(ai){
   }
   provider.onchange=()=>{
     const p=zAIPresets.find(p=>p.id===provider.value);
-    url.value=p.baseUrl;model.value='';resetEndpoint();
+    protocol.value='chat';lan.checked=transport.checked=false;nativeTools.checked=true;
+    url.value=p.baseUrl;model.value='';syncProtocol();resetEndpoint();
   };
-  url.oninput=()=>{model.value='';resetEndpoint()};
+  url.oninput=()=>{model.value='';lan.checked=transport.checked=false;syncProtocol();resetEndpoint()};
+  protocol.onchange=lan.onchange=transport.onchange=()=>{syncProtocol();fillModels();report('');showEndpoint()};
   function refreshIndex(){indexState.textContent=ai.index.status();pause.textContent=ai.index.paused?'继续':'暂停';semanticState.textContent=ai.semanticStatus||'保存后在笔记检索时按需连接；服务不可用时回退到关键词。'}
   async function run(label,work,hint='请检查本机存储后重试。',testing=false){
     if(busy)return;
     busy=true;fields.disabled=test.disabled=save.disabled=true;
     close.disabled=!testing;cancel.hidden=!testing;report(label+'中…');
     try{await work()}
-    catch{report(controller?.signal.aborted?'已取消测试。':label+'失败。'+hint,true)}
+    catch(error){if(testing)manual.open=true;report(controller?.signal.aborted?'已取消测试。':label+'失败。'+(testing&&error instanceof ZAIProviderError?error.message:hint),true)}
     finally{
       controller=null;busy=fields.disabled=test.disabled=save.disabled=close.disabled=false;
       cancel.hidden=true;refreshIndex();
@@ -247,7 +266,7 @@ function zAIOpenSettings(ai){
       Object.assign(draft,{accessMode:'read',allowVault:false,allowBusiness:false,allowWrites:false,allowWeb:false,sceneCounts:false,useMemory:false,history:false,autoEvent:false,autoTodo:false,autoQuick:false,autoFolder:false});
       if(!draft.baseUrl&&draft.provider==='custom')return draft;
     }
-    try{draft.baseUrl=zAIEndpoint(draft)}catch{selectPage(0);modelFold.open=true;report('请检查 API 基址，不要包含密钥或查询参数。',true);url.focus();return}
+    try{draft.baseUrl=zAIEndpoint(draft)}catch(error){selectPage(0);modelFold.open=true;report(error.message,true);url.focus();return}
     if(requireModel&&draft.enabled&&!draft.model){selectPage(0);report('请选择模型，或手动填写模型 ID。',true);models.focus();return}
     return draft;
   }
@@ -292,6 +311,15 @@ function zAIOpenSettings(ai){
       models.scrollIntoView({block:'nearest'});
     },'请检查地址、密钥及网络，或手动填写模型 ID。',true);
   });
+  button(picker,'测试连接',()=>{
+    const draft=validated(false);if(!draft)return;
+    if(!draft.model){manual.open=true;model.focus();return report('请先选择模型或手动填写模型 ID。',true)}
+    return run('测试连接',async()=>{
+      controller=new AbortController();await ai.provider.ping(draft,key.value.trim(),controller.signal);
+      if(!controller.signal.aborted)report('连接成功，模型已返回文本。设置尚未保存。');
+    },'请核对协议、基址与模型 ID。',true);
+  });
+  add(picker,'small','','测试仅发送一条简短消息，可能计费。不发送笔记，也不依赖模型列表。');
   const save=button(actions,'保存设置',()=>{
     if(c!==ai.config)return report('配置已更新，请关闭后重新打开。',true);
     const draft=validated();if(!draft)return;
