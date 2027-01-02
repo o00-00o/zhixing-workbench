@@ -19,6 +19,12 @@ function zAIHistoryMessages(input){
     if(msg.role==='assistant'&&msg.scope==='agent'&&item.agent===true&&!msg.web&&!msg.localOnly&&item.content.length<=16000&&/"kind"\s*:\s*"project"/.test(item.content))msg.agent=true;
     if(item.role==='assistant'&&Array.isArray(item.memoryLabels))msg.memoryLabels=item.memoryLabels.filter(k=>['个人偏好','项目记忆','助手记忆'].includes(k)).slice(0,3);
     if(typeof item.skill==='string'&&/^[\p{L}\p{N}_-]{1,32}$/u.test(item.skill))msg.skill=item.skill;
+    if(msg.role==='assistant'&&msg.scope==='agent'&&!msg.web&&!msg.localOnly){
+      if(msg.skill==='智能规划'&&item.resumePlan)msg.resumePlan=zPlanCheckpoint(item.resumePlan);
+      if(!msg.skill&&item.agent===true&&!msg.zxProject&&item.projectDraft?.kind==='project'&&JSON.stringify(item.projectDraft).length<=64000){
+        msg.agent=true;msg.projectDraft=item.projectDraft;
+      }
+    }
     if(msg.skill==='智能规划'&&msg.role==='assistant'&&Array.isArray(item.steps))msg.steps=item.steps.filter(s=>typeof s==='string'&&s.length<=64&&!/[\x00-\x1f]/.test(s)).slice(0,12);
     if(msg.skill==='智能规划'&&msg.role==='assistant'&&Array.isArray(item.proposals)&&typeof zBatchProposals==='function')msg.proposals=zBatchProposals(item.proposals);
     if(typeof item.grant==='string'&&/^[a-z0-9-]{16,64}$/i.test(item.grant))msg.grant=item.grant;

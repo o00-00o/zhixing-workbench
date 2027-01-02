@@ -16,7 +16,7 @@
   ok(!zPlannerIntent(q,'none',false)&&!zPlannerIntent(q,'agent',true),'scope');
   chat.input.value=q;await chat.send();
   const reply=chat.messages.at(-1),preview=()=>chat.log.querySelector('.zai-preview');
-  ok(reply?.skill==='智能规划'&&calls===2&&preview(),'missing entry '+chat.status.textContent+' '+reply?.content?.slice(0,120));
+  ok(reply?.skill==='智能规划'&&calls===6&&preview(),'missing entry '+chat.status.textContent+' '+reply?.content?.slice(0,120));
   ok(reply.proposals.length===60&&!chat.log.querySelector('.zai-batch'),'not a single combined project');
   const open=()=>{
     preview().click();

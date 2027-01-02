@@ -722,9 +722,15 @@ class ZAIChat{
           m.steps.forEach((s,i)=>add(detail,'small','zai-agent-steps',`${i+1}. ${s}`));
         }else if(m.steps?.length)add(row,'small','zai-agent-steps',m.steps.join(' · '));
         if(m.memoryLabels?.length)add(row,'small','zai-agent-steps','本轮附带：'+m.memoryLabels.join(' · '));
+        if(m.resumePlan&&i===this.messages.length-1&&this.messages[i-1]?.role==='user'&&!m.zxProject&&!m.zxNote){
+          this.btn(row,'继续生成','resume-plan',()=>{if(this.messages.at(-1)===m)return this.send(true,m)}).classList.add('mod-cta');
+        }
         if(m.zxProject)zRecordCard(add(row,'section','zai-action'),ai,m.zxProject);
+        else if(m.projectDraft&&m.agent&&m.scope==='agent'&&!m.skill&&!m.web&&!m.localOnly&&ai.actions.canPropose('project',true)&&m.projectDraft.kind==='project'&&ai.actions.valid(m.projectDraft)){
+          zProjectAction(add(row,'section','zai-action'),ai,m.projectDraft,ai.actions.projectKey(m.projectDraft),m);
+        }
         else if(m.skill==='智能规划'&&m.proposals?.length&&ai.actions.enabled()&&!zPlannerProjectCard(row,ai,m,this.messages[i-1]))zBatchCard(row,ai,m);
-        if(!m.skill&&!m.localOnly&&!m.noMatch&&!m.web&&!['web','memory','local'].includes(m.scope))ai.actions.render(row,m.content,m.agent===true,m);
+        if(!m.projectDraft&&!m.skill&&!m.localOnly&&!m.noMatch&&!m.web&&!['web','memory','local'].includes(m.scope))ai.actions.render(row,m.content,m.agent===true,m);
         if(m.zxNote)zRecordCard(add(row,'section','zai-action'),ai,m.zxNote);
         if(!row.querySelector(':scope > .zai-action')&&!m.zxProject&&!m.zxNote&&!m.localOnly&&/已.{0,12}预览|预览.{0,8}(?:生成|就绪|确认|创建)|(?:点击|查看|打开|下方|提供).{0,12}预览|"kind"\s*:\s*"project"/.test(m.content)){
           const tip=add(row,'small','zai-preview-missing');tip.setAttribute('role','status');
@@ -740,6 +746,10 @@ class ZAIChat{
         const b=this.btn(ops,label,key,run);b.replaceChildren();zActionIcon(b,path);
       };
       this.copyButton(ops,m.content);
+      if(m.resumePlan){
+        if(i===this.messages.length-1)action('重新生成','retry','M20 4v6h-6M4 20v-6h6M20 10a8.2 8.2 0 0 0-15-3M4 14a8.2 8.2 0 0 0 15 3',()=>this.send(true));
+        continue;
+      }
       if(m.scope!=='memory')action(m.scope==='project'?'记入原项目':'记住','remember','M12 5a3 3 0 0 0-6 0 4 4 0 0 0-2.5 6.5A4 4 0 0 0 5 18a3.5 3.5 0 0 0 7 0V5a3 3 0 0 1 6 0 4 4 0 0 1 2.5 6.5A4 4 0 0 1 19 18a3.5 3.5 0 0 1-7 0M6 5q0 2 2 2m10-2q0 2-2 2M8 13q4 0 4-4m4 6q-4 0-4-4M5 18q0-2 2-2m12 2q0-2-2-2',()=>m.scope==='project'?ai.rememberProject(m):ai.remember(m.content));
       if(!mine){
         if(!m.zxNote&&ai.actions.canPropose('note',true))zCaptureAction(ops,ai,m,this.messages[i-1]);
@@ -755,7 +765,7 @@ class ZAIChat{
     }
     this.previewStrip.reset(last);
   }
-  async send(retry=false){
+  async send(retry=false,resume=null){
     if(this.op||this.closed||this.switching)return;
     if(retry&&(zLocalEvents.has(this.messages.at(-1))||this.messages.at(-1)?.zxNote||this.messages.at(-1)?.zxProject))return;
     if(this.context.localLookup&&retry){this.status.textContent='仅本地模式不重新生成，请直接输入关键词。';return}
@@ -788,8 +798,14 @@ class ZAIChat{
         answered=true;if(!compact)input.value='';this.status.textContent='';this.draw();return;
       }
       if(signal.aborted||this.closed)return;
-      const history=past.filter(m=>!zLocalEvents.has(m)).slice(-12).map(({zxProject,zxNote,...turn})=>turn);
+      const history=past.filter(m=>!zLocalEvents.has(m)).slice(-12).map(({zxProject,zxNote,projectDraft,resumePlan,...turn})=>turn);
+      if(resume&&(resume!==this.messages.at(-1)||resume.grant!==this.ai.historyGrant()||!this.ai.hasReadConsent()||this.context.scope!=='agent'))throw Error('请检查授权并切回智能自动模式，或重新规划。');
       const draft=await this.ai.prepare(text,{...this.context,history,manualScope:!!this.manualScope,quoted},signal);
+      if(resume){
+        const state=this.ai.drafts.get(draft);
+        if(!state?.planner||state.planner.q!==resume.resumePlan.goal)throw Error('规划目标已变化，请重新生成。');
+        state.resumePlan=resume.resumePlan;
+      }
       const {skill,recall,lookup}=this.ai.drafts?.get(draft)||{};
       if(this.context.localLookup&&!lookup)throw Error('本地查找未就绪，未发送。');
       if(signal.aborted)return;
