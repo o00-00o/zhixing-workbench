@@ -1,0 +1,15 @@
+.zai-destination,.zai-destination-line,.zai-destination-nav,.zai-destination-create{display:flex;gap:8px;align-items:center;min-width:0}
+.zai-destination svg,.zai-destination-row svg{width:19px;height:19px;flex:none;color:var(--jade,var(--text-accent));fill:none;stroke:currentColor;stroke-width:1.6}
+.zai-destination .zai-destination-input{min-width:0;flex:1;cursor:pointer;text-overflow:ellipsis}
+.zai-destination .zai-destination-open,.zai-destination-line .zai-destination-select{color:var(--jade,var(--text-accent));flex:none}
+.zai-destination-picker :is(.zai-destination-nav,.zai-destination-notice):empty,.zai-destination-create[hidden]{display:none}
+.zai-destination-nav,.zai-destination-create{flex-wrap:wrap;overflow-wrap:anywhere}
+.zai-destination-nav strong,.zai-destination-create :is(input,small){flex-basis:100%;min-width:0}
+.zai-destination-list{max-height:43vh;max-height:43dvh;overflow:auto;overscroll-behavior:contain;min-width:0}
+.zai-destination-list>small{display:block;padding:8px 4px 4px}
+.zai-destination-line{padding-block:2px;border-bottom:1px solid var(--background-modifier-border)}
+.zai-destination-line button.zai-destination-row{display:flex;flex:1;min-width:0;min-height:40px;gap:9px;align-items:center;justify-content:flex-start;text-align:start;box-shadow:none;background:transparent;color:var(--text-normal);padding-inline:6px}
+.zai-destination-line button.zai-destination-row:is(:focus-visible,:hover){background:var(--wash,var(--background-modifier-hover))}
+.zai-destination-row span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.zai-destination-next{margin-inline-start:auto;color:var(--text-muted);font-size:1.25em}
+.zai-destination-picker small.zai-destination-notice{color:var(--text-error)}

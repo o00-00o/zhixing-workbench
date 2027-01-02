@@ -1,0 +1,27 @@
+.zai-action button.zai-action-card{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:12px;text-align:left;padding:15px 16px;border:1px solid var(--background-modifier-border,#d6e4df);border-radius:16px;color:var(--text-normal);background:linear-gradient(120deg,var(--wash,#eaf5f080),transparent),var(--background-primary,#fff);box-shadow:0 3px 12px #11292107;white-space:normal;overflow-wrap:anywhere}
+.zai-card-head,.zai-card-more,.zai-card-summary,.zai-sheet-head{display:flex;align-items:center;gap:8px;min-width:0}
+.zai-card-head strong,.zai-sheet-head strong{flex:1;min-width:0;font-size:1.06em}
+.zai-card-head svg,.zai-sheet-head>svg{width:30px;height:30px;flex:none;color:var(--jade,var(--text-accent))}
+.zai-card-state,.zai-card-more{color:var(--jade,var(--text-accent));font-size:.9em;font-weight:600}
+.zai-card-summary{flex-wrap:wrap;font-size:.9em;color:var(--text-muted);gap:6px 14px}
+.zai-card-more{justify-content:flex-end}.zai-card-more svg,.zai-sheet-close svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+dialog.zai-sheet-layer{position:fixed;inset:0;margin:0;padding:0;border:0;max-height:none;max-width:none;width:100%;overflow:hidden;background:transparent;color:var(--text-normal,#203937);--paper:var(--background-primary,#fff);--edge:var(--background-modifier-border,#dfe9e5);--tone:var(--jade,var(--interactive-accent,#157565))}
+dialog.zai-sheet-layer[open]{display:flex;align-items:center;justify-content:center}
+dialog.zai-sheet-layer::backdrop{background:#102b3047;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.zai-sheet-layer *{box-sizing:border-box;min-width:0}
+.zai-sheet-layer .zai-sheet-panel{position:relative;inset:auto;display:flex;flex-direction:column;width:min(620px,92vw);max-width:100%;max-height:90%;background:var(--paper);padding:0;border-radius:22px;border:1px solid var(--edge);overflow:hidden;box-shadow:0 18px 70px #10252233;color:inherit}
+.zai-sheet-layer .zai-sheet-head{padding:14px 20px;flex:none;border-bottom:1px solid var(--edge);background:linear-gradient(120deg,var(--wash,#81c2ac19),transparent)}
+.zai-sheet-layer .zai-sheet-close{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--background-secondary);box-shadow:none;border:none;color:inherit;padding:0}
+.zai-sheet-layer .zai-sheet-card{display:block;margin:0;overflow:auto;overscroll-behavior:contain;scroll-padding-bottom:78px;color:inherit}
+.zai-sheet-layer .zai-sheet-card>.zai-edit{padding:16px 20px 0;border:0;border-radius:0;gap:13px;background:var(--paper);color:inherit}
+.zai-sheet-layer .zai-sheet-card .zai-buttons{position:sticky;bottom:0;z-index:2;margin-inline:-20px;padding:12px 20px;justify-content:flex-end;align-items:center;border-top:1px solid var(--edge);background:var(--paper)}
+.zai-sheet-layer button{border:0;box-shadow:none;font:inherit;font-size:.94em;background:var(--background-secondary,#eef4f2);color:inherit;border-radius:10px;cursor:pointer}
+.zai-sheet-layer .zai-buttons button.mod-cta{background:var(--tone);color:var(--text-on-accent,#fff);font-weight:600;padding:9px 15px}
+.zai-sheet-layer button:disabled{opacity:.55;cursor:default}
+dialog.zai-sheet-layer{--tone:var(--zx-control,var(--interactive-accent,#157565))}.zai-sheet-layer .zai-buttons button.mod-cta{color:var(--zx-on-control,#fff)}.theme-dark .zai-sheet-layer{--paper:var(--background-primary,#202327)}.theme-dark .zai-sheet-layer .zai-buttons button.mod-cta{color:var(--zx-on-control,#182523)}
+.zai-sheet-layer :is(input:not([type=checkbox]),textarea,select){border:1px solid var(--edge);padding:8px 10px;border-radius:10px;max-width:100%;width:100%;color:inherit;background:var(--background-secondary,#f1f5f4);font:inherit}
+.zai-sheet-layer [hidden],.zai-sheet-layer [role=status]:empty{display:none!important}
+.zai-sheet-layer.is-small{align-items:flex-end!important}.zai-sheet-layer.is-small .zai-sheet-panel{border-radius:20px 20px 0 0;width:100%;max-height:94%}
+.zai-sheet-layer.is-small .zai-sheet-card>.zai-edit{padding:13px 14px 0}.zai-sheet-layer.is-small .zai-sheet-card .zai-buttons{margin-inline:-14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:6px}
+.zai-sheet-layer.is-short .zai-sheet-head{padding-block:5px}.zai-sheet-layer.is-short .zai-sheet-panel{max-height:100%}
+@media(prefers-reduced-motion:no-preference){.zai-sheet-layer[open] .zai-sheet-panel{animation:zai-rise .16s ease-out}@keyframes zai-rise{from{opacity:0;transform:translateY(12px)}}}

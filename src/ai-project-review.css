@@ -1,0 +1,13 @@
+.zai-project-parent,.zai-project-existing,.zai-project-notes{display:grid;gap:8px}
+.zai-project-write .zai-project-group{border-radius:14px;border:1px solid var(--edge);overflow:hidden}
+.zai-project-group summary{display:flex;gap:10px;align-items:center;padding:13px;cursor:pointer;list-style:none;background:var(--wash,var(--background-secondary))}
+.zai-project-group summary strong{flex:1;font-size:.96em}.zai-project-group summary span{font-size:.86em;color:var(--tone);font-variant-numeric:tabular-nums}
+.zai-project-group summary::after{content:'›';font-size:20px;line-height:1;color:var(--tone)}.zai-project-group[open] summary::after{transform:rotate(90deg)}
+.zai-project-group .zai-item-detail summary{display:grid;grid-template-columns:1fr auto;padding:0;background:none;gap:2px 6px}.zai-item-detail summary small{grid-column:1}.zai-project-group .zai-item-detail summary::after{grid-column:2;grid-row:1/3;transform:none}.zai-project-group .zai-item-detail[open] summary::after{transform:rotate(90deg)}.zai-item-detail .zai-project-item-fields{margin-top:10px}
+.zai-project-write .zai-project-group input[type=checkbox]{width:17px;height:17px;min-height:17px;flex:none;margin:0;accent-color:var(--tone)}
+.zai-project-group .zai-project-item-list{max-height:none;overflow:visible;gap:14px;padding:12px}
+.zai-project-group textarea{resize:vertical;line-height:1.6}.zai-project-group .zai-project-item{padding-top:12px}.zai-project-group .zai-project-item:first-child{border:0;padding-top:0}
+.zai-project-primary,.zai-project-note{display:grid;grid-template-columns:18px minmax(0,1fr);gap:9px;align-items:start}.zai-project-note :is(textarea,button){grid-column:2}
+.zai-project-group .zai-project-item-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}.zai-project-item-fields label:nth-child(2){grid-column:1/-1;grid-row:1}
+.zai-project-write .zai-project-location{color:var(--tone)}.zai-sheet-layer .zai-project-warning:not(:empty){background:var(--zc-important-card,#ffa6001c);color:var(--zc-amber,var(--text-warning,#925400))}
+@media(max-width:420px){.zai-project-group .zai-project-item-fields{grid-template-columns:minmax(0,1fr)}}

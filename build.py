@@ -45,6 +45,11 @@ payload['styles.css']+=b'\n'+(src/'ai-brief.css').read_bytes()
 payload['styles.css']+=b'\n'+(src/'scene-feedback.css').read_bytes()
 payload['styles.css']+=b'\n'+(src/'minimal.css').read_bytes()
 payload['styles.css']+=b'\n'+(src/'sidebar.css').read_bytes()
+for module in ['ai-sheet','ai-destination','ai-record','ai-capture']:
+    payload['main.js']+=b'\n'+(src/(module+'.js')).read_bytes()
+    payload['styles.css']+=b'\n'+(src/(module+'.css')).read_bytes()
+payload['main.js']+=b'\n'+(src/'ai-flow.js').read_bytes()
+payload['styles.css']+=b'\n'+(src/'ai-project-review.css').read_bytes()
 for name in ['home-focus.js','home-recall.js','change-store.js','file-extract.js','health-check.js','health-backup.js','health-guard.js','health-auto.js']:
     payload['main.js']+=b'\n'+(src/name).read_bytes()
 for module in ['board10','files10','report10','home-layout','home-week','change-panel','file-panel','health-restore','health-ui']:

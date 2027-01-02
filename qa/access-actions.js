@@ -19,8 +19,10 @@
     await zReviewIntentTurn({ai:test},'/帮我安排 明天看书');ok(!sent,'read intent request');
     for(const item of [todo,event,note,project]){
       config.accessMode='full';const preview=render(item);ok(preview,'full preview '+item.kind);preview.click();
-      const save=host.querySelector('.zai-buttons .mod-cta');ok(save&&rev()===base,'explicit confirmation');
-      config.accessMode='read';await save.onclick();ok(host.querySelector('[role=status]').textContent.includes('授权')&&rev()===base,'revoked '+item.kind);
+      const form=item.kind==='project'?document.querySelector('.zai-sheet-layer'):host;
+      const save=form.querySelector('.zai-buttons .mod-cta');ok(save&&rev()===base,'explicit confirmation');
+      config.accessMode='read';await save.onclick();ok(form.querySelector('[role=status]').textContent.includes('授权')&&rev()===base,'revoked '+item.kind);
+      form.querySelector('.zai-sheet-close')?.click();
     }
     config.accessMode='full';host.replaceChildren();zBatchCard(host,test,m);
     const card=host.querySelector('.zai-batch');card.open=true;card.ontoggle();card.querySelector('.zb-all').click();

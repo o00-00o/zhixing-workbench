@@ -8,6 +8,9 @@ function zAIHistoryMessages(input){
   for(const item of input.slice(-40).reverse()){
     if(!['user','assistant'].includes(item?.role)||typeof item.content!=='string'||!item.content.trim())continue;
     const msg={role:item.role,content:item.content.slice(0,16000)};
+    if(msg.role==='assistant')for(const key of ['zxNote','zxProject']){
+      const value=item[key]&&zCleanActionRecord(item[key]);if(value)msg[key]=value;
+    }
     if(['agent','none','page','vault','note','folder','project','selection','business','weather','stats','web','memory','local'].includes(item.scope))msg.scope=item.scope;
     if(item.web===true||msg.scope==='web')msg.web=true;
     if(msg.web&&msg.role==='assistant'&&Array.isArray(item.webLinks))msg.webLinks=item.webLinks.slice(0,6).map(url=>typeof url==='string'&&url.length<=1000&&url.startsWith('https://')&&msg.content.includes(url)?url:'');

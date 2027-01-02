@@ -1,0 +1,8 @@
+.zai-chat .zai-message-options button.zai-capture-trigger{display:inline-flex;align-items:center;gap:5px;width:auto;padding-inline:8px;font-size:12px}
+.zai-action .zai-capture-target[hidden]{display:none!important}
+.zai-capture-tabs{display:flex;gap:3px;min-width:0;padding:3px;border-radius:12px;background:var(--background-secondary)}
+.zai-action .zai-capture-tabs button{flex:1 1 0;min-width:0;padding:6px 2px;color:var(--text-muted);font-size:13px;background:transparent;box-shadow:none;border:0;border-radius:9px}
+.zai-action .zai-capture-tabs button[aria-pressed=true]{background:var(--background-primary);color:var(--zx-control,var(--interactive-accent));font-weight:600;box-shadow:0 1px 4px #0001}
+.zai-action .zai-capture-content{box-sizing:border-box;display:block;resize:vertical;width:100%;max-width:100%;min-height:140px;height:clamp(140px,28dvh,360px);padding:12px;border-radius:12px;font:inherit;line-height:1.65;color:var(--text-normal);background:var(--background-secondary)}
+.zai-action .zai-capture-path{overflow-wrap:anywhere}
+.zai-action .zai-capture [role=status]:empty{display:none}

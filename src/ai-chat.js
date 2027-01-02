@@ -303,7 +303,7 @@ class ZAIChat{
     this.accessButton.disabled=this.removeRef.disabled=this.localRef.disabled=value||!!this.switching;
     this.sendButton.disabled=this.historyButton.disabled=this.newButton.disabled=this.scopeButton.disabled=this.modelButton.disabled=this.scope.disabled=this.path.disabled=value||!!this.switching;
   }
-  dispose(){this.closeAccess?.();this.stop();this.closed=true;this.root.remove();this.messages=[];this.context={}}
+  dispose(){zDestroySheets(this.root);this.closeAccess?.();this.stop();this.closed=true;this.root.remove();this.messages=[];this.context={}}
   updateAccess(){zUpdateAccessButton(this)}
   refresh(){
     // A permissions change must not turn a local search draft into a model request.
@@ -591,6 +591,7 @@ class ZAIChat{
   }
   switchTo(row){
     if(this.closed||this.switching)return;
+    zDestroySheets(this.root);
     this.closeAccess?.();
     this.clearTopic();this.stop();this.id=row?.id||'';this.ai.selectChat(this.id);this.messages=row?.messages||[];this.input.value='';
     if(row||!this.manualScope||['selection','web'].includes(this.scope.value)){this.manualScope=false;this.context={scope:'agent'}}
@@ -717,8 +718,10 @@ class ZAIChat{
           m.steps.forEach((s,i)=>add(detail,'small','zai-agent-steps',`${i+1}. ${s}`));
         }else if(m.steps?.length)add(row,'small','zai-agent-steps',m.steps.join(' · '));
         if(m.memoryLabels?.length)add(row,'small','zai-agent-steps','本轮附带：'+m.memoryLabels.join(' · '));
-        if(m.skill==='智能规划'&&m.proposals?.length&&ai.actions.enabled()&&!zPlannerProjectCard(row,ai,m,this.messages[i-1]))zBatchCard(row,ai,m);
+        if(m.zxProject)zRecordCard(add(row,'section','zai-action'),ai,m.zxProject);
+        else if(m.skill==='智能规划'&&m.proposals?.length&&ai.actions.enabled()&&!zPlannerProjectCard(row,ai,m,this.messages[i-1]))zBatchCard(row,ai,m);
         if(!m.skill&&!m.localOnly&&!m.noMatch&&!m.web&&!['web','memory','local'].includes(m.scope))ai.actions.render(row,m.content,m.agent===true,m);
+        if(m.zxNote)zRecordCard(add(row,'section','zai-action'),ai,m.zxNote);
       }
       const mine=m.role==='user',ops=add(row,'div','zai-message-options '+(mine?'zai-question-actions':'zai-more-actions'));
       ops.setAttribute('role','group');ops.setAttribute('aria-label',mine?'提问操作':'回复操作');
@@ -729,8 +732,9 @@ class ZAIChat{
       this.copyButton(ops,m.content);
       if(m.scope!=='memory')action(m.scope==='project'?'记入原项目':'记住','remember','M12 5a3 3 0 0 0-6 0 4 4 0 0 0-2.5 6.5A4 4 0 0 0 5 18a3.5 3.5 0 0 0 7 0V5a3 3 0 0 1 6 0 4 4 0 0 1 2.5 6.5A4 4 0 0 1 19 18a3.5 3.5 0 0 1-7 0M6 5q0 2 2 2m10-2q0 2-2 2M8 13q4 0 4-4m4 6q-4 0-4-4M5 18q0-2 2-2m12 2q0-2-2-2',()=>m.scope==='project'?ai.rememberProject(m):ai.remember(m.content));
       if(!mine){
-        action('存笔记','save','M6 2.5h8l6 6v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2ZM14 3v4a1.5 1.5 0 0 0 1.5 1.5H20M8 12h8M8 16h5',()=>ai.saveNote(m.content));
-        if(m.scope!=='memory'&&i===this.messages.length-1&&this.messages[i-1]?.role==='user')action('重新生成','retry','M20 4v6h-6M4 20v-6h6M20 10a8.2 8.2 0 0 0-15-3M4 14a8.2 8.2 0 0 0 15 3',()=>this.send(true));
+        if(!m.zxNote&&ai.actions.canPropose('note',true))zCaptureAction(ops,ai,m,this.messages[i-1]);
+        else if(!m.zxNote)action('存笔记','save','M6 2.5h8l6 6v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2ZM14 3v4a1.5 1.5 0 0 0 1.5 1.5H20M8 12h8M8 16h5',()=>ai.saveNote(m.content));
+        if(!m.zxNote&&!m.zxProject&&m.scope!=='memory'&&i===this.messages.length-1&&this.messages[i-1]?.role==='user')action('重新生成','retry','M20 4v6h-6M4 20v-6h6M20 10a8.2 8.2 0 0 0-15-3M4 14a8.2 8.2 0 0 0 15 3',()=>this.send(true));
       }
     }
     const last=log.lastElementChild;
@@ -739,7 +743,7 @@ class ZAIChat{
   }
   async send(retry=false){
     if(this.op||this.closed||this.switching)return;
-    if(retry&&zLocalEvents.has(this.messages.at(-1)))return;
+    if(retry&&(zLocalEvents.has(this.messages.at(-1))||this.messages.at(-1)?.zxNote||this.messages.at(-1)?.zxProject))return;
     if(this.context.localLookup&&retry){this.status.textContent='仅本地模式不重新生成，请直接输入关键词。';return}
     if(this.context.refPage&&this.context.refPage!==this.refPageKey()){this.status.textContent='工作台页面已切换，请重新 @ 引用当前页。';return}
     if(this.context.scope==='note'&&this.context.path){const file=this.ai.app.vault.getAbstractFileByPath(this.context.path);if(file?.extension!=='md'||!this.ai.index.allowed(file.path)){this.status.textContent='文件已变化或不可访问，请重新引用。';return}}
@@ -770,7 +774,8 @@ class ZAIChat{
         answered=true;if(!compact)input.value='';this.status.textContent='';this.draw();return;
       }
       if(signal.aborted||this.closed)return;
-      const draft=await this.ai.prepare(text,{...this.context,history:past.filter(m=>!zLocalEvents.has(m)).slice(-12),manualScope:!!this.manualScope,quoted},signal);
+      const history=past.filter(m=>!zLocalEvents.has(m)).slice(-12).map(({zxProject,zxNote,...turn})=>turn);
+      const draft=await this.ai.prepare(text,{...this.context,history,manualScope:!!this.manualScope,quoted},signal);
       const {skill,recall,lookup}=this.ai.drafts?.get(draft)||{};
       if(this.context.localLookup&&!lookup)throw Error('本地查找未就绪，未发送。');
       if(signal.aborted)return;

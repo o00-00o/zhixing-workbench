@@ -37,18 +37,25 @@
     const card=host.querySelector('.zai-action');ok(card,'project action missing');
     const preview=()=>{
       card.querySelector('.zai-preview').click();
-      const dialog=card.querySelector('.zai-project-write');
+      const dialog=document.querySelector('.zai-sheet-layer .zai-sheet-card.zai-action .zai-project-write');
+      ok(dialog&&!card.contains(dialog)&&document.querySelectorAll('.zai-sheet-layer').length===1,'single detached preview');
       ok(dialog?.querySelectorAll('.zai-project-item input[type=checkbox]:checked').length===60,'60 selected rows');
       ok(dialog.querySelectorAll('.zai-project-note').length===2,'two nested notes');
       ok(!created.length&&snapshot()===before,'preview modified state');return dialog;
     };
-    preview().querySelector('.zai-buttons button:not(.mod-cta)').click();
+    const first=preview(),draft=first.querySelector('textarea');
+    draft.value+='\n补充：第一周复盘。';draft.dispatchEvent(new Event('input',{bubbles:true}));
+    first.querySelector('.zai-buttons button:not(.mod-cta)').click();
+    ok(!document.querySelector('.zai-sheet-layer')&&card.querySelector('.zai-preview'),'cancel did not return to card');
     ok(!created.length&&snapshot()===before&&!tree.has('创作空间'),'cancel modified state');
-    const dialog=preview();await dialog.querySelector('.zai-buttons .mod-cta').onclick();
+    const dialog=preview();
+    ok(dialog.querySelector('textarea').value.endsWith('补充：第一周复盘。'),'cancel lost edited draft');
+    await dialog.querySelector('.zai-buttons .mod-cta').onclick();
     const status=dialog.querySelector('[role=status]')?.textContent||card.textContent;
     ok(created.slice(0,3).join('|')===['创作空间',parent,root].join('|'),'parent creation order: '+status);
     ok(plugin.options.projects.filter(p=>p===root).length===1&&plugin.options.projectInfo[root]?.home===home,'registered project: '+status);
     ok(contents.get(home)?.includes(proposal.info)&&contents.size===4,'home and four notes');
+    ok(contents.get(home).includes('补充：第一周复盘。')&&!document.querySelector('.zai-sheet-layer'),'draft not saved or sheet left open');
     for(const note of [{path:'项目规划.md',content:proposal.plan},...proposal.notes]){
       const path=root+'/'+note.path,body=contents.get(path);
       ok(body?.includes(note.content)&&body.includes(zProjectFileLink(home,'项目资料'))&&tree.get(path).parent.path===directory(path),'content and link: '+path);
@@ -59,6 +66,6 @@
       const row=rows.find(r=>r.kind===item.kind&&r.title===item.title);
       ok(row&&(row.kind==='event'?row.start===item.date+'T14:10'&&row.end===item.date+'T15:10':row.due===item.date),item.title);
     }
-    return {cancel:true,missingParents:2,registered:true,linkedNotes:contents.size,days:30,events:30,todos:30};
+    return {cancel:true,reopenedDraft:true,missingParents:2,registered:true,linkedNotes:contents.size,days:30,events:30,todos:30};
   }finally{host.remove()}
 })()

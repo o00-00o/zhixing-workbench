@@ -1,0 +1,2 @@
+.zai-sheet-card .zai-record>button{display:block;text-align:start;overflow-wrap:anywhere;line-height:1.6;padding:10px 12px;color:var(--tone)}
+.zai-sheet-card .zai-record>button:disabled{color:var(--text-muted)}

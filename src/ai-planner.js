@@ -19,17 +19,7 @@ function zPlannerProjectCard(row,ai,m,question){
   if(ai.actions.saved.has(key)){add(row,'small','','此规划已创建项目。');return true}
   for(const old of ai.actions.cards)if(!old.isConnected)ai.actions.cards.delete(old);
   const card=add(row,'section','zai-action');ai.actions.cards.add(card);
-  const open=()=>{
-    card.replaceChildren();
-    button(card,`预览创建项目 · 目录、笔记和 ${item.items.length} 项安排`,()=>{
-      if(!ai.actions.canPropose('project',true)||m.grant!==ai.historyGrant()||!ai.hasReadConsent()){
-        card.textContent='授权已变化，请重新规划。';return;
-      }
-      ai.actions.editProject(card,item,key,open,m);
-      card.scrollIntoView({block:'start'});
-    },'zai-preview');
-  };
-  open();return true;
+  zProjectAction(card,ai,item,key,m);return true;
 }
 function zPlannerIntent(q,scope,quoted){
   if(/^\/智能规划(?:[：:\s]|$)/.test(q))return true;
