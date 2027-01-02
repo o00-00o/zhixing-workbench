@@ -52,6 +52,12 @@
 
 智能规划可按每批最多 7 个可用日整理长排期，最后合并预览。若最新回复提示计划未完成，点击「继续生成」可复用通过校验的批次。分批和重试可能增加模型调用次数及费用。
 
+### 自定义模型连接 · 2.3.1
+
+在「模型连接」中选择「自定义」，按服务商说明选择 OpenAI Chat Completions、OpenAI Responses 或 Anthropic Messages。基址应包含版本路径，例如 `https://example.com/v1`。若服务不提供模型列表，可手动填写模型 ID 后点击「测试连接」。测试会发送一条简短消息，可能计费，不会附带笔记。
+
+优先使用 HTTPS。手动开启局域网 HTTP 会明文传输密钥和内容。遇到跨域限制时，可为可信且不重定向的网关启用「使用 Obsidian 请求」；此模式整条返回，取消不能中止已发出的传输。
+
 ## English
 
 **Plan your day in Obsidian and keep the notes you need close at hand.**
@@ -87,6 +93,12 @@ When creating a project, overlapping or past dates trigger warnings rather than 
 Open the project card at the end of a reply or use the shortcut above the input when the card is out of view. Choose a folder or an existing project and review individual items before confirming. You can also save a conversation as a note. With local history enabled, retained conversations include creation records.
 
 Long schedules can be generated in batches of up to seven available days and reviewed together. If the latest reply offers to resume, you can continue from validated batches. Batching and retries may increase provider calls and costs.
+
+### Custom model connections in 2.3.1
+
+Select OpenAI Chat Completions, OpenAI Responses or Anthropic Messages and include the version path in the base URL. If the provider has no model list, enter a model ID manually and test the connection. The test sends a short message without notes and may incur charges.
+
+Prefer HTTPS. Opting into LAN HTTP exposes keys and content in transit. Use the optional Obsidian transport only for trusted gateways without redirects. It buffers responses and cannot stop transfers already in progress.
 
 ### Build from source
 
