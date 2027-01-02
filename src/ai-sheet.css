@@ -13,7 +13,7 @@ dialog.zai-sheet-layer::backdrop{background:#102b3047;backdrop-filter:blur(7px);
 .zai-sheet-layer *{box-sizing:border-box;min-width:0}
 .zai-sheet-layer .zai-sheet-panel{position:relative;inset:auto;display:flex;flex-direction:column;width:min(620px,92vw);max-width:100%;max-height:90%;background:var(--paper);padding:0;border-radius:22px;border:1px solid var(--edge);overflow:hidden;box-shadow:0 18px 70px #10252233;color:inherit}
 .zai-sheet-layer .zai-sheet-head{padding:14px 20px;flex:none;border-bottom:1px solid var(--edge);background:linear-gradient(120deg,var(--wash,#81c2ac19),transparent)}
-.zai-sheet-layer .zai-sheet-close{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--background-secondary);box-shadow:none;border:none;color:inherit;padding:0}
+.zai-sheet-layer .zai-sheet-head button.zai-sheet-close{display:grid;place-items:center;flex:none;width:40px;height:40px;min-width:40px;min-height:40px;border-radius:50%;background:var(--background-secondary);box-shadow:none;border:none;color:inherit;padding:0}
 .zai-sheet-layer .zai-sheet-card{display:block;margin:0;overflow:auto;overscroll-behavior:contain;scroll-padding-bottom:78px;color:inherit}
 .zai-sheet-layer .zai-sheet-card>.zai-edit{padding:16px 20px 0;border:0;border-radius:0;gap:13px;background:var(--paper);color:inherit}
 .zai-sheet-layer .zai-sheet-card .zai-buttons{position:sticky;bottom:0;z-index:2;margin-inline:-20px;padding:12px 20px;justify-content:flex-end;align-items:center;border-top:1px solid var(--edge);background:var(--paper)}

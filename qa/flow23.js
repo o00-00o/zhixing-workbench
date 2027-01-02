@@ -14,6 +14,8 @@
   const current=()=>[...document.querySelectorAll('.zai-sheet-layer[open]')].at(-1),q=s=>current().querySelector(s),click=s=>q(s).click();
   const openNote=()=>chat.log.querySelector('.zai-capture-trigger').click();
   const layout=()=>{
+    const close=q('.zai-sheet-close'),rect=close.getBoundingClientRect(),icon=close.querySelector('svg').getBoundingClientRect();
+    ok(rect.width===40&&rect.height===40&&getComputedStyle(close).borderRadius==='50%'&&Math.abs(icon.x+icon.width/2-rect.x-20)<1&&Math.abs(icon.y+icon.height/2-rect.y-20)<1,'round close '+JSON.stringify([rect,icon]));
     const d=current(),c=q('.zai-sheet-card'),b=q('.zai-buttons .mod-cta').getBoundingClientRect();
     ok(d.scrollWidth<=innerWidth+1&&c.scrollWidth<=c.clientWidth+1&&b.bottom<=innerHeight+1&&b.top>0,'layout '+[c.clientWidth,c.scrollWidth,b.top,b.bottom]);
   };
