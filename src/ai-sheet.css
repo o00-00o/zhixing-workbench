@@ -5,6 +5,8 @@
 .zai-card-state,.zai-card-more{color:var(--jade,var(--text-accent));font-size:.9em;font-weight:600}
 .zai-card-summary{flex-wrap:wrap;font-size:.9em;color:var(--text-muted);gap:6px 14px}
 .zai-card-more{justify-content:flex-end}.zai-card-more svg,.zai-sheet-close svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+.zai-chat .zai-action-card .zai-card-more{justify-self:end;padding:6px 12px;border-radius:10px;background:var(--zx-control,#14675e);color:var(--zx-on-control,white)}
+.zai-chat .zai-assistant .zai-preview-missing{display:block;padding:10px 12px;margin-block:9px;background:var(--background-secondary,#eef4f2);border-left:3px solid var(--zx-control,#14675e);border-radius:8px;line-height:1.6;color:var(--text-normal)}
 dialog.zai-sheet-layer{position:fixed;inset:0;margin:0;padding:0;border:0;max-height:none;max-width:none;width:100%;overflow:hidden;background:transparent;color:var(--text-normal,#203937);--paper:var(--background-primary,#fff);--edge:var(--background-modifier-border,#dfe9e5);--tone:var(--jade,var(--interactive-accent,#157565))}
 dialog.zai-sheet-layer[open]{display:flex;align-items:center;justify-content:center}
 dialog.zai-sheet-layer::backdrop{background:#102b3047;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}

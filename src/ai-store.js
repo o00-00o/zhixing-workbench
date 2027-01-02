@@ -15,6 +15,8 @@ function zAIHistoryMessages(input){
     if(item.web===true||msg.scope==='web')msg.web=true;
     if(msg.web&&msg.role==='assistant'&&Array.isArray(item.webLinks))msg.webLinks=item.webLinks.slice(0,6).map(url=>typeof url==='string'&&url.length<=1000&&url.startsWith('https://')&&msg.content.includes(url)?url:'');
     if(item.localOnly===true)msg.localOnly=true;
+    // Preserve the verified project route, not permission to write. Never infer it from prose.
+    if(msg.role==='assistant'&&msg.scope==='agent'&&item.agent===true&&!msg.web&&!msg.localOnly&&item.content.length<=16000&&/"kind"\s*:\s*"project"/.test(item.content))msg.agent=true;
     if(item.role==='assistant'&&Array.isArray(item.memoryLabels))msg.memoryLabels=item.memoryLabels.filter(k=>['个人偏好','项目记忆','助手记忆'].includes(k)).slice(0,3);
     if(typeof item.skill==='string'&&/^[\p{L}\p{N}_-]{1,32}$/u.test(item.skill))msg.skill=item.skill;
     if(msg.skill==='智能规划'&&msg.role==='assistant'&&Array.isArray(item.steps))msg.steps=item.steps.filter(s=>typeof s==='string'&&s.length<=64&&!/[\x00-\x1f]/.test(s)).slice(0,12);

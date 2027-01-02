@@ -320,7 +320,7 @@ class ZAIActions {
     confirm=button(buttons,items.length?`确认创建项目并安排 ${items.length} 项`:'确认创建项目与资料',async()=>{
       if(confirm.disabled||!box.isConnected)return;
       status.textContent='';
-      if(message?.skill==='智能规划'&&(!message.grant||message.grant!==this.ai.historyGrant()||!this.ai.hasReadConsent())){status.textContent='授权已变化，请重新规划。';return}
+      if((message?.agent||message?.skill==='智能规划')&&(!message.grant||message.grant!==this.ai.historyGrant()||!this.ai.hasReadConsent())){status.textContent='授权已变化，请重新规划。';return}
       if(this.pending.has(original)||this.saved.has(original)){status.textContent='该项目已保存或正在创建，请勿重复操作。';return}
       if(!this.writeEnabled()||!this.noteEnabled()||!this.enabled()){status.textContent='写入、笔记或项目业务授权已关闭，未保存。';return}
       const {selected,inputs,calendar,duplicates}=review();

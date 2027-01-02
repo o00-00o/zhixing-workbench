@@ -706,7 +706,7 @@ class ZAIChat{
         continue;
       }
       if(m.role!=='user'){
-        add(row,'small','',m.skill?'小知 · '+m.skill:'小知');
+        const author=add(row,'small','',m.skill?'小知 · '+m.skill:'小知');
         if(m.noMatch)add(row,'small','zai-no-match','未匹配到笔记 · 以下为通用回答');
         zAIText(row,m.content);
         if(m.sources?.length){
@@ -722,6 +722,15 @@ class ZAIChat{
         else if(m.skill==='智能规划'&&m.proposals?.length&&ai.actions.enabled()&&!zPlannerProjectCard(row,ai,m,this.messages[i-1]))zBatchCard(row,ai,m);
         if(!m.skill&&!m.localOnly&&!m.noMatch&&!m.web&&!['web','memory','local'].includes(m.scope))ai.actions.render(row,m.content,m.agent===true,m);
         if(m.zxNote)zRecordCard(add(row,'section','zai-action'),ai,m.zxNote);
+        // The reader starts at the top of a reply, even for a month-long plan.
+        const cards=row.querySelectorAll(':scope > .zai-action');
+        if(cards.length)author.after(...cards);
+        else if(!m.zxProject&&!m.zxNote&&!m.localOnly&&/已.{0,12}预览|预览.{0,8}(?:生成|就绪|确认|创建)|(?:点击|查看|打开|下方|提供).{0,12}预览|"kind"\s*:\s*"project"/.test(m.content)){
+          const tip=add(row,'small','zai-preview-missing');tip.setAttribute('role','status');
+          const denied=!zAccessWritable(ai.config),project=/项目|目录/.test(m.content);
+          tip.textContent='本条回复没有可操作的预览。'+(denied?'当前为只读模式。':project&&!ai.actions.canPropose('project',true)?'请检查小知的笔记、业务资料和写入授权。':'文字说明不代表已创建。请在智能模式下重新生成带具体事项的方案。');
+          author.after(tip);
+        }
       }
       const mine=m.role==='user',ops=add(row,'div','zai-message-options '+(mine?'zai-question-actions':'zai-more-actions'));
       ops.setAttribute('role','group');ops.setAttribute('aria-label',mine?'提问操作':'回复操作');
@@ -739,7 +748,10 @@ class ZAIChat{
     }
     const last=log.lastElementChild;
     if(anchor){const target=log.querySelectorAll('article')[anchorIndex-start];if(target)log.scrollTop=target.offsetTop-before}
-    else if(last)log.scrollTop=Math.min(log.scrollHeight-log.clientHeight,last.getBoundingClientRect().top-log.getBoundingClientRect().top+log.scrollTop-(readingOffset??8));
+    else if(last){
+      const offset=last.querySelector('.zai-action,.zai-preview-missing')?8:readingOffset??8;
+      log.scrollTop=Math.min(log.scrollHeight-log.clientHeight,last.getBoundingClientRect().top-log.getBoundingClientRect().top+log.scrollTop-offset);
+    }
   }
   async send(retry=false){
     if(this.op||this.closed||this.switching)return;

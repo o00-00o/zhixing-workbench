@@ -64,8 +64,8 @@ function zProjectAction(card,ai,item,key,message){
   if(m.zxProject)return zRecordCard(card,ai,m.zxProject);
   if(ai.actions.saved.has(key)){card.textContent='该项目已处理。';return}
   const items=item.items||[],events=items.filter(x=>x.kind==='event').length;
-  const trigger=zActionCard(card,{title:item.name,summary:['1 个项目',`${2+(item.notes?.length||0)} 篇笔记`,`${events} 项日程`,`${items.length-events} 项待办`],buttonText:'查看并确认创建',onOpen:()=>{
-    if(!ai.actions.canPropose('project',true)||m.skill==='智能规划'&&(!m.grant||m.grant!==ai.historyGrant()||!ai.hasReadConsent())){card.textContent='授权已变化，请重新规划。';return}
+  const trigger=zActionCard(card,{title:item.name,summary:['1 个项目',`${2+(item.notes?.length||0)} 篇笔记`,`${events} 项日程`,`${items.length-events} 项待办`],buttonText:'打开创建预览',onOpen:()=>{
+    if(!ai.actions.canPropose('project',true)||(m.agent||m.skill==='智能规划')&&(!m.grant||m.grant!==ai.historyGrant()||!ai.hasReadConsent())){card.textContent='授权已变化，请重新规划。';return}
     zOpenAction(trigger,ai,m,'project','创建预览',(form,cancel)=>ai.actions.editProject(form,item,key,cancel,m));
   }});
 }
